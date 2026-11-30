@@ -25,6 +25,7 @@ import 'package:friends_game_app/features/live_lobby/domain/lobby_player.dart';
 import 'package:friends_game_app/features/live_lobby/presentation/controllers/live_lobby_controller.dart';
 import 'package:friends_game_app/features/match/application/practice_launcher.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
+import 'package:friends_game_app/features/shell/presentation/widgets/app_sidebar.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:friends_game_app/features/wallet/presentation/widgets/balance_pill.dart';
 
@@ -50,7 +51,6 @@ class GameLobbyScreen extends ConsumerStatefulWidget {
 
 class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
   late final LiveLobbyController _lobby;
-  bool _chat = false;
   bool _opened = false;
   String? _inviteShown;
 
@@ -175,7 +175,26 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         }
       },
       child: Scaffold(
+        // The app's sidebar, here too (Games is where the lobby belongs).
+        drawer: Drawer(
+          width: AppSidebar.width,
+          child: AppSidebar(selectedIndex: 0, onDestinationSelected: (index) => _goFromSidebar(context, index)),
+        ),
         appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leadingWidth: 96,
+          // Back (one step, through the checks below) and the sidebar.
+          leading: Row(children: [
+            IconButton(tooltip: 'Back', onPressed: () => Navigator.maybePop(context), icon: const BackButtonIcon()),
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Menu',
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                icon: const Icon(Icons.menu_rounded),
+              ),
+            ),
+          ]),
+          titleSpacing: 4,
           title: Text(entry.name),
           actions: [
             if (practiceGameCodes.contains(widget.gameCode))
@@ -184,6 +203,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
                 onPressed: () => showPracticeSheet(context, ref, gameCode: widget.gameCode),
                 icon: const Icon(Icons.smart_toy_outlined),
               ),
+            if (showTabs) _ChatButton(unread: state.chatUnread, onPressed: () => _openChat(context)),
             const BalancePill(),
             PopupMenuButton<String>(
               tooltip: 'More',
@@ -204,49 +224,18 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         ),
         body: Column(children: [
           if (socket != GameSocketStatus.connected) const _ConnectionStrip(),
-          if (showTabs)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: _Tabs(
-                chat: _chat,
-                players: state.readyCount,
-                unread: state.chatUnread,
-                onChanged: (chat) {
-                  setState(() => _chat = chat);
-                  _lobby.setChatOpen(chat);
-                },
-              ),
-            ),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: _chat && showTabs
-                  ? ChatThread(
-                      key: const ValueKey('chat'),
-                      lines: [
-                        for (final m in state.messages)
-                          ChatLine(
-                            id: m.id,
-                            text: m.text,
-                            senderName: m.sender.displayName,
-                            mine: m.sender.userId == state.currentUserId,
-                            createdAt: m.createdAt,
-                          ),
-                      ],
-                      sending: state.sendingMessage,
-                      emptyText: 'No messages yet. Say hello to the lobby.',
-                      onSend: _lobby.sendMessage,
-                    )
-                  : _PlayersPane(
-                      key: const ValueKey('players'),
-                      gameCode: widget.gameCode,
-                      state: state,
-                      loading: loading,
-                      loadError: lobbyError,
-                      onPlay: (player) => _play(context, player),
-                      onJoinTable: (table) => _joinTable(context, table),
-                      onRefresh: _reloadLobby,
-                    ),
+            child: _PlayersPane(
+              gameCode: widget.gameCode,
+              state: state,
+              loading: loading,
+              loadError: lobbyError,
+              onPlay: (player) => _play(context, player),
+              onJoinTable: (table) => _joinTable(context, table),
+              onJoinRoom: (room) => _joinRoom(context, room),
+              onCreateRoom: () => _createRoom(context),
+              onEdit: _lobby.unready,
+              onRefresh: _reloadLobby,
             ),
           ),
         ]),
@@ -321,6 +310,67 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
     await _lobby.joinTable(table.id);
   }
 
+  /// A sidebar destination: leave the lobby for it (asking first while I wait,
+  /// as Back does).
+  Future<void> _goFromSidebar(BuildContext context, int index) async {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop(); // close the sidebar
+    final state = ref.read(liveLobbyControllerProvider);
+    if (state.isChallenged) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Answer the request first.')));
+      return;
+    }
+    if (state.isReady) {
+      if (await _confirmLeaveReady(context) != true || !mounted) return;
+      await _lobby.leave();
+    }
+    router.go(AppSidebar.paths[index]);
+  }
+
+  /// Join a 3–4 player room on its terms (stake and goal); it starts when full.
+  Future<void> _joinRoom(BuildContext context, LobbyRoom room) async {
+    final balance = ref.read(walletControllerProvider).wallet?.availableBalance;
+    if (balance != null && balance < BigInt.from(room.stake.stakeAmountMinor)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text('You need ${MoneyFormatter.compactEtb(room.stake.stakeAmountMinor)} to join this room.'),
+          action: SnackBarAction(label: 'Add funds', onPressed: () => context.push('/deposit')),
+        ));
+      return;
+    }
+    // Say exactly what joining means: its terms, and that nothing is paid yet.
+    final state = ref.read(liveLobbyControllerProvider);
+    if (await _confirmJoinRoom(context, room, _typeOf(state, room.stake)) != true || !context.mounted) return;
+    HapticFeedback.selectionClick();
+    await _lobby.joinRoom(room);
+  }
+
+  /// "Create a room": players, goal and stake in one sheet (like practice).
+  /// An open room at the same terms is joined instead, so rooms never split.
+  Future<void> _createRoom(BuildContext context) async {
+    final picked = await showAppSheet<({int players, int amountMinor, int goal})>(context, builder: (_) => const _CreateRoomSheet());
+    if (picked == null || !context.mounted) return;
+    HapticFeedback.mediumImpact();
+    await _lobby.createRoom(players: picked.players, amountMinor: picked.amountMinor, tokensToWin: picked.goal);
+  }
+
+  /// The lobby chat, over the list; nothing in it is unread while it is open.
+  Future<void> _openChat(BuildContext context) async {
+    _lobby.setChatOpen(true);
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+        child: SizedBox(height: MediaQuery.sizeOf(sheetContext).height * 0.7, child: const _LobbyChat()),
+      ),
+    );
+    _lobby.setChatOpen(false);
+  }
+
   /// Any amount: the stake appears in the lobby for everyone while I sit at it.
   Future<void> _pickCustomStake(BuildContext context) async {
     if (ref.read(liveLobbyControllerProvider).isChallenged) return;
@@ -328,7 +378,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
     if (amount == null) return;
     // In a typed Dama lobby the custom stake is of the type I play.
     final state = ref.read(liveLobbyControllerProvider);
-    await _lobby.playCustomStake(amount, rulesVersion: _typed(state) ? state.myRules : null);
+    await _lobby.playCustomStake(amount, rulesVersion: _typed(state) ? state.myRules : null, playerCount: state.panelPlayers);
   }
 
   Future<void> _showInvite(BuildContext context) async {
@@ -364,96 +414,78 @@ class _ConnectionStrip extends StatelessWidget {
   }
 }
 
-/// Players / Chat switch.
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.chat, required this.players, required this.unread, required this.onChanged});
-  final bool chat;
-  final int players;
+//// Lobby chat in the header: an icon with the unread count.
+class _ChatButton extends StatelessWidget {
+  const _ChatButton({required this.unread, required this.onPressed});
   final int unread;
-  final ValueChanged<bool> onChanged;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    // Ready players count in green (live); unread chat is a red badge.
-    Widget tab(String label, bool selected, VoidCallback onTap, {required int count, required String status, required bool live}) {
-      return Expanded(
-        child: Semantics(
-          selected: selected,
-          button: true,
-          label: count > 0 ? '$label, $count $status' : label,
-          excludeSemantics: true,
-          onTap: onTap,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: AppMotion.state,
-              curve: AppMotion.curve,
-              constraints: const BoxConstraints(minHeight: 42),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? palette.surfaceAlt : Colors.transparent,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.ui(size: 15, weight: FontWeight.w600, color: selected ? scheme.onSurface : scheme.onSurfaceVariant),
-                  ),
-                ),
-                if (count > 0) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 20),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: live ? palette.liveTint : AppColors.danger,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      count > 99 ? '99+' : '$count',
-                      style: AppType.ui(size: 12, weight: FontWeight.w700, color: live ? palette.live : Colors.white),
-                    ),
-                  ),
-                ],
-              ]),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: palette.border),
+    return IconButton(
+      tooltip: unread > 0 ? 'Lobby chat, $unread unread' : 'Lobby chat',
+      onPressed: onPressed,
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        backgroundColor: AppColors.danger,
+        label: Text(unread > 99 ? '99+' : '$unread'),
+        child: const Icon(Icons.forum_outlined),
       ),
-      child: Row(children: [
-        tab('Players', !chat, () => onChanged(false), count: players, status: 'ready', live: true),
-        tab('Chat', chat, () => onChanged(true), count: unread, status: 'unread', live: false),
-      ]),
     );
   }
 }
 
+/// The lobby chat sheet: everyone in this game's lobby.
+class _LobbyChat extends ConsumerWidget {
+  const _LobbyChat();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(liveLobbyControllerProvider);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
+        child: Row(children: [
+          Expanded(child: Text('Lobby chat', style: Theme.of(context).textTheme.titleLarge)),
+          IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+        ]),
+      ),
+      Expanded(
+        child: ChatThread(
+          lines: [
+            for (final m in state.messages)
+              ChatLine(
+                id: m.id,
+                text: m.text,
+                senderName: m.sender.displayName,
+                mine: m.sender.userId == state.currentUserId,
+                createdAt: m.createdAt,
+              ),
+          ],
+          sending: state.sendingMessage,
+          emptyText: 'No messages yet. Say hello to the lobby.',
+          onSend: ref.read(liveLobbyControllerProvider.notifier).sendMessage,
+        ),
+      ),
+    ]);
+  }
+}
+
+/// Everyone in one list, no sections: my own row first, then rooms (mine
+/// first, then the closest to starting), Karta tables, players ready 1v1
+/// (longest waiting first), then players just browsing. Badges say what each
+/// row is (1v1, 3–4 players, a table), so nothing needs a heading.
 class _PlayersPane extends StatelessWidget {
   const _PlayersPane({
-    super.key,
     required this.gameCode,
     required this.state,
     required this.loading,
     required this.loadError,
     required this.onPlay,
     required this.onJoinTable,
+    required this.onJoinRoom,
+    required this.onCreateRoom,
+    required this.onEdit,
     required this.onRefresh,
   });
 
@@ -463,20 +495,69 @@ class _PlayersPane extends StatelessWidget {
   final String? loadError;
   final ValueChanged<LobbyPlayer> onPlay;
   final ValueChanged<KartaTable> onJoinTable;
+  final ValueChanged<LobbyRoom> onJoinRoom;
+
+  /// Open the "Create a room" sheet.
+  final VoidCallback onCreateRoom;
+
+  /// Stop waiting and change my terms (my own row's button).
+  final VoidCallback onEdit;
   final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
+    bool inRoom(LobbyPlayer p) => state.stakeById(p.gameModeId)?.isAutoTable ?? false;
     final players = state.visiblePlayers;
-    final ready = players.where((p) => p.isReady).toList();
-    final others = players.where((p) => !p.isReady).toList();
+    // Ready at a 3–4 player stake: shown in their room, not one by one.
+    final ready = players.where((p) => p.isReady && !inRoom(p)).toList();
+    final browsing = players.where((p) => !p.isReady).toList();
     final canPlay = !state.isChallenged && state.activeChallenge == null && !state.busy && !state.isRecovering;
-    final filtered = state.stakeById(state.filterStakeId);
+    final me = state.meListed;
+    final mine = me != null && !inRoom(me) ? me : null;
+    final rooms = state.visibleRooms;
+    final tables = state.tablesHere;
+    final offersRooms = state.roomSizes.isNotEmpty;
+    // Where 1v1 sits next to rooms or tables, its rows say "1v1" too.
+    final sizeBadge = offersRooms || tables.isNotEmpty;
+    final canCreate = canPlay && state.myRoom == null;
+
+    _PlayerRow row(LobbyPlayer player, {bool mineRow = false}) => _PlayerRow(
+          player: player,
+          stake: mineRow ? state.myStake : state.stakeById(player.gameModeId),
+          type: _typeOf(state, mineRow ? state.myStake : state.stakeById(player.gameModeId)),
+          myType: mineRow ? null : _typeOf(state, state.myStake),
+          showStake: true,
+          sizeBadge: sizeBadge,
+          connecting: state.pendingChallengeUserId == player.userId,
+          canPlay: !mineRow && player.isReady && canPlay,
+          mine: mineRow,
+          canEdit: !state.busy && state.isReady,
+          onEdit: onEdit,
+          onPlay: () => onPlay(player),
+        );
+
+    final rows = <Widget>[
+      if (mine != null) row(mine, mineRow: true),
+      for (final room in rooms)
+        _RoomRow(
+          room: room,
+          type: _typeOf(state, room.stake),
+          mine: room.has(state.currentUserId),
+          showStake: true,
+          enabled: canCreate,
+          canLeave: !state.busy,
+          onJoin: () => onJoinRoom(room),
+          onLeave: onEdit,
+        ),
+      for (final table in tables)
+        _TableRow(table: table, enabled: !state.busy && !state.isChallenged, onJoin: () => onJoinTable(table)),
+      for (final player in ready) row(player),
+      for (final player in browsing) row(player),
+    ];
 
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
-        if (state.visibleStakes.isNotEmpty && loadError == null) SliverToBoxAdapter(child: _StakeFilter(state: state)),
         if (loadError != null)
           SliverToBoxAdapter(child: AppErrorView(message: loadError!, onRetry: onRefresh))
         else if (loading)
@@ -493,89 +574,40 @@ class _PlayersPane extends StatelessWidget {
             ),
           )
         else ...[
-          // Karta tables with a free seat at my stake: join mid-game.
-          if (state.tablesHere.isNotEmpty) ...[
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              sliver: SliverToBoxAdapter(
-                child: SectionHeader(
-                  title: 'Open tables',
-                  trailing: StatusPill(label: '${state.tablesHere.length}', tone: StatusTone.live, dot: true),
-                ),
+          // Ludo: one slim line with how many wait, and New room.
+          if (offersRooms)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      rooms.isEmpty ? 'No 3–4 player games yet' : '${rooms.length} waiting for players',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: canCreate ? onCreateRoom : null,
+                    icon: const Icon(Icons.group_add_rounded, size: 20),
+                    label: const Text('3–4 players'),
+                  ),
+                ]),
               ),
             ),
-            SliverList.builder(
-              itemCount: state.tablesHere.length,
-              itemBuilder: (_, i) => _TableRow(
-                table: state.tablesHere[i],
-                enabled: !state.busy && !state.isChallenged,
-                onJoin: () => onJoinTable(state.tablesHere[i]),
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 12)),
-          ],
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            sliver: SliverToBoxAdapter(
-              child: SectionHeader(
-                title: 'Ready to play',
-                trailing: ready.isEmpty ? null : StatusPill(label: '${ready.length}', tone: StatusTone.live, dot: true),
-              ),
-            ),
-          ),
-          if (ready.isEmpty)
+          if (rows.isEmpty)
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.hourglass_empty_rounded,
-                title: filtered == null
-                    ? 'No one is ready yet'
-                    : 'No one is ready at ${_typeOf(state, filtered) == null ? '' : '${_typeOf(state, filtered)!.name} · '}'
-                        '${MoneyFormatter.compactEtb(filtered.stakeAmountMinor)}',
-                message: state.isReady
-                    ? "You're ready. Players who join will see you at the top."
-                    : state.myStake?.isMultiplayer == true
-                        ? 'Tap "I\'m ready" below: the table starts when enough players are ready.'
-                        : 'Tap "I\'m ready" below so others can play you.',
+                title: 'No one is ready yet',
+                message: offersRooms
+                    ? "Tap \"I'm ready\" below for 1v1, or 3–4 players above to play in a group."
+                    : state.myStake?.isKartaTable == true
+                        ? "Tap \"I'm ready\" below: you sit at a table with a free seat, or open one."
+                        : "Tap \"I'm ready\" below so others can play you.",
               ),
             )
           else
-            SliverList.builder(
-              itemCount: ready.length,
-              itemBuilder: (_, i) => _PlayerRow(
-                player: ready[i],
-                stake: state.stakeById(ready[i].gameModeId),
-                type: _typeOf(state, state.stakeById(ready[i].gameModeId)),
-                myType: _typeOf(state, state.myStake),
-                showStake: state.filterStakeId == null,
-                connecting: state.pendingChallengeUserId == ready[i].userId,
-                canPlay: canPlay,
-                onPlay: () => onPlay(ready[i]),
-              ),
-            ),
-          if (others.isNotEmpty) ...[
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              sliver: SliverToBoxAdapter(
-                child: SectionHeader(
-                  title: 'In the lobby',
-                  trailing: StatusPill(label: '${others.length}', tone: StatusTone.muted),
-                ),
-              ),
-            ),
-            SliverList.builder(
-              itemCount: others.length,
-              itemBuilder: (_, i) => _PlayerRow(
-                player: others[i],
-                stake: state.stakeById(others[i].gameModeId),
-                type: _typeOf(state, state.stakeById(others[i].gameModeId)),
-                myType: _typeOf(state, state.myStake),
-                showStake: state.filterStakeId == null,
-                connecting: false,
-                canPlay: false,
-                onPlay: () {},
-              ),
-            ),
-          ],
+            SliverList.list(children: rows),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ]),
@@ -583,74 +615,111 @@ class _PlayersPane extends StatelessWidget {
   }
 }
 
-/// "All" plus one chip per stake, with how many are ready at each.
-class _StakeFilter extends ConsumerWidget {
-  const _StakeFilter({required this.state});
-  final LiveLobbyState state;
+/// A 3–4 player room filling up: who is in, its terms, how many more it needs,
+/// and Join (or Leave, when it is mine).
+class _RoomRow extends StatelessWidget {
+  const _RoomRow({
+    required this.room,
+    required this.mine,
+    required this.showStake,
+    required this.enabled,
+    required this.canLeave,
+    required this.onJoin,
+    required this.onLeave,
+    this.type,
+  });
+
+  final LobbyRoom room;
+
+  /// The room's game type, in a lobby that offers types.
+  final GameVariant? type;
+  final bool mine;
+  final bool showStake;
+  final bool enabled;
+  final bool canLeave;
+  final VoidCallback onJoin;
+  final VoidCallback onLeave;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(liveLobbyControllerProvider.notifier);
-    // A filter is a view, not a choice of money: the selected chip is ink, not gold.
-    Widget chip(String label, int ready, bool selected, VoidCallback onTap, {bool amount = true}) {
-      final scheme = Theme.of(context).colorScheme;
-      final palette = AppPalette.of(context);
-      final fg = selected ? scheme.surface : scheme.onSurface;
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: Semantics(
-          button: true,
-          selected: selected,
-          label: ready > 0 ? '$label, $ready ready' : label,
-          excludeSemantics: true,
-          child: Material(
-            color: selected ? scheme.onSurface : Colors.transparent,
-            shape: StadiumBorder(side: BorderSide(color: selected ? scheme.onSurface : palette.border)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onTap();
-              },
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 36),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(label, style: amount ? AppType.money(size: 16, color: fg) : AppType.ui(size: 14, weight: FontWeight.w600, color: fg)),
-                  if (ready > 0) ...[
-                    const SizedBox(width: 6),
-                    LiveDot(size: 6, color: palette.live),
-                    const SizedBox(width: 3),
-                    Text('$ready', style: AppType.ui(size: 13, weight: FontWeight.w700, color: fg)),
-                  ],
-                ]),
-              ),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    String nameOf(LobbyPlayer p) {
+      final first = p.displayName.split(' ').first;
+      return !p.isSelf ? first : (p.displayName == 'You' ? 'You' : '$first (you)');
     }
 
+    final names = room.players.map(nameOf).join(', ');
+    final missing = room.missing == 1 ? '1 more player to start' : '${room.missing} more players to start';
+    final outlined = OutlinedButton.styleFrom(
+      minimumSize: const Size(72, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: AppType.ui(size: 15, weight: FontWeight.w700),
+    );
     return Semantics(
-      label: 'Filter players by stake',
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      label: '${mine ? 'Your room' : 'Room'}, ${room.players.length} of ${room.seats} players, $missing, '
+          '${type == null ? '' : '${type!.name}, '}'
+          '${MoneyFormatter.compactEtb(room.stake.stakeAmountMinor)}, ${GoalChips.label(room.tokensToWin)}, $names',
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: palette.surfaceAlt))),
         child: Row(children: [
-          // "All" shows everyone (both Dama types); the amounts are those of my type.
-          chip('All stakes', state.readyCount, state.filterStakeId == null, () => controller.setFilter(null), amount: false),
-          for (final stake in state.stakesOf(rules: _typed(state) ? state.myRules : null, players: state.myPlayers))
-            chip(
-              MoneyFormatter.compactEtb(stake.stakeAmountMinor),
-              state.readyCountAt(stake.id),
-              state.filterStakeId == stake.id,
-              () => controller.setFilter(stake.id),
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: mine ? palette.selected : palette.surfaceAlt,
+            child: Icon(Icons.groups_rounded, color: theme.colorScheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(names, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                PlayersTag(count: room.seats),
+                if (type != null) VariantTag(variant: type!),
+                GoalCrowns(goal: room.tokensToWin),
+                if (showStake || mine) Text(MoneyFormatter.compactEtb(room.stake.stakeAmountMinor), style: AppType.money(size: 16, color: palette.money)),
+                _SeatDots(filled: room.players.length, seats: room.seats),
+                Text(missing, style: theme.textTheme.bodySmall?.copyWith(color: palette.live)),
+              ]),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          if (mine)
+            OutlinedButton(style: outlined, onPressed: canLeave ? onLeave : null, child: const Text('Leave'))
+          else
+            OutlinedButton(
+              style: outlined.copyWith(
+                foregroundColor: WidgetStatePropertyAll(theme.colorScheme.primary),
+                side: WidgetStatePropertyAll(BorderSide(color: enabled ? AppColors.gold : palette.border, width: 1.5)),
+              ),
+              onPressed: enabled ? onJoin : null,
+              child: const Text('Join'),
             ),
         ]),
       ),
     );
   }
+}
+
+/// My own row's button: stop waiting and change my terms.
+class _EditButton extends StatelessWidget {
+  const _EditButton({required this.onPressed});
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(72, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        icon: const Icon(Icons.edit_outlined, size: 18),
+        label: const Text('Edit'),
+      );
 }
 
 class _PlayerRow extends StatelessWidget {
@@ -663,10 +732,22 @@ class _PlayerRow extends StatelessWidget {
     required this.onPlay,
     this.type,
     this.myType,
+    this.mine = false,
+    this.canEdit = false,
+    this.onEdit,
+    this.sizeBadge = false,
   });
 
   final LobbyPlayer player;
   final GameMode? stake;
+
+  /// My own row: "You", and Edit (stop waiting) instead of Play and Message.
+  final bool mine;
+  final bool canEdit;
+  final VoidCallback? onEdit;
+
+  /// Show the table size even for 1v1 (the list mixes sizes).
+  final bool sizeBadge;
 
   /// Type of the player's stake (lobbies offering types only), and mine.
   final GameVariant? type;
@@ -685,28 +766,33 @@ class _PlayerRow extends StatelessWidget {
       LobbyPlayerState.challenged => 'In a request',
       LobbyPlayerState.online => 'Browsing',
     };
-    final messageButton = IconButton(
-      tooltip: 'Message ${player.displayName}',
-      onPressed: () => context.push('/chats/${player.userId}', extra: player.displayName),
-      icon: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant),
-    );
+    final Widget messageButton = mine
+        ? const SizedBox.shrink()
+        : IconButton(
+            tooltip: 'Message ${player.displayName}',
+            onPressed: () => context.push('/chats/${player.userId}', extra: player.displayName),
+            icon: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant),
+          );
     // Outlined gold: the screen's one filled gold button is "I'm ready".
     // 3–4 player stakes and Karta tables fill by themselves: no 1v1 requests.
-    final playButton = player.isReady && !(stake?.isMultiplayer ?? false)
-        ? OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(72, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              foregroundColor: theme.colorScheme.primary,
-              side: BorderSide(color: canPlay ? AppColors.gold : palette.border, width: 1.5),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              textStyle: AppType.ui(size: 15, weight: FontWeight.w700),
-            ),
-            onPressed: canPlay && !connecting ? onPlay : null,
-            child:
-                connecting ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold)) : const Text('Play'),
-          )
-        : null;
+    final playButton = mine
+        ? _EditButton(onPressed: canEdit ? onEdit : null)
+        : player.isReady && !(stake?.isMultiplayer ?? false)
+            ? OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(72, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  foregroundColor: theme.colorScheme.primary,
+                  side: BorderSide(color: canPlay ? AppColors.gold : palette.border, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  textStyle: AppType.ui(size: 15, weight: FontWeight.w700),
+                ),
+                onPressed: canPlay && !connecting ? onPlay : null,
+                child: connecting
+                    ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold))
+                    : const Text('Play'),
+              )
+            : null;
     return Semantics(
       label: '${player.displayName}, ${player.isReady ? 'ready' : status}'
           '${type == null ? '' : ', ${type!.name}'}'
@@ -718,18 +804,19 @@ class _PlayerRow extends StatelessWidget {
         child: LayoutBuilder(builder: (context, constraints) {
           final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
           return Row(children: [
-            PlayerAvatar(name: player.displayName, ready: player.isReady),
+            PlayerAvatar(name: player.displayName, ready: player.isReady, ring: mine),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(player.displayName, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                Text(mine && player.displayName != 'You' ? '${player.displayName} (you)' : player.displayName,
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 4),
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   // Another type than mine stands out: playing them switches my type.
                   if (type != null) VariantTag(variant: type!, emphasized: myType != null && type != myType),
                   // Ludo: the goal they play (first to N home).
                   if (player.tokensToWin != null) GoalCrowns(goal: player.tokensToWin!),
-                  if (stake != null && stake!.playerCount > 2) PlayersTag(count: stake!.playerCount, table: stake!.isKartaTable),
+                  if (stake != null && (stake!.playerCount > 2 || sizeBadge)) PlayersTag(count: stake!.playerCount, table: stake!.isKartaTable),
                   if (showStake && stake != null)
                     Text(MoneyFormatter.compactEtb(stake!.stakeAmountMinor), style: AppType.money(size: 16, color: palette.money)),
                   Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
@@ -758,13 +845,12 @@ class _PlayerRow extends StatelessWidget {
   }
 }
 
-/// The thumb zone.
+//// The thumb zone.
 ///
-/// Not ready: choose the game type (when the game has several), the Ludo
-/// goal, the stake and auto-match, then one gold "I'm ready". Ready: the
-/// panel folds into a short waiting bar showing what I asked for, so the
-/// players list gets the room; Edit stops waiting and opens the choices again
-/// (change anything, then get ready again).
+/// Not ready: choose the game type (when the game has several), the table
+/// size, the Ludo goal and the stake, then one gold "I'm ready" (at a 3–4
+/// player stake: "Create room" or "Join room"). Ready: one status line; my own
+/// row in the list has Edit. Auto-match lives in the sidebar and the ⋮ menu.
 class _Composer extends ConsumerStatefulWidget {
   const _Composer({required this.state, required this.onOtherAmount});
   final LiveLobbyState state;
@@ -775,8 +861,7 @@ class _Composer extends ConsumerStatefulWidget {
 }
 
 class _ComposerState extends ConsumerState<_Composer> {
-  /// Folded by the arrow: one line (choices: what I picked and "I'm ready";
-  /// waiting: just that I'm waiting) so the list gets the room.
+  /// Folded by the arrow: one line (what I picked and the gold action).
   bool _folded = false;
 
   static bool _waiting(LiveLobbyState state) => state.isReady || state.isChallenged;
@@ -784,7 +869,7 @@ class _ComposerState extends ConsumerState<_Composer> {
   @override
   void didUpdateWidget(covariant _Composer old) {
     super.didUpdateWidget(old);
-    // Getting ready or tapping Edit opens the panel fresh.
+    // Tapping Edit opens the choices fresh.
     if (_waiting(old.state) != _waiting(widget.state)) _folded = false;
   }
 
@@ -806,13 +891,15 @@ class _ComposerState extends ConsumerState<_Composer> {
         ),
         child: SafeArea(
           top: false,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _FoldArrow(folded: _folded, onTap: () => setState(() => _folded = !_folded)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: waiting ? _WaitingBar(state: state, folded: _folded) : _ReadyChoices(state: state, onOtherAmount: widget.onOtherAmount, folded: _folded),
-            ),
-          ]),
+          child: waiting
+              ? Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 14), child: _WaitingBar(state: state))
+              : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _FoldArrow(folded: _folded, onTap: () => setState(() => _folded = !_folded)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: _ReadyChoices(state: state, onOtherAmount: widget.onOtherAmount, folded: _folded),
+                  ),
+                ]),
         ),
       ),
     );
@@ -870,7 +957,8 @@ class _ReadyChoices extends ConsumerWidget {
     final prefs = ref.watch(playerPreferencesProvider);
     final preferences = ref.read(playerPreferencesProvider.notifier);
     final isLudo = state.gameCode == GameCodes.ludo;
-    final stake = state.myStake;
+    // 1v1 (or a Karta table): rooms are made in their own sheet.
+    final stake = state.panelStake;
     final balance = ref.watch(walletControllerProvider.select((s) => s.wallet?.availableBalance));
     bool canCover(GameMode mode) => balance == null || balance >= BigInt.from(mode.stakeAmountMinor);
     final affordable = stake == null || canCover(stake);
@@ -879,10 +967,13 @@ class _ReadyChoices extends ConsumerWidget {
 
     // Catalog stakes of my type and table size, plus the custom amount I sit at.
     final stakes = [
-      for (final mode in state.stakesOf(rules: typed ? state.myRules : null, players: state.myPlayers))
+      for (final mode in state.stakesOf(rules: typed ? state.myRules : null, players: state.panelPlayers))
         if (!mode.custom || mode.id == state.myStakeId) mode,
     ];
-    final sizes = state.offeredPlayerCounts;
+    final sizes = [
+      for (final size in state.offeredPlayerCounts)
+        if (!state.roomSizes.contains(size)) size
+    ];
     final multiplayer = stake?.isMultiplayer ?? false;
 
     // Full width in the panel; sized to its label on the folded line.
@@ -901,7 +992,7 @@ class _ReadyChoices extends ConsumerWidget {
                 ? null
                 : () {
                     HapticFeedback.mediumImpact();
-                    controller.ready(tokensToWin: isLudo ? prefs.tokensToWin : null, autoMatch: prefs.autoMatch);
+                    controller.readyAt(stake.id, tokensToWin: isLudo ? prefs.tokensToWin : null, autoMatch: prefs.autoMatch);
                   },
             child: state.busy
                 ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.onGold))
@@ -942,7 +1033,7 @@ class _ReadyChoices extends ConsumerWidget {
       if (sizes.length > 1) ...[
         PlayerCountChips(
           counts: sizes,
-          selected: state.myPlayers,
+          selected: state.panelPlayers,
           seats: stake?.isKartaTable ?? false,
           readyCounts: {for (final size in sizes) size: state.readyCountOfPlayers(size)},
           enabled: !locked,
@@ -956,19 +1047,14 @@ class _ReadyChoices extends ConsumerWidget {
       ],
       _StakeGrid(
         stakes: stakes,
-        selectedId: state.myStakeId,
+        selectedId: stake?.id,
         enabled: !locked,
         canCover: canCover,
         readyAt: state.readyCountAt,
         onPick: controller.changeStake,
         onOther: onOtherAmount,
       ),
-      const SizedBox(height: 6),
-      // A 3–4 player stake or a Karta table always fills by itself.
-      if (!multiplayer) ...[
-        _AutoMatchSwitch(value: prefs.autoMatch, enabled: !locked, onChanged: preferences.setAutoMatch),
-        const SizedBox(height: 6),
-      ],
+      const SizedBox(height: 10),
       action,
       if (stake != null) ...[
         const SizedBox(height: 8),
@@ -993,60 +1079,22 @@ class _ReadyChoices extends ConsumerWidget {
   }
 }
 
-/// "Auto-match": start with the next player ready at the same terms.
-class _AutoMatchSwitch extends StatelessWidget {
-  const _AutoMatchSwitch({required this.value, required this.enabled, required this.onChanged});
-  final bool value;
-  final bool enabled;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return MergeSemantics(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: enabled ? () => onChanged(!value) : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Row(children: [
-            Icon(Icons.bolt_rounded, size: 20, color: value ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Auto-match', style: theme.textTheme.titleSmall),
-                Text('Start with the next player ready at the same terms', maxLines: 2, style: theme.textTheme.bodySmall),
-              ]),
-            ),
-            Switch(value: value, onChanged: enabled ? onChanged : null),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-/// Ready: what I asked for, that I'm waiting (a match starts by itself with
-/// auto-match), and Edit.
+/// Ready: one line saying that I'm waiting (and, at a 3–4 player stake, how
+/// full my room is). Edit is on my own row in the list.
 class _WaitingBar extends ConsumerWidget {
-  const _WaitingBar({required this.state, this.folded = false});
+  const _WaitingBar({required this.state});
   final LiveLobbyState state;
-
-  /// Just the status line (no terms, no Edit).
-  final bool folded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
-    final controller = ref.read(liveLobbyControllerProvider.notifier);
     final me = state.selfPlayer;
     final stake = state.myStake;
     // What the server holds for me (my row), else what I chose on this device.
     final prefs = ref.watch(playerPreferencesProvider);
     final bool autoMatch = me?.autoMatch ?? prefs.autoMatch;
     final int? goal = state.gameCode == GameCodes.ludo ? (me?.tokensToWin ?? prefs.tokensToWin) : null;
-    final variant = _typeOf(state, stake);
     final seats = stake?.isAutoTable == true ? stake!.playerCount : null;
     final fill = state.tableFill(tokensToWin: goal);
     final title = state.isChallenged
@@ -1066,34 +1114,17 @@ class _WaitingBar extends ConsumerWidget {
         const TokenHopLoader(cell: 10),
         const SizedBox(width: 14),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(color: palette.live)),
-            if (!folded) const SizedBox(height: 4),
-            if (!folded)
-              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                if (seats != null) _SeatDots(filled: fill, seats: seats),
-                if (variant != null) VariantTag(variant: variant),
-                if (goal != null) GoalCrowns(goal: goal),
-                if (stake != null) Text(MoneyFormatter.compactEtb(stake.stakeAmountMinor), style: AppType.money(size: 16, color: palette.money)),
-                if (autoMatch && !(stake?.isMultiplayer ?? false))
-                  Icon(Icons.bolt_rounded, size: 16, color: theme.colorScheme.primary, semanticLabel: 'Auto-match on'),
-              ]),
-          ]),
+          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(color: palette.live)),
         ),
-        if (!folded) const SizedBox(width: 10),
-        if (!folded)
-          OutlinedButton.icon(
-            onPressed: state.busy || state.isChallenged ? null : controller.unready,
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Edit'),
-          ),
+        if (seats != null) ...[const SizedBox(width: 10), _SeatDots(filled: fill, seats: seats)],
+        if (autoMatch && seats == null && stake?.isKartaTable != true)
+          Icon(Icons.bolt_rounded, size: 18, color: theme.colorScheme.primary, semanticLabel: 'Auto-match on'),
       ]),
     );
   }
 }
 
-/// A 3–4 player table filling up: one dot per seat, filled when taken.
+// A 3–4 player table filling up: one dot per seat, filled when taken.
 class _SeatDots extends StatelessWidget {
   const _SeatDots({required this.filled, required this.seats});
   final int filled;
@@ -1183,7 +1214,7 @@ class _StakeGrid extends StatelessWidget {
     required this.canCover,
     required this.readyAt,
     required this.onPick,
-    required this.onOther,
+    this.onOther,
   });
 
   final List<GameMode> stakes;
@@ -1192,7 +1223,9 @@ class _StakeGrid extends StatelessWidget {
   final bool Function(GameMode stake) canCover;
   final int Function(String stakeId) readyAt;
   final ValueChanged<String> onPick;
-  final VoidCallback onOther;
+
+  /// "Other amount" (custom stake); null hides it.
+  final VoidCallback? onOther;
 
   @override
   Widget build(BuildContext context) {
@@ -1258,34 +1291,35 @@ class _StakeGrid extends StatelessWidget {
               ),
             );
           }),
-        SizedBox(
-          width: cell * otherSpan + gap * (otherSpan - 1),
-          child: Material(
-            color: Colors.transparent,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: palette.border)),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: enabled ? onOther : null,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 46),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.edit_outlined, size: 16, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Other amount',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.ui(size: 14.5, weight: FontWeight.w600, color: scheme.onSurface),
+        if (onOther != null)
+          SizedBox(
+            width: cell * otherSpan + gap * (otherSpan - 1),
+            child: Material(
+              color: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: palette.border)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: enabled ? onOther : null,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 46),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.edit_outlined, size: 16, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Other amount',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.ui(size: 14.5, weight: FontWeight.w600, color: scheme.onSurface),
+                      ),
                     ),
-                  ),
-                ]),
+                  ]),
+                ),
               ),
             ),
           ),
-        ),
       ]);
     });
   }
@@ -1306,7 +1340,10 @@ const _customMaxEtb = 10000;
 
 /// Type any whole amount (5 to 10,000 ETB) up to the balance.
 class _CustomStakeSheet extends ConsumerStatefulWidget {
-  const _CustomStakeSheet();
+  const _CustomStakeSheet({this.players});
+
+  /// A room's size (its prize); null: the stake I play in the panel.
+  final int? players;
 
   @override
   ConsumerState<_CustomStakeSheet> createState() => _CustomStakeSheetState();
@@ -1337,7 +1374,7 @@ class _CustomStakeSheetState extends ConsumerState<_CustomStakeSheet> {
     final stakes = lobby.stakes;
     final feeBps = stakes.isEmpty ? 0 : stakes.first.platformFeeBps;
     // Everyone in one match puts in the stake (a Karta table round: two).
-    final inMatch = lobby.myStake?.matchPlayers ?? 2;
+    final inMatch = widget.players ?? lobby.panelStake?.matchPlayers ?? 2;
 
     final etb = int.tryParse(_amount.text);
     final String? problem = switch (etb) {
@@ -1411,6 +1448,166 @@ class _CustomStakeSheetState extends ConsumerState<_CustomStakeSheet> {
       ],
     ]);
   }
+}
+
+/// "Create a room" (3–4 player Ludo), laid out like the practice sheet:
+/// players, goal and amount, then one button. Amounts are the game's 1v1
+/// stakes or any other amount; no admin setup per size. When a room is
+/// already open at the same terms, the button joins it, so rooms never split.
+class _CreateRoomSheet extends ConsumerStatefulWidget {
+  const _CreateRoomSheet();
+
+  @override
+  ConsumerState<_CreateRoomSheet> createState() => _CreateRoomSheetState();
+}
+
+class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
+  late int _size;
+  late int _goal;
+  int? _amount;
+
+  /// An amount typed under "Other amount" (shown as one more chip).
+  int? _other;
+
+  @override
+  void initState() {
+    super.initState();
+    final sizes = ref.read(liveLobbyControllerProvider).roomSizes;
+    _size = sizes.isEmpty ? 4 : sizes.last;
+    _goal = ref.read(playerPreferencesProvider).tokensToWin;
+  }
+
+  Future<void> _pickOther() async {
+    final amount = await showAppSheet<int>(context, builder: (_) => _CustomStakeSheet(players: _size));
+    if (amount != null && mounted) setState(() => _amount = _other = amount);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final lobby = ref.watch(liveLobbyControllerProvider);
+    final balance = ref.watch(walletControllerProvider.select((s) => s.wallet?.availableBalance));
+    bool canCover(GameMode mode) => balance == null || balance >= BigInt.from(mode.stakeAmountMinor);
+
+    final sizes = lobby.roomSizes;
+    final templates = lobby.roomTemplates;
+    final template = templates.firstOrNull ?? lobby.panelStake;
+    // The 1v1 amounts (and an amount I typed), as this room size.
+    final amounts = {for (final t in templates) t.stakeAmountMinor, if (_other != null) _other!}.toList()..sort();
+    final choices = [if (template != null) for (final amount in amounts) template.asRoom(players: _size, amountMinor: amount)];
+    final stake = choices.where((c) => c.stakeAmountMinor == _amount).firstOrNull ?? choices.where(canCover).firstOrNull ?? choices.firstOrNull;
+    final open = stake == null ? null : lobby.roomAt(players: _size, amountMinor: stake.stakeAmountMinor, tokensToWin: _goal);
+    int roomsAt(String id) {
+      final amount = choices.where((c) => c.id == id).firstOrNull?.stakeAmountMinor;
+      return lobby.rooms.where((room) => room.seats == _size && room.stake.stakeAmountMinor == amount).length;
+    }
+
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(text, style: theme.textTheme.titleSmall),
+        );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Create a room', style: theme.textTheme.titleLarge),
+      const SizedBox(height: 4),
+      Text('It starts when $_size players are in. Nothing is paid until it starts.', style: theme.textTheme.bodySmall),
+      const SizedBox(height: 18),
+      if (sizes.length > 1) ...[
+        label('Players'),
+        PlayerCountChips(
+          counts: sizes,
+          selected: _size,
+          readyCounts: {for (final size in sizes) size: lobby.rooms.where((room) => room.seats == size).length},
+          onChanged: (size) => setState(() => _size = size),
+        ),
+        const SizedBox(height: 16),
+      ],
+      label('Goal'),
+      GoalChips(selected: _goal, onChanged: (goal) => setState(() => _goal = goal)),
+      const SizedBox(height: 16),
+      label('Stake'),
+      _StakeGrid(
+        stakes: choices,
+        selectedId: stake?.id,
+        enabled: true,
+        canCover: canCover,
+        readyAt: roomsAt,
+        onPick: (id) => setState(() => _amount = choices.firstWhere((c) => c.id == id).stakeAmountMinor),
+        onOther: _pickOther,
+      ),
+      if (stake != null) ...[
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(color: palette.moneyTint, borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            Expanded(child: Text('Winner gets', style: theme.textTheme.bodyMedium)),
+            Text(MoneyFormatter.compactEtb(stake.estimatedWinnerPayoutMinor), style: AppType.money(size: 18, color: palette.money)),
+          ]),
+        ),
+      ],
+      const SizedBox(height: 16),
+      if (stake != null && !canCover(stake))
+        FilledButton.icon(
+          onPressed: () {
+            Navigator.pop(context);
+            context.push('/deposit');
+          },
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Add funds'),
+        )
+      else
+        FilledButton(
+          onPressed: stake == null ? null : () => Navigator.pop(context, (players: _size, amountMinor: stake.stakeAmountMinor, goal: _goal)),
+          child: Text.rich(TextSpan(children: [
+            TextSpan(
+              text: open == null ? 'Create room' : "Join ${open.players.first.displayName.split(' ').first}'s room ${open.players.length}/${open.seats}",
+            ),
+            if (stake != null) TextSpan(text: '  ${MoneyFormatter.compactEtb(stake.stakeAmountMinor)}', style: AppType.money(size: 18)),
+          ])),
+        ),
+    ]);
+  }
+}
+
+/// Joining a room: its terms in full, and that the stake locks only at the start.
+Future<bool?> _confirmJoinRoom(BuildContext context, LobbyRoom room, GameVariant? type) {
+  final theme = Theme.of(context);
+  final host = room.players.first.displayName.split(' ').first;
+  return showAppSheet<bool>(
+    context,
+    builder: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text("Join $host's room?", style: theme.textTheme.titleLarge),
+      const SizedBox(height: 6),
+      Text(
+        '${room.players.length} of ${room.seats} are in. It starts when ${room.seats} players are in; '
+        'your stake is paid only then. You can leave until it starts.',
+        style: theme.textTheme.bodySmall,
+      ),
+      const SizedBox(height: 16),
+      Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        PlayersTag(count: room.seats),
+        if (type != null) VariantTag(variant: type, emphasized: true),
+        GoalCrowns(goal: room.tokensToWin, size: 16),
+        Text(GoalChips.label(room.tokensToWin), style: theme.textTheme.titleSmall),
+        _SeatDots(filled: room.players.length, seats: room.seats),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: [
+        StakePill(amountMinor: room.stake.stakeAmountMinor, prefix: 'Stake', large: true),
+        const SizedBox(width: 8),
+        StakePill(amountMinor: room.stake.estimatedWinnerPayoutMinor, prefix: 'Prize', large: true),
+      ]),
+      const SizedBox(height: 20),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, true),
+        child: Text('Join · ${MoneyFormatter.compactEtb(room.stake.stakeAmountMinor)}'),
+      ),
+      const SizedBox(height: 8),
+      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
+    ]),
+  );
 }
 
 /// My open invite: the code to share, its countdown, and cancel.

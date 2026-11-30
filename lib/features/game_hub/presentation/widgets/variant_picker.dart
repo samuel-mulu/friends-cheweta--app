@@ -381,15 +381,19 @@ class PlayersTag extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final palette = AppPalette.of(context);
     return Semantics(
-      label: table ? 'Table of $count' : '$count players',
+      label: table ? 'Table of $count' : (count == 2 ? '1 v 1' : '$count players'),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: palette.border)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(table ? Icons.table_restaurant_rounded : Icons.groups_rounded, size: 13, color: scheme.onSurfaceVariant),
+          Icon(
+            table ? Icons.table_restaurant_rounded : (count == 2 ? Icons.people_alt_rounded : Icons.groups_rounded),
+            size: 13,
+            color: scheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 3),
-          Text('$count', style: AppType.ui(size: 12, weight: FontWeight.w700, color: scheme.onSurfaceVariant)),
+          Text(count == 2 && !table ? '1v1' : '$count', style: AppType.ui(size: 12, weight: FontWeight.w700, color: scheme.onSurfaceVariant)),
         ]),
       ),
     );

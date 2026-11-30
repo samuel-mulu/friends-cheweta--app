@@ -25,7 +25,7 @@ class GameHubState {
   final bool loading;
   final String? error;
 
-  List<GameMode> modesFor(String gameCode) => modesByGame[gameCode] ?? const [];
+  List<GameMode> modesFor(String gameCode) => [...?modesByGame[gameCode]?.where((mode) => !mode.isRetired)];
   List<GameMode> get ludoModes => modesFor(GameCodes.ludo);
 }
 

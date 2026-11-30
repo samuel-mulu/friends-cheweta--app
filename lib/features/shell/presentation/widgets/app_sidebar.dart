@@ -11,6 +11,7 @@ import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:friends_game_app/features/chat/presentation/widgets/messages_button.dart';
+import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 
 /// The sidebar (a drawer on phones, fixed at the side on wide screens):
@@ -22,6 +23,9 @@ class AppSidebar extends ConsumerWidget {
   final ValueChanged<int> onDestinationSelected;
 
   static const width = 304.0;
+
+  /// Where each destination index goes (the shell's branches, in order).
+  static const paths = ['/home', '/wallet', '/history', '/notifications', '/profile'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,9 +67,10 @@ class AppSidebar extends ConsumerWidget {
           ),
           Expanded(
             child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+              const _GroupLabel('Play'),
               _NavTile(icon: Icons.sports_esports_outlined, selectedIcon: Icons.sports_esports_rounded, label: 'Games', selected: selectedIndex == 0, onTap: () => onDestinationSelected(0)),
-              _NavTile(icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet_rounded, label: 'Wallet', selected: selectedIndex == 1, onTap: () => onDestinationSelected(1)),
               _NavTile(icon: Icons.history_rounded, selectedIcon: Icons.history_rounded, label: 'Match history', selected: selectedIndex == 2, onTap: () => onDestinationSelected(2)),
+              const _GroupLabel('Inbox'),
               _NavTile(
                 icon: Icons.notifications_none_rounded,
                 selectedIcon: Icons.notifications_rounded,
@@ -86,7 +91,12 @@ class AppSidebar extends ConsumerWidget {
                   router.push('/messages');
                 },
               ),
+              const _GroupLabel('Account'),
+              _NavTile(icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet_rounded, label: 'Wallet', selected: selectedIndex == 1, onTap: () => onDestinationSelected(1)),
               _NavTile(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: 'Profile and settings', selected: selectedIndex == 4, onTap: () => onDestinationSelected(4)),
+              const _GroupLabel('Lobby'),
+              const _AutoMatchTile(),
+              const SizedBox(height: 8),
             ]),
           ),
           Divider(color: palette.surfaceAlt),
@@ -154,6 +164,61 @@ class _BalanceCard extends StatelessWidget {
           ),
         ]),
       ]),
+    );
+  }
+}
+
+/// A small caps heading over one group of the sidebar.
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+          child: Text(
+            label.toUpperCase(),
+            style: AppType.ui(size: 11.5, weight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurfaceVariant).copyWith(letterSpacing: 1.2),
+          ),
+        ),
+      );
+}
+
+/// Auto-match on or off: when I get ready, start with the next player ready
+/// at the same terms (3–4 player rooms and Karta tables always fill by themselves).
+class _AutoMatchTile extends ConsumerWidget {
+  const _AutoMatchTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final on = ref.watch(playerPreferencesProvider.select((prefs) => prefs.autoMatch));
+    void toggle(bool value) => ref.read(playerPreferencesProvider.notifier).setAutoMatch(value);
+    return MergeSemantics(
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => toggle(!on),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+            child: Row(children: [
+              Icon(Icons.bolt_rounded, size: 22, color: on ? scheme.primary : scheme.onSurfaceVariant),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Auto-match', style: AppType.ui(size: 15.5, weight: FontWeight.w500, color: scheme.onSurface)),
+                  Text('Start with the next player ready', maxLines: 2, style: Theme.of(context).textTheme.bodySmall),
+                ]),
+              ),
+              Switch(value: on, onChanged: toggle),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -11,6 +11,8 @@ class LobbyPlayer {
     this.isSelf = false,
     this.tokensToWin,
     this.autoMatch,
+    this.playerCount,
+    this.rulesVersion,
   });
 
   final String userId;
@@ -28,6 +30,11 @@ class LobbyPlayer {
   final int? tokensToWin;
   final bool? autoMatch;
 
+  /// Size and type of the stake they sit at, so a room's stake this phone has
+  /// not seen yet still shows right.
+  final int? playerCount;
+  final String? rulesVersion;
+
   bool get isReady => state == LobbyPlayerState.ready;
   bool get isBusy => state == LobbyPlayerState.challenged;
 
@@ -42,6 +49,8 @@ class LobbyPlayer {
       isSelf: isSelf ?? this.isSelf,
       tokensToWin: tokensToWin,
       autoMatch: autoMatch,
+      playerCount: playerCount,
+      rulesVersion: rulesVersion,
     );
   }
 
@@ -57,6 +66,8 @@ class LobbyPlayer {
       isSelf: json['isSelf'] == true,
       tokensToWin: goal != null && goal >= 1 && goal <= 4 ? goal : null,
       autoMatch: json['autoMatch'] is bool ? json['autoMatch'] as bool : null,
+      playerCount: int.tryParse(json['playerCount']?.toString() ?? ''),
+      rulesVersion: json['rulesVersion']?.toString(),
     );
   }
 

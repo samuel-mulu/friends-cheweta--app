@@ -3,6 +3,13 @@ import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 /// Karta queue table: the winner keeps dealing, every round pays at once.
 const kartaTableRules = 'KARTA_TABLE_V1';
 
+/// Rooms players make themselves (3–4 player Ludo): the sizes each game
+/// offers. The admin only makes 1v1 stakes; a room's stake is made from them.
+const roomSizesByGame = <String, List<int>>{'LUDO': [3, 4]};
+
+/// Old Ludo board versions (the home-square bug): never offered.
+const retiredRules = {'LUDO_CLASSIC_V1', 'LUDO_CLASSIC_V2'};
+
 class GameMode {
   const GameMode({
     required this.id,
@@ -49,6 +56,26 @@ class GameMode {
         enabled: enabled,
         gameCode: code,
         custom: custom,
+      );
+
+  /// Rules that are no longer played (stored matches only).
+  bool get isRetired => retiredRules.contains(rulesVersion);
+
+  /// This stake as a room of [players] at [amountMinor] (preview: what a room
+  /// made from this 1v1 stake costs and pays).
+  GameMode asRoom({required int players, required int amountMinor}) => GameMode(
+        id: 'room-$players-$amountMinor',
+        gameId: gameId,
+        code: code,
+        name: name,
+        playerCount: players,
+        stakeAmountMinor: amountMinor,
+        platformFeeBps: platformFeeBps,
+        turnDurationSeconds: turnDurationSeconds,
+        rulesVersion: rulesVersion,
+        enabled: enabled,
+        gameCode: gameCode,
+        custom: true,
       );
 
   /// A Karta queue table: [playerCount] is its seats; every round is 1v1.

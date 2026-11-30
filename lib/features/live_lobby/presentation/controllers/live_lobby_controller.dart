@@ -11,6 +11,9 @@ import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/karta/domain/karta_table.dart';
 import 'package:friends_game_app/features/live_lobby/domain/lobby_challenge.dart';
 import 'package:friends_game_app/features/live_lobby/domain/lobby_player.dart';
+import 'package:friends_game_app/features/live_lobby/domain/lobby_room.dart';
+
+export 'package:friends_game_app/features/live_lobby/domain/lobby_room.dart';
 
 /// A game's live lobby: everyone at every stake. The player sits at one stake
 /// ([myStakeId]); the list can be filtered to one stake ([filterStakeId]).
@@ -125,10 +128,38 @@ class LiveLobbyState {
     return counts;
   }
 
+  /// Room sizes (3–4 player Ludo) the catalog offers for my type: made in the
+  /// "Create a room" sheet, never in the bottom panel.
+  List<int> get roomSizes => roomSizesByGame[gameCode] ?? const [];
+
+  /// The amounts a room can be made at: my type's 1v1 catalog stakes, smallest first.
+  List<GameMode> get roomTemplates => [
+        for (final stake in stakes)
+          if (!stake.custom && stake.playerCount == 2 && !stake.isKartaTable && (myRules == null || stake.rulesVersion == myRules)) stake,
+      ];
+
+  /// The open room at these terms (my type), if anyone is in it.
+  LobbyRoom? roomAt({required int players, required int amountMinor, required int tokensToWin}) => rooms
+      .where((room) =>
+          room.seats == players &&
+          room.stake.stakeAmountMinor == amountMinor &&
+          room.tokensToWin == tokensToWin &&
+          (myRules == null || room.stake.rulesVersion == myRules))
+      .firstOrNull;
+
+  /// The table size the bottom panel plays: at a room stake (I just left a
+  /// room) it plays 1v1, since rooms have their own sheet.
+  int get panelPlayers => myStake?.isAutoTable == true ? 2 : myPlayers;
+
+  /// The stake "I'm ready" uses: mine, or at a room stake the 1v1 stake of the
+  /// same amount (else the smallest).
+  GameMode? get panelStake =>
+      myStake?.isAutoTable == true ? stakeFor(rules: myRules, players: 2, amountMinor: myStake!.stakeAmountMinor) : myStake;
+
   /// Where switching to [rulesVersion] lands: the catalog stake of [amountMinor]
   /// of that type if there is one, else its smallest catalog stake.
   GameMode? stakeForRules(String rulesVersion, {int? amountMinor}) =>
-      stakeFor(rules: rulesVersion, players: myPlayers, amountMinor: amountMinor) ?? stakeFor(rules: rulesVersion, amountMinor: amountMinor);
+      stakeFor(rules: rulesVersion, players: panelPlayers, amountMinor: amountMinor) ?? stakeFor(rules: rulesVersion, amountMinor: amountMinor);
 
   /// The catalog stake of [rules] (null = mine) and [players] (null = any) at
   /// [amountMinor] if there is one, else the smallest such stake.
@@ -159,6 +190,48 @@ class LiveLobbyState {
   /// Open Karta tables at my stake.
   List<KartaTable> get tablesHere => tables.where((table) => table.gameModeId == myStakeId && table.freeSeats > 0).toList();
 
+  /// 3–4 player rooms: everyone ready at one such stake and goal (me
+  /// included), mine first, then the closest to starting.
+  List<LobbyRoom> get rooms {
+    final groups = <String, List<LobbyPlayer>>{};
+    final listed = meListed;
+    for (final player in [...players, if (listed != null && selfPlayer == null) listed]) {
+      final stake = stakeById(player.gameModeId);
+      if (!player.isReady || stake == null || !stake.isAutoTable) continue;
+      groups.putIfAbsent('${stake.id}|${player.tokensToWin ?? 4}', () => []).add(player);
+    }
+    int arrived(LobbyPlayer p) => p.readyAt?.millisecondsSinceEpoch ?? 0;
+    final list = [
+      for (final group in groups.values)
+        LobbyRoom(
+          stake: stakeById(group.first.gameModeId)!,
+          tokensToWin: group.first.tokensToWin ?? 4,
+          players: group..sort((a, b) => arrived(a).compareTo(arrived(b))),
+        ),
+    ];
+    list.sort((a, b) {
+      final mine = (b.has(currentUserId) ? 1 : 0) - (a.has(currentUserId) ? 1 : 0);
+      if (mine != 0) return mine;
+      final missing = a.missing.compareTo(b.missing);
+      return missing != 0 ? missing : a.stake.stakeAmountMinor.compareTo(b.stake.stakeAmountMinor);
+    });
+    return list;
+  }
+
+  /// [rooms] at the filtered amount (or all); mine always shows.
+  List<LobbyRoom> get visibleRooms {
+    final filtered = stakeById(filterStakeId);
+    if (filtered == null) return rooms;
+    return rooms.where((room) => room.stake.stakeAmountMinor == filtered.stakeAmountMinor || room.has(currentUserId)).toList();
+  }
+
+  /// The room I am in, if any.
+  LobbyRoom? get myRoom => rooms.where((room) => room.has(currentUserId)).firstOrNull;
+
+  /// The room at [stakeId] and [tokensToWin], if anyone is in it.
+  LobbyRoom? roomFor(String? stakeId, int tokensToWin) =>
+      rooms.where((room) => room.stake.id == stakeId && room.tokensToWin == tokensToWin).firstOrNull;
+
   /// Other players ready at a stake of [rulesVersion].
   int readyCountOfRules(String rulesVersion) =>
       players.where((p) => p.isReady && !isMe(p.userId) && stakeById(p.gameModeId)?.rulesVersion == rulesVersion).length;
@@ -179,6 +252,14 @@ class LiveLobbyState {
       if (player.userId == me) return player;
     }
     return null;
+  }
+
+  /// Me as a row in the list while I wait: the server's row, else one made
+  /// from my own state (so Edit is always in reach).
+  LobbyPlayer? get meListed {
+    if (!isReady && !isChallenged) return null;
+    final me = currentUserId;
+    return selfPlayer ?? (me == null ? null : LobbyPlayer(userId: me, displayName: 'You', state: myState, gameModeId: myStakeId, isSelf: true));
   }
 
   /// Other players, ready first (longest waiting first), then online, then busy.
@@ -441,6 +522,46 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
     return false;
   }
 
+  /// Create a 3–4 player room, or join the one already open at the same
+  /// terms: sit at [stake] and get ready at [tokensToWin]. The server starts
+  /// the match when the room is full; nothing is paid until then.
+  Future<void> enterRoom(GameMode stake, int tokensToWin) async {
+    if (state.busy || state.isChallenged || state.myRoom != null) return;
+    if (state.isReady) await unready();
+    await readyAt(stake.id, tokensToWin: tokensToWin, autoMatch: true);
+  }
+
+  Future<void> joinRoom(LobbyRoom room) => enterRoom(room.stake, room.tokensToWin);
+
+  /// Make a room of [players] at [amountMinor] and my type, or join the one
+  /// open at the same terms. The server makes the room's stake from the 1v1
+  /// one the first time (no admin step).
+  Future<void> createRoom({required int players, required int amountMinor, required int tokensToWin}) async {
+    final gameCode = state.gameCode;
+    if (gameCode == null || state.busy || state.isChallenged || state.myRoom != null) return;
+    final rules = state.myRules;
+    final existing = state.roomAt(players: players, amountMinor: amountMinor, tokensToWin: tokensToWin)?.stake ??
+        state.stakes
+            .where((s) => s.isAutoTable && s.playerCount == players && s.stakeAmountMinor == amountMinor && s.rulesVersion == rules)
+            .firstOrNull;
+    if (existing != null) return enterRoom(existing, tokensToWin);
+    if (state.isReady) await unready();
+    await open(gameCode, stakes: state.stakes, customStakeMinor: amountMinor, rulesVersion: rules, playerCount: players);
+    final stake = state.myStake;
+    if (stake != null && stake.playerCount == players && stake.stakeAmountMinor == amountMinor) {
+      await ready(tokensToWin: tokensToWin, autoMatch: true);
+    }
+  }
+
+  /// Get ready at [stakeId], moving there first if I sit elsewhere.
+  Future<void> readyAt(String stakeId, {int? tokensToWin, bool? autoMatch}) async {
+    if (stakeId != state.myStakeId) {
+      await changeStake(stakeId, keepReady: false);
+      if (state.myStakeId != stakeId) return; // the switch failed; error already shown
+    }
+    await ready(tokensToWin: tokensToWin, autoMatch: autoMatch);
+  }
+
   /// The screen opened the table: forget it here.
   void clearActiveTable() {
     if (state.activeTableId != null) state = state.copyWith(clearActiveTable: true);
@@ -646,11 +767,11 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
       gameId: template.gameId,
       code: '${template.gameCode}_CUSTOM_$amount',
       name: template.name,
-      playerCount: template.playerCount,
+      playerCount: (player as Map)['playerCount'] is num ? (player['playerCount'] as num).toInt() : template.playerCount,
       stakeAmountMinor: amount,
       platformFeeBps: template.platformFeeBps,
       turnDurationSeconds: template.turnDurationSeconds,
-      rulesVersion: template.rulesVersion,
+      rulesVersion: player['rulesVersion']?.toString() ?? template.rulesVersion,
       enabled: true,
       gameCode: template.gameCode,
       custom: true,
@@ -663,7 +784,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
     if (raw is! List || raw.isEmpty || raw.first is! Map || (raw.first as Map)['code'] == null) return null;
     final stakes = [
       for (final item in raw.whereType<Map>()) GameMode.fromJson(Map<String, dynamic>.from(item)).withGameCode(gameCode),
-    ]..sort((a, b) => a.stakeAmountMinor.compareTo(b.stakeAmountMinor));
+    ]..removeWhere((stake) => stake.isRetired)..sort((a, b) => a.stakeAmountMinor.compareTo(b.stakeAmountMinor));
     return stakes;
   }
 
