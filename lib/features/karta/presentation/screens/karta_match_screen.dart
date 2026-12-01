@@ -88,6 +88,19 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
   }
 
   void _play(GameSound sound, {double volume = 1}) => ref.read(gameSoundServiceProvider).play(sound, volume: volume);
+
+  /// The deck, so a thrown card can fly from it to its place.
+  final _deckKey = GlobalKey();
+
+  /// Index (in the dealt cards) of the card just thrown: only that one flies;
+  /// cards already on the table when the screen opens simply lie there.
+  int? _thrownIndex;
+
+  Offset? _deckCenter() {
+    final box = _deckKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !box.attached) return null;
+    return box.localToGlobal(box.size.center(Offset.zero));
+  }
   void _haptic(void Function() effect) {
     if (ref.read(playerPreferencesProvider).hapticsEnabled) effect();
   }
@@ -103,7 +116,12 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     }
     if (before == null || game == null) return;
 
-    if (game.dealt.length > before.dealt.length || next.roundEnd?.seq != previous?.roundEnd?.seq) _play(GameSound.step, volume: 0.6);
+    if (game.dealt.length > before.dealt.length) {
+      setState(() => _thrownIndex = game.dealt.length - 1);
+      _play(GameSound.cardThrow, volume: 0.85);
+    } else if (next.roundEnd?.seq != previous?.roundEnd?.seq) {
+      _play(GameSound.step, volume: 0.6);
+    }
     if (next.roundEnd != null && next.roundEnd!.seq != previous?.roundEnd?.seq) {
       final mine = next.roundEnd!.result.winnerId == me;
       _play(mine ? GameSound.home : GameSound.capture);
@@ -252,11 +270,13 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                     seat(opponent),
                     const SizedBox(height: 8),
                     _Lane(
-                        cards: dealt.where((d) => d.playerId == opponent).map((d) => d.card).toList(),
+                        cards: [for (final (i, d) in dealt.indexed) if (d.playerId == opponent) (i, d.card)],
+                        thrownIndex: _thrownIndex,
+                        deckCenter: _deckCenter,
                         winning: shown?.result.winnerId == opponent ? shown!.result.card : null),
                     Expanded(
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        _Deck(cardsLeft: 52 - dealt.length, enabled: canAct && !game.calling, onTap: _flip),
+                        _Deck(key: _deckKey, cardsLeft: 52 - dealt.length, enabled: canAct && !game.calling, onTap: _flip),
                         const SizedBox(width: 22),
                         Flexible(
                           child: _CalledRank(
@@ -269,7 +289,9 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                       ]),
                     ),
                     _Lane(
-                        cards: dealt.where((d) => d.playerId == bottom).map((d) => d.card).toList(),
+                        cards: [for (final (i, d) in dealt.indexed) if (d.playerId == bottom) (i, d.card)],
+                        thrownIndex: _thrownIndex,
+                        deckCenter: _deckCenter,
                         winning: shown?.result.winnerId == bottom ? shown!.result.card : null),
                     const SizedBox(height: 8),
                     seat(bottom),
@@ -563,8 +585,12 @@ class _Seat extends StatelessWidget {
 
 /// One player's cards this round, overlapped, newest on the right.
 class _Lane extends StatelessWidget {
-  const _Lane({required this.cards, this.winning});
-  final List<KartaCard> cards;
+  const _Lane({required this.cards, required this.deckCenter, this.thrownIndex, this.winning});
+
+  /// This player's cards with their place in the deal (oldest first).
+  final List<(int, KartaCard)> cards;
+  final int? thrownIndex;
+  final Offset? Function() deckCenter;
   final KartaCard? winning;
 
   @override
@@ -576,18 +602,26 @@ class _Lane extends StatelessWidget {
           final step = visible.length <= 1 ? 0.0 : ((constraints.maxWidth - width) / (visible.length - 1)).clamp(0.0, 30.0);
           final total = width + step * (visible.length - 1);
           final left = (constraints.maxWidth - total) / 2;
-          return Stack(children: [
+          return Stack(clipBehavior: Clip.none, children: [
             if (cards.isEmpty) Center(child: Text('—', style: TextStyle(color: Colors.white.withValues(alpha: 0.2), fontSize: 18))),
             for (var i = 0; i < visible.length; i++)
               Positioned(
                 left: left + i * step,
                 top: 3,
-                child: KartaFlipIn(
-                  key: ValueKey('${cards.length - visible.length + i}-${visible[i].label}'),
-                  card: visible[i],
-                  width: width,
-                  highlight: winning != null && i == visible.length - 1 && visible[i] == winning,
-                ),
+                child: Builder(builder: (context) {
+                  final (index, card) = visible[i];
+                  final highlight = winning != null && i == visible.length - 1 && card == winning;
+                  return index == thrownIndex
+                      ? KartaThrowIn(
+                          key: ValueKey('thrown-$index'),
+                          card: card,
+                          width: width,
+                          highlight: highlight,
+                          seed: index,
+                          deckCenter: deckCenter,
+                        )
+                      : KartaCardFace(key: ValueKey('card-$index'), card: card, width: width, highlight: highlight);
+                }),
               ),
           ]);
         }),
@@ -595,31 +629,39 @@ class _Lane extends StatelessWidget {
 }
 
 class _Deck extends StatelessWidget {
-  const _Deck({required this.cardsLeft, required this.enabled, required this.onTap});
+  const _Deck({super.key, required this.cardsLeft, required this.enabled, required this.onTap});
   final int cardsLeft;
   final bool enabled;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: enabled,
-        label: 'Deck, $cardsLeft cards. ${enabled ? 'Tap to turn the next card.' : ''}',
-        child: GestureDetector(
-          onTap: enabled ? onTap : null,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(
-              width: 76,
-              height: kartaCardSize(70).height + 8,
-              child: Stack(children: [
-                for (var i = 0; i < 3; i++) Positioned(left: i * 2.0, top: 8 - i * 3.0, child: const KartaCardBack(width: 70)),
+  Widget build(BuildContext context) {
+    // A few edges show while the deck is thick; one card at the end.
+    final layers = cardsLeft <= 0 ? 0 : (cardsLeft / 10).ceil().clamp(1, 5);
+    return Semantics(
+      button: enabled,
+      label: 'Deck, $cardsLeft cards. ${enabled ? 'Tap to throw the next card.' : ''}',
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: 84,
+            height: kartaCardSize(70).height + 12,
+            // Held in the hand: tilted a little, edges fanned.
+            child: Transform.rotate(
+              angle: -0.1,
+              child: Stack(clipBehavior: Clip.none, children: [
+                for (var i = 0; i < layers; i++)
+                  Positioned(left: 2 + i * 1.6, top: 10 - i * 2.4, child: const KartaCardBack(width: 70)),
               ]),
             ),
-            const SizedBox(height: 6),
-            Text('$cardsLeft left',
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12, fontWeight: FontWeight.w600)),
-          ]),
-        ),
-      );
+          ),
+          const SizedBox(height: 6),
+          Text('$cardsLeft left', style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12, fontWeight: FontWeight.w600)),
+        ]),
+      ),
+    );
+  }
 }
 
 /// The called rank as a big glowing card (face down until it is called).

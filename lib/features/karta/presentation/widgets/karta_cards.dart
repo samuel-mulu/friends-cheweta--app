@@ -221,6 +221,128 @@ class KartaFlipIn extends StatelessWidget {
       );
 }
 
+/// A card thrown by hand from the deck onto the felt.
+///
+/// It leaves the top of the deck face down with a quick push, flies on a low
+/// arc toward its place, turning over and spinning a little in the air, then
+/// lands with a short skid and settles at a slight, random tilt, the way a
+/// card thrown with the thumb slides onto the cloth. [deckCenter] gives the
+/// deck's position on screen; without it (or when the phone asks for less
+/// motion) the card simply appears face up.
+class KartaThrowIn extends StatefulWidget {
+  const KartaThrowIn({
+    super.key,
+    required this.card,
+    required this.deckCenter,
+    this.width = 52,
+    this.highlight = false,
+    this.seed = 0,
+    this.duration = const Duration(milliseconds: 600),
+  });
+
+  final KartaCard card;
+  final Offset? Function() deckCenter;
+  final double width;
+  final bool highlight;
+
+  /// Varies the final tilt from card to card.
+  final int seed;
+  final Duration duration;
+
+  @override
+  State<KartaThrowIn> createState() => _KartaThrowInState();
+}
+
+class _KartaThrowInState extends State<KartaThrowIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: widget.duration);
+
+  /// Deck centre minus my centre (where the flight starts, relative to me).
+  Offset? _from;
+  bool _measured = false;
+
+  /// A small resting tilt, different for each card (about ±4°).
+  late final double _tilt = (((widget.seed * 37) % 13) - 6) * 0.012;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _launch());
+  }
+
+  void _launch() {
+    if (!mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    final deck = widget.deckCenter();
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (box == null || !box.hasSize || deck == null || reduceMotion) {
+      setState(() => _measured = true);
+      _controller.value = 1;
+      return;
+    }
+    final mine = box.localToGlobal(box.size.center(Offset.zero));
+    setState(() {
+      _from = deck - mine;
+      _measured = true;
+    });
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final face = KartaCardFace(card: widget.card, width: widget.width, highlight: widget.highlight);
+    // First frame: keep the place, invisible, until the deck is measured.
+    if (!_measured) return Opacity(opacity: 0, child: face);
+    final from = _from;
+    if (from == null) return face;
+    final back = KartaCardBack(width: widget.width);
+    // Direction of travel, for the skid after landing.
+    final length = from.distance;
+    final travel = length == 0 ? Offset.zero : -from / length;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        // Flight (first 80 %): fast off the thumb, slowing as it reaches the cloth.
+        final f = Curves.easeOutCubic.transform((t / 0.8).clamp(0.0, 1.0));
+        // Landing (last 20 %): a short skid forward that dies out.
+        final l = ((t - 0.8) / 0.2).clamp(0.0, 1.0);
+        final skid = t < 0.8 ? 0.0 : math.sin(l * math.pi) * (1 - l) * widget.width * 0.16;
+        // A low arc toward the viewer, highest mid-flight.
+        final lift = math.sin(f * math.pi);
+        final position = from * (1 - f) + travel * skid - Offset(0, widget.width * 0.45 * lift);
+        // Spin: it leaves at the deck's tilt, turns in the air, and settles at
+        // its own small tilt.
+        final spin = -0.1 + (0.1 + _tilt) * f + 0.35 * lift;
+        // Turn over in the air: back up until mid-flight, face up after.
+        final turn = Curves.easeInOut.transform(((t - 0.08) / 0.55).clamp(0.0, 1.0));
+        final angle = (1 - turn) * math.pi;
+        final showFace = angle < math.pi / 2;
+        return Transform.translate(
+          offset: position,
+          child: Transform.rotate(
+            angle: spin,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0015)
+                ..scaleByDouble(1 + 0.16 * lift, 1 + 0.16 * lift, 1, 1)
+                ..rotateY(showFace ? angle : angle - math.pi),
+              child: showFace ? face : back,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Hub/lobby art: three fanned cards on felt.
 class KartaArt extends StatelessWidget {
   const KartaArt({super.key});

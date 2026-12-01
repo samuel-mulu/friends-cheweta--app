@@ -16,7 +16,10 @@ enum GameSound {
   tick('tick', 1),
   win('win', 1),
   lose('lose', 1),
-  matchStart('match_start', 1);
+  matchStart('match_start', 1),
+
+  /// A card thrown onto the felt (Karta): "shhht".
+  cardThrow('card_throw', 3);
 
   const GameSound(this.file, this.voices);
   final String file;
