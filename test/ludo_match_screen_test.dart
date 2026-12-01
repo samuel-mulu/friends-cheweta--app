@@ -166,11 +166,11 @@ void main() {
     final early = redOne();
     expect((early - start).distance, lessThan(12), reason: 'the token starts where it stood, it does not jump');
 
-    await tester.pump(const Duration(milliseconds: 300)); // mid-walk (3 hops × 150 ms)
+    await tester.pump(const Duration(milliseconds: 300)); // mid-walk (3 hops × 190 ms + 160 ms landing)
     final mid = redOne();
     expect((mid - start).distance, greaterThan(12));
 
-    await tester.pump(const Duration(milliseconds: 400)); // walk completes → scene reported
+    await tester.pump(const Duration(milliseconds: 500)); // walk completes → scene reported
     await tester.pump();
     expect(container.read(ludoTimelineProvider).idle, isTrue);
     expect(container.read(ludoTimelineProvider).presented!.game.tokenById('RED-1')!.progress, 6);
@@ -191,7 +191,7 @@ void main() {
     expect(find.byType(Confetti), findsOneWidget);
 
     timeline.enqueue(ludoEvent('match:finished', {'winnerOrder': ['me', 'p2']}, version: 7));
-    await tester.pump(const Duration(milliseconds: 600)); // finish scene ends, match end starts
+    await tester.pump(const Duration(milliseconds: 800)); // finish scene (0.7 s) ends, match end starts
     await tester.pump();
     expect(find.byType(WinCelebration), findsOneWidget);
     await tester.tap(find.byType(WinCelebration));

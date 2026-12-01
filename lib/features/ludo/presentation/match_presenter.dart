@@ -261,8 +261,14 @@ class MatchPresenter {
     switch (timeline.current) {
       case LudoNoticeScene(:final kind, :final playerId):
         final who = playerId == me ? 'YOU' : name(playerId);
+        final mine = playerId == me;
         return TurnBannerData(
-          kind == LudoNoticeKind.thirdSix ? 'THREE SIXES — $who LOSE${playerId == me ? '' : 'S'} THE TURN' : 'NO MOVE FOR $who',
+          switch (kind) {
+            LudoNoticeKind.thirdSix => 'THREE SIXES — $who LOSE${mine ? '' : 'S'} THE TURN',
+            LudoNoticeKind.missedCapture => '$who SKIPPED A CAPTURE — OUT',
+            LudoNoticeKind.out => mine ? 'YOU ARE OUT' : '$who IS OUT',
+            LudoNoticeKind.noLegalMove => 'NO MOVE FOR $who',
+          },
           find(playerId)?.color?.color ?? gold,
           mine: playerId == me,
         );

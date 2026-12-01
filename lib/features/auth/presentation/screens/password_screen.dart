@@ -8,6 +8,7 @@ import 'package:friends_game_app/core/widgets/app_button.dart';
 import 'package:friends_game_app/core/widgets/app_text_field.dart';
 import 'package:friends_game_app/features/auth/data/auth_repository.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:friends_game_app/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:friends_game_app/features/auth/presentation/widgets/sms_verification_fields.dart';
 
 class PasswordScreen extends ConsumerStatefulWidget {
@@ -74,64 +75,71 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final title = widget.reset ? 'Reset password' : 'Change password';
+    final form = Form(
+      key: _form,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (widget.reset)
+          SmsVerificationFields(
+            phone: _phone,
+            code: _code,
+            reset: true,
+            disabled: _busy,
+            onRequested: (value) => setState(() {
+              _requested = value;
+              _error = null;
+            }),
+          )
+        else
+          AppPasswordField(
+            controller: _current,
+            label: 'Current password',
+            validator: Validators.password,
+            textInputAction: TextInputAction.next,
+          ),
+        if (!widget.reset || _requested) ...[
+          const SizedBox(height: 14),
+          AppPasswordField(
+            controller: _password,
+            label: 'New password',
+            autofillHints: const [AutofillHints.newPassword],
+            validator: Validators.password,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 14),
+          AppPasswordField(
+            controller: _confirm,
+            label: 'Confirm new password',
+            prefixIcon: null,
+            autofillHints: const [AutofillHints.newPassword],
+            validator: (value) => value != _password.text ? 'Passwords do not match.' : Validators.password(value),
+            textInputAction: TextInputAction.done,
+          ),
+          const SizedBox(height: 18),
+          if (_error != null) ...[
+            AuthError(_error!),
+            const SizedBox(height: 14),
+          ],
+          AppButton(label: title, loading: _busy, onPressed: _save),
+        ],
+      ]),
+    );
+
+    // Forgot password: the sign-in look. Change password (signed in): a normal page.
+    if (widget.reset) {
+      return AuthLayout(
+        title: title,
+        subtitle: 'We send a code to your phone, then you choose a new password.',
+        onBack: () => context.go('/login'),
+        child: AutofillGroup(child: form),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.screen),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Form(
-                key: _form,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.reset)
-                        SmsVerificationFields(
-                          phone: _phone,
-                          code: _code,
-                          reset: true,
-                          disabled: _busy,
-                          onRequested: (value) => setState(() {
-                            _requested = value;
-                            _error = null;
-                          }),
-                        )
-                      else
-                        AppTextField(
-                            controller: _current,
-                            label: 'Current password',
-                            obscureText: true,
-                            validator: Validators.password),
-                      if (!widget.reset || _requested) ...[
-                        const SizedBox(height: 16),
-                        AppTextField(
-                            controller: _password,
-                            label: 'New password',
-                            obscureText: true,
-                            validator: Validators.password),
-                        const SizedBox(height: 16),
-                        AppTextField(
-                            controller: _confirm,
-                            label: 'Confirm new password',
-                            obscureText: true,
-                            validator: (value) => value != _password.text
-                                ? 'Passwords do not match.'
-                                : Validators.password(value)),
-                        if (_error != null) ...[
-                          const SizedBox(height: 12),
-                          Text(_error!,
-                              style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error)),
-                        ],
-                        const SizedBox(height: 24),
-                        AppButton(
-                            label: title, loading: _busy, onPressed: _save),
-                      ],
-                    ]),
-              ),
-            ),
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: form),
           ),
         ),
       ),

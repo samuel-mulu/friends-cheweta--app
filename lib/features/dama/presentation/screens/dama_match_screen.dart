@@ -18,6 +18,8 @@ import 'package:friends_game_app/features/dama/presentation/widgets/dama_seat.da
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/variant_picker.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
+import 'package:friends_game_app/features/match/application/match_net_controller.dart';
+import 'package:friends_game_app/features/match/application/match_voice_controller.dart';
 import 'package:friends_game_app/features/match/application/match_reactions_controller.dart';
 import 'package:friends_game_app/features/match/presentation/match_sheets.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_back_guard.dart';
@@ -54,6 +56,10 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     Future.microtask(() => ref.read(damaMatchControllerProvider.notifier).join(widget.matchId));
     Future.microtask(() => ref.read(matchChatControllerProvider.notifier).load(widget.matchId));
     Future.microtask(() => ref.read(matchReactionsProvider.notifier).attach(widget.matchId));
+    // Signal bars: measure my connection and hear everyone's while on screen.
+    Future.microtask(() => _net.attach(widget.matchId));
+    // Live voice: listen at once, the mic stays off until tapped.
+    Future.microtask(() => _voice.attach(widget.matchId));
   }
 
   @override
@@ -61,8 +67,17 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     if (state == AppLifecycleState.resumed) unawaited(ref.read(damaMatchControllerProvider.notifier).recover());
   }
 
+  /// Connection bars for every player (stopped when the screen goes).
+  late final MatchNetController _net = ref.read(matchNetProvider.notifier);
+
+  /// Live voice of this match (left when the screen goes).
+  late final MatchVoiceController _voice = ref.read(matchVoiceProvider.notifier);
+
   @override
   void dispose() {
+    final net = _net, voice = _voice, matchId = widget.matchId;
+    Future.microtask(() => net.detach(matchId));
+    Future.microtask(() => voice.detach(matchId));
     _celebrationTimer?.cancel();
     _nudgeTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -195,6 +210,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
       final reaction = reactions[userId];
       final active = !game.finished && game.currentPlayerId == userId;
       return DamaSeat(
+        userId: userId,
         name: match.participant(userId)?.shortName ?? (isMe ? 'You' : 'Opponent'),
         color: color,
         isMe: isMe,
@@ -222,6 +238,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
             child: Column(children: [
               MatchConnectionBanner(status: socket, recovering: match.recovering),
               MatchTopBar(
+                voice: ref.watch(matchVoiceProvider.select((v) => v.available)),
                 unread: chat.unread,
                 soundOn: soundOn,
                 recovering: match.recovering,

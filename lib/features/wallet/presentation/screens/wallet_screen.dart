@@ -17,6 +17,8 @@ class WalletScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(walletControllerProvider);
+    // Each match shows once ("Match stake"), not again as "Stake played".
+    final activity = [for (final tx in state.transactions) if (!tx.isBookkeeping) tx];
     if (state.loading && state.wallet == null) return const Center(child: CircularProgressIndicator());
     if (state.wallet == null) {
       return AppErrorView(message: state.error ?? 'Wallet unavailable.', onRetry: () => ref.read(walletControllerProvider.notifier).load());
@@ -68,7 +70,7 @@ class WalletScreen extends ConsumerWidget {
               ]),
               const SizedBox(height: 24),
               const SectionHeader(title: 'Recent activity'),
-              if (state.transactions.isEmpty)
+              if (activity.isEmpty)
                 const EmptyState(
                   icon: Icons.receipt_long_outlined,
                   title: 'No activity yet',
@@ -78,7 +80,7 @@ class WalletScreen extends ConsumerWidget {
                 AppPanel(
                   padding: EdgeInsets.zero,
                   child: Column(children: [
-                    for (final (index, tx) in state.transactions.indexed) ...[
+                    for (final (index, tx) in activity.indexed) ...[
                       if (index > 0) Divider(indent: 64, color: palette.surfaceAlt),
                       _TransactionRow(tx: tx),
                     ],

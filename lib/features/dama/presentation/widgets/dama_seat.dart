@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/signal_bars.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_paint.dart';
 
@@ -21,8 +23,11 @@ class DamaSeat extends StatelessWidget {
     this.reaction,
     this.reactionSeq = 0,
     this.onWarningSecond,
+    this.userId,
   });
 
+  /// Whose seat (their connection bars); null shows none.
+  final String? userId;
   final String name;
   final DamaColor color;
   final bool isMe;
@@ -67,12 +72,19 @@ class DamaSeat extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: active ? FontWeight.w800 : FontWeight.w600),
-              ),
+              Row(children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: active ? FontWeight.w800 : FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                PlayerSignal(userId: userId),
+                PlayerVoice(userId: userId, isMe: isMe),
+              ]),
               const SizedBox(height: 2),
               Row(children: [
                 Text(color.label, style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12)),

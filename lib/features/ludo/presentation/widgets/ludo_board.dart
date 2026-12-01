@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/features/ludo/domain/ludo_motion.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_board_spec.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_seats.dart';
@@ -443,7 +444,8 @@ class _WalkingTokenState extends State<_WalkingToken> with SingleTickerProviderS
   }
 }
 
-/// A captured token arcs from its square back to its yard slot and shrinks a
+/// A captured token is hit (it shakes on its square for the "send-back: hit"
+/// time), then arcs back to its yard slot, easing in and out, and shrinks a
 /// little on the way, like being knocked off the board.
 class _CaptureFlight extends StatefulWidget {
   const _CaptureFlight({
@@ -497,15 +499,31 @@ class _CaptureFlightState extends State<_CaptureFlight> with SingleTickerProvide
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final t = Curves.easeInCubic.transform(_controller.value);
-        final arc = math.sin(math.pi * _controller.value);
+        final total = LudoMotion.captureHit + LudoMotion.captureFlight;
+        final hitShare = total == Duration.zero ? 0.0 : LudoMotion.captureHit.inMicroseconds / total.inMicroseconds;
+        final value = _controller.value;
+        if (value < hitShare) {
+          // The hit: a few quick shakes in place, slightly enlarged.
+          final h = value / hitShare;
+          final shake = math.sin(h * math.pi * 6) * (1 - h) * widget.tokenSize * 0.12;
+          return Positioned(
+            left: widget.from.dx - widget.tokenSize / 2 + shake,
+            top: widget.from.dy - widget.tokenSize * LudoBoard.pinAnchor,
+            width: widget.tokenSize,
+            height: widget.tokenSize,
+            child: Transform.scale(scale: 1 + 0.15 * math.sin(h * math.pi / 2), child: child),
+          );
+        }
+        final f = hitShare >= 1 ? 1.0 : (value - hitShare) / (1 - hitShare);
+        final t = Curves.easeInOut.transform(f);
+        final arc = math.sin(math.pi * f);
         final center = Offset.lerp(widget.from, widget.to, t)! - Offset(0, widget.lift * arc);
         return Positioned(
           left: center.dx - widget.tokenSize / 2,
           top: center.dy - widget.tokenSize * LudoBoard.pinAnchor,
           width: widget.tokenSize,
           height: widget.tokenSize,
-          child: Transform.scale(scale: 1.15 - 0.25 * _controller.value, child: child),
+          child: Transform.scale(scale: 1.15 - 0.25 * f, child: child),
         );
       },
       child: IgnorePointer(

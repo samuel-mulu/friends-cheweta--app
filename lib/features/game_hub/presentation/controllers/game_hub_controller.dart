@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:friends_game_app/features/ludo/domain/ludo_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/core/errors/app_failure.dart';
 import 'package:friends_game_app/core/storage/json_cache.dart';
@@ -31,9 +33,13 @@ class GameHubState {
 
 class GameHubController extends Notifier<GameHubState> {
   static const _cacheKey = 'game_modes';
+  static const _motionKey = 'ludo_motion';
 
   @override
   GameHubState build() {
+    // Ludo timings from the last visit (recommended ones the first time).
+    final motion = ref.read(jsonCacheProvider).read(_motionKey);
+    if (motion is Map) LudoMotion.config = LudoMotionConfig.fromJson(Map<String, dynamic>.from(motion));
     Future.microtask(load);
     // Rooms from the last visit show at once; the server's answer replaces them.
     return GameHubState(modesByGame: _cached(), loading: true);
@@ -56,6 +62,7 @@ class GameHubController extends Notifier<GameHubState> {
     state = GameHubState(games: state.games, modesByGame: state.modesByGame, loading: true);
     try {
       final repository = ref.read(gameHubRepositoryProvider);
+      unawaited(_loadLudoMotion(repository));
       final games = repository.getGames();
       // Ludo must load; another game's catalog missing (older server) just shows no rooms.
       final ludo = repository.getModes(GameCodes.ludo);
@@ -85,6 +92,16 @@ class GameHubController extends Notifier<GameHubState> {
             : 'Could not load games right now.',
       );
     }
+  }
+
+  /// The admin's Ludo timings ("Ludo config"); an older server keeps the recommended ones.
+  Future<void> _loadLudoMotion(GameHubRepository repository) async {
+    try {
+      final motion = (await repository.getSettings(GameCodes.ludo))['motion'];
+      if (motion is! Map) return;
+      LudoMotion.config = LudoMotionConfig.fromJson(Map<String, dynamic>.from(motion));
+      await ref.read(jsonCacheProvider).write(_motionKey, LudoMotion.config.toJson());
+    } catch (_) {}
   }
 }
 

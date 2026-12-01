@@ -1308,11 +1308,13 @@ class _StakeGrid extends StatelessWidget {
                     Icon(Icons.edit_outlined, size: 16, color: scheme.onSurfaceVariant),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(
-                        'Other amount',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.ui(size: 14.5, weight: FontWeight.w600, color: scheme.onSurface),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Other amount',
+                          maxLines: 1,
+                          style: AppType.ui(size: 14.5, weight: FontWeight.w600, color: scheme.onSurface),
+                        ),
                       ),
                     ),
                   ]),

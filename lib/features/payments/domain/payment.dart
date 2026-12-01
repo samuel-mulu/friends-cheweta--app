@@ -13,6 +13,7 @@ String paymentChannelLabel(String channel) => switch (channel) {
       'TELEBIRR' => 'Telebirr',
       'AWASH' => 'Awash',
       'BOA' => 'Bank of Abyssinia',
+      'CBE' => 'Commercial Bank of Ethiopia',
       _ => channel,
     };
 

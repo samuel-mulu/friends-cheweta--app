@@ -2,7 +2,19 @@ import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_motion.dart';
 
-enum LudoNoticeKind { noLegalMove, thirdSix }
+enum LudoNoticeKind {
+  noLegalMove,
+  thirdSix,
+
+  /// Skipped a possible capture (መመለስ የረሳ ይሸነፋል): out of the match.
+  missedCapture,
+
+  /// Resigned or forfeited (timeouts, left).
+  out;
+
+  /// A player leaves the board: their tokens stay until the message ends.
+  bool get removesPlayer => this == missedCapture || this == out;
+}
 
 /// One thing the board shows, in order. Server events become scenes; the
 /// timeline plays them one at a time and advances the *presented* snapshot as
@@ -83,8 +95,9 @@ final class LudoCaptureScene extends LudoScene {
   bool get appliesAtEnd => true;
   @override
   bool get widgetDriven => true;
+  /// The hit (the captured token shakes), then its flight home.
   @override
-  Duration get nominal => LudoMotion.captureFlight;
+  Duration get nominal => LudoMotion.captureHit + LudoMotion.captureFlight;
 }
 
 final class LudoFinishScene extends LudoScene {
@@ -93,26 +106,32 @@ final class LudoFinishScene extends LudoScene {
   @override
   bool get blocking => true;
   @override
-  Duration get nominal => const Duration(milliseconds: 450);
+  Duration get nominal => LudoMotion.home;
 }
 
 final class LudoExtraRollScene extends LudoScene {
   const LudoExtraRollScene(super.event);
   @override
-  Duration get nominal => const Duration(milliseconds: 150);
+  Duration get nominal => LudoMotion.extraRoll;
 }
 
 final class LudoTurnScene extends LudoScene {
   const LudoTurnScene(super.event);
   @override
-  Duration get nominal => const Duration(milliseconds: 120);
+  Duration get nominal => LudoMotion.turn;
 }
 
 final class LudoNoticeScene extends LudoScene {
   const LudoNoticeScene(super.event, {required this.kind});
   final LudoNoticeKind kind;
+
+  /// A player out keeps their tokens on the board while the message shows.
   @override
-  Duration get nominal => const Duration(milliseconds: 700);
+  bool get appliesAtEnd => kind.removesPlayer;
+
+  /// Messages are read, so they never speed up (see the timeline).
+  @override
+  Duration get nominal => kind.removesPlayer ? LudoMotion.out : LudoMotion.notice;
 }
 
 final class LudoMatchEndScene extends LudoScene {
@@ -156,6 +175,10 @@ List<LudoScene> scenesForEvent(RealtimeEvent event) {
       return [LudoNoticeScene(event, kind: LudoNoticeKind.noLegalMove)];
     case 'ludo:third_six_forfeited':
       return [LudoNoticeScene(event, kind: LudoNoticeKind.thirdSix)];
+    case 'ludo:capture_missed':
+      return [LudoNoticeScene(event, kind: LudoNoticeKind.missedCapture)];
+    case 'ludo:player_resigned':
+      return [LudoNoticeScene(event, kind: LudoNoticeKind.out)];
     case 'match:finished':
       return [
         LudoMatchEndScene(

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:friends_game_app/core/theme/app_spacing.dart';
+import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/utils/validators.dart';
 import 'package:friends_game_app/core/widgets/app_button.dart';
-import 'package:friends_game_app/core/widgets/app_logo.dart';
 import 'package:friends_game_app/core/widgets/app_text_field.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:friends_game_app/features/auth/presentation/widgets/auth_layout.dart';
 
+/// Sign in: phone number and password on the card table, one gold action.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
   @override
@@ -20,56 +22,81 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
 
   @override
-  void dispose() { _phone.dispose(); _password.dispose(); super.dispose(); }
+  void dispose() {
+    _phone.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _signIn() async {
+    if (ref.read(authControllerProvider).loading || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    HapticFeedback.mediumImpact();
+    TextInput.finishAutofillContext();
+    await ref.read(authControllerProvider.notifier).login(phoneNumber: _phone.text, password: _password.text);
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.screen),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Form(
-                key: _formKey,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const AppLogo(size: 52),
-                  const SizedBox(height: 28),
-                  Text('Welcome back', style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 4),
-                  Text('Sign in with your phone number.', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 15)),
-                  const SizedBox(height: 28),
-                  AppTextField(controller: _phone, label: 'Phone number', keyboardType: TextInputType.phone, prefixIcon: Icons.phone_rounded, validator: Validators.phone),
-                  const SizedBox(height: 16),
-                  AppTextField(controller: _password, label: 'Password', obscureText: true, prefixIcon: Icons.lock_outline_rounded, validator: Validators.password),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: auth.loading ? null : () => context.push('/forgot-password', extra: _phone.text),
-                      child: const Text('Forgot password?'),
-                    ),
-                  ),
-                  if (auth.error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(auth.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  ],
-                  const SizedBox(height: 24),
-                  AppButton(
-                    label: 'Sign in',
-                    loading: auth.loading,
-                    onPressed: () async {
-                      if (!_formKey.currentState!.validate()) return;
-                      await ref.read(authControllerProvider.notifier).login(phoneNumber: _phone.text, password: _password.text);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Center(child: TextButton(onPressed: () => context.go('/register'), child: const Text('Create an account'))),
-                ]),
+    final theme = Theme.of(context);
+    return AuthLayout(
+      title: 'Welcome back',
+      subtitle: 'Sign in to play your friends.',
+      footer: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Expanded(child: Divider()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text('New here?', style: AppType.ui(size: 13, color: theme.colorScheme.onSurfaceVariant)),
+          ),
+          const Expanded(child: Divider()),
+        ]),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 50,
+          child: OutlinedButton.icon(
+            onPressed: auth.loading ? null : () => context.go('/register'),
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            label: const Text('Create an account'),
+          ),
+        ),
+      ]),
+      child: AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AppTextField(
+              controller: _phone,
+              label: 'Phone number',
+              hint: '09xx xxx xxx',
+              keyboardType: TextInputType.phone,
+              prefixIcon: Icons.phone_iphone_rounded,
+              validator: Validators.phone,
+              autofillHints: const [AutofillHints.telephoneNumber],
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 14),
+            AppPasswordField(
+              controller: _password,
+              validator: Validators.password,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _signIn(),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: auth.loading ? null : () => context.push('/forgot-password', extra: _phone.text),
+                child: const Text('Forgot password?'),
               ),
             ),
-          ),
+            if (auth.error != null) ...[
+              AuthError(auth.error!),
+              const SizedBox(height: 14),
+            ] else
+              const SizedBox(height: 6),
+            AppButton(label: 'Sign in', loading: auth.loading, onPressed: _signIn),
+          ]),
         ),
       ),
     );

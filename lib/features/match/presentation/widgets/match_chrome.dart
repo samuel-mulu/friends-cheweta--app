@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 
 /// Top bar, connection strip and inline error of the match screen.
 class MatchTopBar extends StatelessWidget {
@@ -16,7 +17,11 @@ class MatchTopBar extends StatelessWidget {
     required this.onToggleSound,
     required this.onMenu,
     this.badge,
+    this.voice = false,
   });
+
+  /// Show the voice pill (mic, mute everyone) when the match has voice.
+  final bool voice;
 
   /// Shown between Exit and the actions (e.g. the game type).
   final Widget? badge;
@@ -32,6 +37,10 @@ class MatchTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    // Narrow phones: Exit as an arrow only, and tighter gaps.
+    final compactExit = width < 380;
+    final gap = width < 345 ? 4.0 : 8.0;
     // Dark translucent pills, so they sit on any table (navy, wood, felt).
     Widget pill({required Widget child, VoidCallback? onTap, String? tooltip}) => Tooltip(
           message: tooltip ?? '',
@@ -52,14 +61,15 @@ class MatchTopBar extends StatelessWidget {
         );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+      padding: EdgeInsets.fromLTRB(gap + 4, 6, gap + 4, 2),
       child: Row(children: [
         pill(
           onTap: onExit,
           tooltip: 'Exit match',
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.dangerSoft),
-            Text('Exit', style: AppType.ui(size: 14.5, weight: FontWeight.w700, color: AppColors.dangerSoft)),
+            if (!compactExit || !voice)
+              Text('Exit', style: AppType.ui(size: 14.5, weight: FontWeight.w700, color: AppColors.dangerSoft)),
           ]),
         ),
         // The badge takes the free middle, and only when it fits (small phones
@@ -81,13 +91,14 @@ class MatchTopBar extends StatelessWidget {
           tooltip: soundOn ? 'Mute sounds' : 'Unmute sounds',
           child: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded, size: 18, color: Colors.white),
         ),
-        const SizedBox(width: 8),
+        if (voice) VoicePill(gap: gap),
+        SizedBox(width: gap),
         pill(
           onTap: onReact,
           tooltip: 'Reactions',
           child: const Icon(Icons.emoji_emotions_outlined, size: 18, color: Colors.white),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: gap),
         pill(
           onTap: onChat,
           tooltip: 'Match chat',
@@ -97,7 +108,7 @@ class MatchTopBar extends StatelessWidget {
             child: const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: Colors.white),
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: gap),
         pill(
           onTap: onMenu,
           tooltip: 'Menu',

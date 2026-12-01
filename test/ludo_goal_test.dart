@@ -125,7 +125,9 @@ void main() {
   });
 
   testWidgets('a seat shows goal progress as crowns', (tester) async {
-    await tester.pumpWidget(const MaterialApp(
+    // The seat shows each player's connection bars (a provider).
+    await tester.pumpWidget(const ProviderScope(
+        child: MaterialApp(
       home: Scaffold(
         body: LudoSeat(
           seat: LudoSeatView(
@@ -141,7 +143,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    )));
     expect(find.bySemanticsLabel('1 of 2 tokens home'), findsOneWidget);
   });
 }

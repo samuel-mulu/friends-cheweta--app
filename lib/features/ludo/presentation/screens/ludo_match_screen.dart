@@ -15,6 +15,8 @@ import 'package:friends_game_app/features/ludo/application/ludo_feedback.dart';
 import 'package:friends_game_app/features/ludo/application/ludo_match_controller.dart';
 import 'package:friends_game_app/features/ludo/application/ludo_scene.dart';
 import 'package:friends_game_app/features/ludo/application/ludo_timeline_controller.dart';
+import 'package:friends_game_app/features/match/application/match_net_controller.dart';
+import 'package:friends_game_app/features/match/application/match_voice_controller.dart';
 import 'package:friends_game_app/features/match/application/match_reactions_controller.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_seats.dart';
@@ -67,6 +69,10 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
     Future.microtask(() => ref.read(ludoMatchControllerProvider.notifier).join(widget.matchId));
     Future.microtask(() => ref.read(matchChatControllerProvider.notifier).load(widget.matchId));
     Future.microtask(() => ref.read(matchReactionsProvider.notifier).attach(widget.matchId));
+    // Signal bars: measure my connection and hear everyone's while on screen.
+    Future.microtask(() => _net.attach(widget.matchId));
+    // Live voice: listen at once, the mic stays off until tapped.
+    Future.microtask(() => _voice.attach(widget.matchId));
   }
 
   @override
@@ -76,8 +82,17 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
     }
   }
 
+  /// Connection bars for every player (stopped when the screen goes).
+  late final MatchNetController _net = ref.read(matchNetProvider.notifier);
+
+  /// Live voice of this match (left when the screen goes).
+  late final MatchVoiceController _voice = ref.read(matchVoiceProvider.notifier);
+
   @override
   void dispose() {
+    final net = _net, voice = _voice, matchId = widget.matchId;
+    Future.microtask(() => net.detach(matchId));
+    Future.microtask(() => voice.detach(matchId));
     _nudgeTimer?.cancel();
     _celebrationTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -298,6 +313,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                 children: [
                   MatchConnectionBanner(status: socket, recovering: match.recovering),
                   MatchTopBar(
+                voice: ref.watch(matchVoiceProvider.select((v) => v.available)),
                     unread: chat.unread,
                     soundOn: soundOn,
                     recovering: match.recovering,

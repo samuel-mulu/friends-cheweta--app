@@ -61,7 +61,6 @@ class PreferencesController extends Notifier<PlayerPreferences> {
 
   /// Before game types were shared: the Dama type alone.
   static const _legacyDamaKey = 'dama_rules_version';
-  static const fastSpeed = 0.6;
 
   @override
   PlayerPreferences build() {
@@ -79,7 +78,7 @@ class PreferencesController extends Notifier<PlayerPreferences> {
       autoMatch: storage?.getBool(_autoMatchKey) ?? true,
       variantByGame: variants,
     );
-    LudoMotion.speed = prefs.fastAnimations ? fastSpeed : 1.0;
+    LudoMotion.fast = prefs.fastAnimations;
     return prefs;
   }
 
@@ -94,7 +93,7 @@ class PreferencesController extends Notifier<PlayerPreferences> {
   }
 
   Future<void> setFastAnimations(bool value) async {
-    LudoMotion.speed = value ? fastSpeed : 1.0;
+    LudoMotion.fast = value;
     state = state.copyWith(fastAnimations: value);
     await _storage?.setBool(_fastKey, value);
   }

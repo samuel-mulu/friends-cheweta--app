@@ -99,12 +99,14 @@ class LudoTimelineState {
 /// Completion comes from the widget that animates the scene (walker, capture
 /// flight, die); a timer at twice the nominal time is the safety net so a
 /// missed callback can never freeze the board. When more than
-/// [fastForwardThreshold] of stage time is queued (reconnect, app resume, a
-/// burst from an opponent) everything plays at [fastForwardFactor] until the
-/// queue drains; moves and captures are never skipped.
+/// [LudoMotion.catchUpAfter] of stage time is queued (reconnect, app resume)
+/// everything plays at [LudoMotion.catchUpSpeed] until the queue drains; moves
+/// and captures are never skipped, and messages always show for their full
+/// time. A normal opponent turn (dice, walk, send-back) stays below the limit,
+/// so it plays at normal speed.
 class LudoTimelineController extends Notifier<LudoTimelineState> {
-  static const fastForwardThreshold = Duration(milliseconds: 1200);
-  static const fastForwardFactor = 2.5;
+  static Duration get fastForwardThreshold => LudoMotion.catchUpAfter;
+  static double get fastForwardFactor => LudoMotion.catchUpSpeed;
   static const optimisticSpinCap = Duration(milliseconds: 1500);
   static const _safetyMargin = Duration(milliseconds: 300);
 
@@ -223,7 +225,8 @@ class LudoTimelineController extends Notifier<LudoTimelineState> {
       currentFromOptimisticTap: fromTap,
     );
 
-    final duration = state.scale(scene.nominal);
+    // Messages are read: catch-up never shortens them.
+    final duration = scene is LudoNoticeScene ? scene.nominal : state.scale(scene.nominal);
     if (duration == Duration.zero) {
       _finishCurrent();
       return;

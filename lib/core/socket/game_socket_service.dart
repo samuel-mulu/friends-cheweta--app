@@ -36,6 +36,7 @@ const _forwardedServerEvents = <String>[
   'match:ready',
   'match:chat:message',
   'match:reaction',
+  'match:net',
   'match:finished',
   'match:cancelled',
   'ludo:starting_roll',

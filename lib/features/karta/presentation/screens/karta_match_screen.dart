@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/signal_bars.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,8 @@ import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/karta/application/karta_match_controller.dart';
 import 'package:friends_game_app/features/karta/domain/karta_models.dart';
 import 'package:friends_game_app/features/karta/presentation/widgets/karta_cards.dart';
+import 'package:friends_game_app/features/match/application/match_net_controller.dart';
+import 'package:friends_game_app/features/match/application/match_voice_controller.dart';
 import 'package:friends_game_app/features/match/application/match_reactions_controller.dart';
 import 'package:friends_game_app/features/match/presentation/match_sheets.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_back_guard.dart';
@@ -55,6 +59,10 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     Future.microtask(() => ref.read(kartaMatchControllerProvider.notifier).join(widget.matchId));
     Future.microtask(() => ref.read(matchChatControllerProvider.notifier).load(widget.matchId));
     Future.microtask(() => ref.read(matchReactionsProvider.notifier).attach(widget.matchId));
+    // Signal bars: measure my connection and hear everyone's while on screen.
+    Future.microtask(() => _net.attach(widget.matchId));
+    // Live voice: listen at once, the mic stays off until tapped.
+    Future.microtask(() => _voice.attach(widget.matchId));
   }
 
   @override
@@ -62,8 +70,17 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     if (state == AppLifecycleState.resumed) unawaited(ref.read(kartaMatchControllerProvider.notifier).recover());
   }
 
+  /// Connection bars for every player (stopped when the screen goes).
+  late final MatchNetController _net = ref.read(matchNetProvider.notifier);
+
+  /// Live voice of this match (left when the screen goes).
+  late final MatchVoiceController _voice = ref.read(matchVoiceProvider.notifier);
+
   @override
   void dispose() {
+    final net = _net, voice = _voice, matchId = widget.matchId;
+    Future.microtask(() => net.detach(matchId));
+    Future.microtask(() => voice.detach(matchId));
     _roundTimer?.cancel();
     _celebrationTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -189,6 +206,8 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     final calledRank = shown?.result.rank ?? game.calledRank;
 
     Widget seat(String? userId) => _Seat(
+          userId: userId,
+          isMe: userId == me,
           name: userId == me ? 'You' : match.nameOf(userId),
           score: game.scoreOf(userId),
           target: game.targetScore,
@@ -216,6 +235,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
             child: Column(children: [
               MatchConnectionBanner(status: socket, recovering: match.recovering),
               MatchTopBar(
+                voice: ref.watch(matchVoiceProvider.select((v) => v.available)),
                 unread: chat.unread,
                 soundOn: soundOn,
                 recovering: match.recovering,
@@ -403,6 +423,8 @@ class _Rule extends StatelessWidget {
 
 class _Seat extends StatelessWidget {
   const _Seat({
+    this.userId,
+    this.isMe = false,
     required this.name,
     required this.score,
     required this.target,
@@ -414,6 +436,10 @@ class _Seat extends StatelessWidget {
     this.reaction,
     this.reactionSeq = 0,
   });
+
+  /// Whose seat (their connection bars and voice mark), and whether it is mine.
+  final String? userId;
+  final bool isMe;
   final String name;
   final int score;
   final int target;
@@ -454,6 +480,9 @@ class _Seat extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
               ),
+              const SizedBox(width: 6),
+              PlayerSignal(userId: userId),
+              PlayerVoice(userId: userId, isMe: isMe),
               if (role != null) ...[
                 const SizedBox(width: 8),
                 Container(

@@ -24,6 +24,14 @@ class AppSidebar extends ConsumerWidget {
 
   static const width = 304.0;
 
+  /// A page opened from the menu: close the menu first, so Back returns to
+  /// the page underneath rather than to the open menu.
+  static void _openFromMenu(BuildContext context, String path) {
+    final router = GoRouter.of(context);
+    if (Scaffold.maybeOf(context)?.isDrawerOpen == true) Navigator.of(context).pop();
+    router.push(path);
+  }
+
   /// Where each destination index goes (the shell's branches, in order).
   static const paths = ['/home', '/wallet', '/history', '/notifications', '/profile'];
 
@@ -61,8 +69,8 @@ class AppSidebar extends ConsumerWidget {
             child: _BalanceCard(
               available: wallet?.availableBalance,
               locked: wallet?.lockedBalance,
-              onDeposit: () => context.push('/deposit'),
-              onWithdraw: () => context.push('/withdraw'),
+              onDeposit: () => _openFromMenu(context, '/deposit'),
+              onWithdraw: () => _openFromMenu(context, '/withdraw'),
             ),
           ),
           Expanded(

@@ -6,6 +6,8 @@ import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_seats.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/crown_icon.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/signal_bars.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_dice.dart';
 
 /// Everything one corner seat shows. Built by the match screen from server state.
@@ -96,18 +98,25 @@ class LudoSeat extends StatelessWidget {
         _AvatarCard(seat: seat),
         const SizedBox(height: 4),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 88),
-          child: Text(
-            seat.isMe ? 'You' : seat.participant.displayLabel(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 12.5,
-              fontWeight: seat.active ? FontWeight.w800 : FontWeight.w600,
+          constraints: const BoxConstraints(maxWidth: 118),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(
+              child: Text(
+                seat.isMe ? 'You' : seat.participant.displayLabel(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  fontWeight: seat.active ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 4),
+            PlayerSignal(userId: seat.participant.userId, height: 9),
+            PlayerVoice(userId: seat.participant.userId, isMe: seat.isMe, size: 13),
+          ]),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 2),

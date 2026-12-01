@@ -101,7 +101,7 @@ void main() {
   test('a backlog plays fast and never skips a walk', () {
     fakeAsync((async) {
       timeline().seed(snapshotWith(red: [0, -1]));
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 5; i++) {
         timeline().enqueue(moveEvent(playerId: 'me', tokenId: 'RED-1', color: 'RED', from: i * 6, to: (i + 1) * 6, dice: 6, version: 8 + i));
       }
       expect(state().isCatchingUp, isTrue);
@@ -114,8 +114,8 @@ void main() {
         walks++;
         timeline().completeScene(state().sequence);
       }
-      expect(walks, 4);
-      expect(progressOf('RED-1'), 24);
+      expect(walks, 5);
+      expect(progressOf('RED-1'), 30);
       expect(state().isCatchingUp, isFalse);
       expect(state().speedFactor, 1.0);
     });
@@ -192,7 +192,7 @@ void main() {
       timeline().completeScene(state().sequence);
       expect(state().current, isA<LudoFinishScene>());
       expect(state().presented!.game.tokenById('RED-1')!.state, LudoTokenState.finished);
-      async.elapse(const Duration(milliseconds: 500));
+      async.elapse(const Duration(milliseconds: 800));
       expect(state().idle, isTrue);
     });
   });

@@ -65,61 +65,104 @@ class HistoryScreen extends ConsumerWidget {
   }
 }
 
+/// How a match ended for me.
+enum _Outcome { won, lost, draw, refunded, other }
+
 class _MatchCard extends StatelessWidget {
   const _MatchCard({required this.match, required this.myUserId});
   final MatchHistoryItem match;
   final String? myUserId;
 
-  @override
-  Widget build(BuildContext context) {
+  _Outcome get _outcome {
+    if (match.status == 'CANCELLED') return _Outcome.refunded;
+    if (match.status != 'FINISHED') return _Outcome.other;
+    if (match.isDraw) return _Outcome.draw;
     final mine = myUserId == null ? null : match.participant(myUserId!);
     final won = mine?.resultPosition == 1 || (match.winnerOrder.isNotEmpty && match.winnerOrder.first == myUserId);
-    MatchParticipantSummary? opponent;
-    for (final participant in match.participants) {
-      if (participant.userId != myUserId) {
-        opponent = participant;
-        break;
-      }
-    }
-    final settled = match.settlement != null;
+    return won ? _Outcome.won : _Outcome.lost;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final outcome = _outcome;
     final practice = match.isPractice;
-    final subtitle = match.status == 'FINISHED'
-        ? (won ? 'Won${settled && !practice ? ', settled' : ''}' : 'Finished')
-        : _prettyStatus(match.status);
+    // Everyone I played (3–4 player games list them all).
+    final others = [
+      for (final p in match.participants)
+        if (p.userId != myUserId) p.fullName.split(' ').first,
+    ];
+    final result = switch (outcome) {
+      _Outcome.won => 'Won',
+      _Outcome.lost => 'Lost',
+      _Outcome.draw => 'Draw',
+      _Outcome.refunded => 'Cancelled, refunded',
+      _Outcome.other => _prettyStatus(match.status),
+    };
     // Practice is free: name it as such, never with the stake of the mode it borrowed.
     final title = practice ? '${match.gameName} practice' : (match.modeName.isEmpty ? match.gameName : match.modeName);
 
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
+    final (IconData icon, Color tint) = switch (outcome) {
+      _Outcome.won => (Icons.emoji_events_rounded, palette.money),
+      // Free practice stays quiet: losing it costs nothing.
+      _Outcome.lost => (Icons.close_rounded, practice ? theme.colorScheme.onSurfaceVariant : AppColors.danger),
+      _Outcome.draw => (Icons.handshake_outlined, theme.colorScheme.onSurfaceVariant),
+      _Outcome.refunded => (Icons.undo_rounded, theme.colorScheme.onSurfaceVariant),
+      _Outcome.other => (Icons.sports_esports_outlined, theme.colorScheme.onSurfaceVariant),
+    };
+
+    // What it did to my money: the prize won, the stake lost, nothing otherwise.
+    final payout = match.settlement?.payoutAmountMinor;
+    final Widget money = practice
+        ? Text('Free', style: AppType.ui(size: 14, weight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant))
+        : switch (outcome) {
+            _Outcome.won => Text('+${MoneyFormatter.compactEtb(payout != null && payout > 0 ? payout : match.stakeAmountMinor)}',
+                style: AppType.money(size: 17, color: palette.live)),
+            _Outcome.lost => Text('−${MoneyFormatter.compactEtb(match.stakeAmountMinor)}', style: AppType.money(size: 17, color: AppColors.danger)),
+            _ => Text(MoneyFormatter.compactEtb(match.stakeAmountMinor), style: AppType.money(size: 17, color: theme.colorScheme.onSurfaceVariant)),
+          };
+
     return AppPanel(
       padding: const EdgeInsets.all(14),
       onTap: () => context.push('/history/${match.id}'),
       child: Row(children: [
-        // Winning is gold; everything else stays quiet.
         Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: won ? palette.selected : palette.surfaceAlt, borderRadius: BorderRadius.circular(12)),
-          child: Icon(
-            won ? Icons.emoji_events_rounded : Icons.sports_esports_outlined,
-            color: won ? AppColors.gold : theme.colorScheme.onSurfaceVariant,
-            size: 22,
-          ),
+          decoration: BoxDecoration(color: tint.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, color: tint, size: 22),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
             const SizedBox(height: 2),
-            Text(opponent == null ? subtitle : '$subtitle, vs ${opponent.fullName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                  text: result,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: outcome == _Outcome.won
+                        ? palette.live
+                        : outcome == _Outcome.lost && !practice
+                            ? AppColors.danger
+                            : null,
+                  ),
+                ),
+                if (others.isNotEmpty) TextSpan(text: ' · vs ${others.join(', ')}'),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 2),
             Text(DateFormat('d MMM y, HH:mm').format(match.createdAt.toLocal()), style: theme.textTheme.bodySmall),
           ]),
         ),
         const SizedBox(width: 8),
-        practice
-            ? Text('Free', style: AppType.ui(size: 14, weight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant))
-            : Text(MoneyFormatter.compactEtb(match.stakeAmountMinor), style: AppType.money(size: 17, color: palette.money)),
+        money,
         Icon(Icons.chevron_right_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant),
       ]),
     );

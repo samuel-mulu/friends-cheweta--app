@@ -27,6 +27,13 @@ class GameHubRepository {
         .toList(growable: false);
   }
 
+  /// How the app plays [gameCode] (Ludo: `motion`, the admin's animation timings).
+  Future<Map<String, dynamic>> getSettings(String gameCode) async {
+    final response = await _api.request<dynamic>('/games/$gameCode/settings');
+    final data = response.data;
+    return data is Map ? Map<String, dynamic>.from(data) : const {};
+  }
+
   Future<List<GameMode>> getModes(String gameCode) async {
     final response = await _api.request<List<dynamic>>('/games/$gameCode/modes');
     return (response.data ?? const [])

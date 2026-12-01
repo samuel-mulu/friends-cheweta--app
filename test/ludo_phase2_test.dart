@@ -45,7 +45,7 @@ void main() {
     ]);
   });
   tearDown(() {
-    LudoMotion.speed = 1.0;
+    LudoMotion.fast = false;
     container.dispose();
   });
 
@@ -81,7 +81,9 @@ void main() {
   test('fast animations shorten every presentation duration', () async {
     final normal = LudoMotion.diceRoll;
     await container.read(playerPreferencesProvider.notifier).setFastAnimations(true);
-    expect(LudoMotion.diceRoll.inMilliseconds, (normal.inMilliseconds * 0.6).round());
+    expect(LudoMotion.diceRoll.inMilliseconds, (normal.inMilliseconds * LudoMotion.config.fastModeSpeed).round());
+    // Messages are read: fast mode never shortens them.
+    expect(LudoMotion.notice, const Duration(milliseconds: 1400));
     expect(container.read(playerPreferencesProvider).fastAnimations, isTrue);
   });
 }

@@ -43,6 +43,11 @@ class WalletTransaction {
     };
   }
 
+  /// Bookkeeping a player does not need to see: the stake held at "Match
+  /// stake" being used up. It moves no available money, and listed it reads
+  /// like a second charge.
+  bool get isBookkeeping => type == 'GAME_ENTRY_SPEND';
+
   /// What a player reads in the activity list.
   String get label => switch (type) {
         'DEPOSIT' => 'Deposit',
