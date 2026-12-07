@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:friends_game_app/features/ludo/application/ludo_event_reducer.dart';
+import 'package:friends_game_app/features/ludo/application/ludo_feedback.dart';
 import 'package:friends_game_app/features/ludo/application/ludo_match_controller.dart';
 import 'package:friends_game_app/features/ludo/application/ludo_scene.dart';
 import 'package:friends_game_app/features/ludo/application/ludo_timeline_controller.dart';
@@ -144,6 +145,17 @@ void main() {
         sequence: 1,
       );
       expect(_present(snapshot, timeline: extra).banner.text, 'EXTRA ROLL!');
+
+      // A try in the yard says which try it is, and makes no reward sound.
+      final yardTry = LudoExtraRollScene(
+        ludoEvent('ludo:extra_roll_granted', {'playerId': 'me', 'reason': 'YARD_TRY', 'tryNumber': 2, 'tries': 3}),
+      );
+      expect(
+        _present(snapshot, timeline: LudoTimelineState(presented: snapshot, current: yardTry, sequence: 1)).banner.text,
+        'TRY 2 OF 3 FOR A SIX',
+      );
+      expect(sceneStartFeedback(yardTry, me: 'me').sound, isNull);
+      expect(sceneStartFeedback(LudoExtraRollScene(ludoEvent('ludo:extra_roll_granted', {'playerId': 'me'})), me: 'me').sound, isNotNull);
     });
 
     test('a tap that cannot act always gets an explanation', () {

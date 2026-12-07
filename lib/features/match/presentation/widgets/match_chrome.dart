@@ -3,6 +3,7 @@ import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Top bar, connection strip and inline error of the match screen.
 class MatchTopBar extends StatelessWidget {
@@ -65,11 +66,11 @@ class MatchTopBar extends StatelessWidget {
       child: Row(children: [
         pill(
           onTap: onExit,
-          tooltip: 'Exit match',
+          tooltip: context.l10n.exitMatch,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.dangerSoft),
             if (!compactExit || !voice)
-              Text('Exit', style: AppType.ui(size: 14.5, weight: FontWeight.w700, color: AppColors.dangerSoft)),
+              Text(context.l10n.exit, style: AppType.ui(size: 14.5, weight: FontWeight.w700, color: AppColors.dangerSoft)),
           ]),
         ),
         // The badge takes the free middle, and only when it fits (small phones
@@ -88,20 +89,20 @@ class MatchTopBar extends StatelessWidget {
         ),
         pill(
           onTap: onToggleSound,
-          tooltip: soundOn ? 'Mute sounds' : 'Unmute sounds',
+          tooltip: soundOn ? context.l10n.muteSounds : context.l10n.unmuteSounds,
           child: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded, size: 18, color: Colors.white),
         ),
         if (voice) VoicePill(gap: gap),
         SizedBox(width: gap),
         pill(
           onTap: onReact,
-          tooltip: 'Reactions',
+          tooltip: context.l10n.reactions,
           child: const Icon(Icons.emoji_emotions_outlined, size: 18, color: Colors.white),
         ),
         SizedBox(width: gap),
         pill(
           onTap: onChat,
-          tooltip: 'Match chat',
+          tooltip: context.l10n.matchChat,
           child: Badge(
             isLabelVisible: unread > 0,
             label: Text('$unread'),
@@ -111,7 +112,7 @@ class MatchTopBar extends StatelessWidget {
         SizedBox(width: gap),
         pill(
           onTap: onMenu,
-          tooltip: 'Menu',
+          tooltip: context.l10n.commonMenu,
           child: recovering
               ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : const Icon(Icons.more_horiz_rounded, size: 18, color: Colors.white),
@@ -130,10 +131,10 @@ class MatchConnectionBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     if (status == GameSocketStatus.connected && !recovering) return const SizedBox.shrink();
     final text = recovering
-        ? 'Recovering match…'
+        ? context.l10n.recoveringMatch
         : status == GameSocketStatus.connecting || status == GameSocketStatus.recovering
-            ? 'Reconnecting…'
-            : 'Connection lost — board preserved';
+            ? context.l10n.reconnecting
+            : context.l10n.connectionLostBoard;
     return Material(
       color: AppColors.raised,
       child: Padding(

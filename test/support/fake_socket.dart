@@ -12,6 +12,9 @@ class FakeSocket extends Fake implements GameSocketService {
   final events$ = StreamController<RealtimeEvent>.broadcast();
   final statuses$ = StreamController<GameSocketStatus>.broadcast();
   final sent = <String>[];
+
+  /// The last payload sent with each command.
+  final lastPayload = <String, Map<String, dynamic>>{};
   Map<String, dynamic> Function(String event, Map<String, dynamic> payload) reply = (_, __) => {'ok': true};
 
   @override
@@ -27,6 +30,7 @@ class FakeSocket extends Fake implements GameSocketService {
   @override
   Future<Map<String, dynamic>> emitWithAck(String event, [Map<String, dynamic> payload = const {}]) async {
     sent.add(event);
+    lastPayload[event] = payload;
     return reply(event, payload);
   }
 
@@ -36,6 +40,12 @@ class FakeSocket extends Fake implements GameSocketService {
 
   @override
   Future<void> connect() async {}
+
+  /// Fresh connections asked for (the lobby's refresh, when the server is silent).
+  var reconnects = 0;
+
+  @override
+  Future<void> reconnectWithLatestToken() async => reconnects++;
 
   var _eventSeq = 0;
 

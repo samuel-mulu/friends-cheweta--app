@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class AppTextField extends StatelessWidget {
   const AppTextField({
@@ -16,11 +17,17 @@ class AppTextField extends StatelessWidget {
     this.autofillHints,
     this.textInputAction,
     this.onSubmitted,
+    this.minLines,
+    this.maxLines = 1,
   });
 
   final TextEditingController controller;
   final String label;
   final String? hint;
+
+  /// More than one line (e.g. a pasted SMS).
+  final int? minLines;
+  final int maxLines;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
   final bool obscureText;
@@ -48,9 +55,12 @@ class AppTextField extends StatelessWidget {
       autofillHints: autofillHints,
       textInputAction: textInputAction,
       onFieldSubmitted: onSubmitted,
+      minLines: minLines,
+      maxLines: maxLines,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        alignLabelWithHint: maxLines > 1,
         prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
         suffixIcon: suffix,
       ),
@@ -63,7 +73,7 @@ class AppPasswordField extends StatefulWidget {
   const AppPasswordField({
     super.key,
     required this.controller,
-    this.label = 'Password',
+    this.label,
     this.validator,
     this.autofillHints = const [AutofillHints.password],
     this.textInputAction,
@@ -72,7 +82,7 @@ class AppPasswordField extends StatefulWidget {
   });
 
   final TextEditingController controller;
-  final String label;
+  final String? label;
   final String? Function(String?)? validator;
   final Iterable<String>? autofillHints;
   final TextInputAction? textInputAction;
@@ -89,7 +99,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
   @override
   Widget build(BuildContext context) => AppTextField(
         controller: widget.controller,
-        label: widget.label,
+        label: widget.label ?? context.l10n.authPassword,
         obscureText: _hidden,
         prefixIcon: widget.prefixIcon,
         validator: widget.validator,
@@ -97,7 +107,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
         textInputAction: widget.textInputAction,
         onSubmitted: widget.onSubmitted,
         suffix: IconButton(
-          tooltip: _hidden ? 'Show password' : 'Hide password',
+          tooltip: _hidden ? context.l10n.showPassword : context.l10n.hidePassword,
           onPressed: () => setState(() => _hidden = !_hidden),
           icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
         ),

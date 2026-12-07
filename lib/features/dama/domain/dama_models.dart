@@ -8,6 +8,7 @@ library;
 
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/match/domain/turn_timing.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 export 'package:friends_game_app/features/match/domain/turn_timing.dart';
 
@@ -17,7 +18,7 @@ enum DamaColor {
 
   static DamaColor parse(Object? raw) => raw?.toString().toUpperCase() == 'DARK' ? DamaColor.dark : DamaColor.light;
   DamaColor get opponent => this == DamaColor.light ? DamaColor.dark : DamaColor.light;
-  String get label => this == DamaColor.light ? 'Light' : 'Dark';
+  String get label => this == DamaColor.light ? appL10n.damaLight : appL10n.damaDark;
 }
 
 int damaRow(int square) => square ~/ 8;
@@ -210,14 +211,14 @@ class DamaParticipant {
 
   factory DamaParticipant.fromJson(Map<String, dynamic> json) => DamaParticipant(
         userId: json['userId']?.toString() ?? '',
-        fullName: json['fullName']?.toString() ?? 'Player',
+        fullName: json['fullName']?.toString() ?? appL10n.commonPlayer,
         color: json['color'] == null ? null : DamaColor.parse(json['color']),
       );
 
   /// First name, for compact seats and banners.
   String get shortName {
     final first = fullName.trim().split(RegExp(r'\s+')).first;
-    return first.isEmpty ? 'Player' : first;
+    return first.isEmpty ? appL10n.commonPlayer : first;
   }
 }
 

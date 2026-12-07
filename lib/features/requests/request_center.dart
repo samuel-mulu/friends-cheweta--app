@@ -6,6 +6,7 @@ import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/live_lobby/domain/lobby_challenge.dart';
 import 'package:friends_game_app/features/live_lobby/presentation/controllers/live_lobby_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Game requests, app-wide: someone asking me to play (from a lobby or a
 /// rematch), or me waiting for an answer. One place holds the request, so it
@@ -25,7 +26,13 @@ class RequestCenterState {
   /// Set when a request became a match: the app opens it.
   final ({String matchId, String? gameCode})? openMatch;
 
-  bool isIncomingFor(String? userId) => request != null && request!.opponentId == userId;
+  /// The request waits for [userId]'s answer (1v1: the one asked; a 3–4
+  /// player rematch: anyone who has not said yes yet).
+  bool isIncomingFor(String? userId) {
+    final open = request;
+    if (open == null) return false;
+    return open.isGroup ? !open.hasAccepted(userId) : open.opponentId == userId;
+  }
 
   RequestCenterState copyWith({
     LobbyChallenge? request,
@@ -71,6 +78,10 @@ class RequestCenter extends Notifier<RequestCenterState> {
         // My own rematch offer is shown on the result screen, where I made it.
         if (challenge.isRematch && challenge.challengerId == _me) return;
         state = RequestCenterState(request: challenge);
+      case 'challenge:updated':
+        // One more yes to a 3–4 player rematch.
+        final challenge = LobbyChallenge.fromJson(data);
+        if (state.request?.id == challenge.id) state = state.copyWith(request: challenge, busy: false);
       case 'challenge:accepted':
         final challenge = LobbyChallenge.fromJson(data);
         if (state.request?.id != challenge.id) return;
@@ -85,12 +96,18 @@ class RequestCenter extends Notifier<RequestCenterState> {
         final open = state.request;
         if (open == null || open.id != challenge.id) return;
         final mine = open.challengerId == _me;
-        final other = mine ? open.opponentName : open.challengerName;
+        final by = challenge.endedBy;
+        // Who ended it (a 3–4 player rematch names them; else the other player).
+        final other = by != null && by != _me
+            ? challenge.nameOf(by).split(' ').first
+            : mine
+                ? open.opponentName
+                : open.challengerName;
         state = RequestCenterState(
           notice: switch (event.name) {
-            'challenge:rejected' when mine => '${other ?? 'The player'} declined.',
-            'challenge:cancelled' when !mine => '${other ?? 'The player'} cancelled the request.',
-            'challenge:expired' => 'The request expired.',
+            'challenge:rejected' when by != _me && (mine || open.isGroup) => appL10n.reqDeclined(other ?? appL10n.thePlayer),
+            'challenge:cancelled' when by != _me && !mine => appL10n.reqCancelledBy(other ?? appL10n.thePlayer),
+            'challenge:expired' => appL10n.errRequestExpired,
             _ => null,
           },
         );
@@ -126,10 +143,11 @@ class RequestCenter extends Notifier<RequestCenterState> {
       state = matchId != null
           ? RequestCenterState(openMatch: (matchId: matchId, gameCode: accepted!.matchGameCode))
           : event == 'challenge:accept'
-              ? state.copyWith(busy: false) // the match arrives as an event
+              // The match arrives as an event; a 3–4 player rematch shows my yes.
+              ? state.copyWith(busy: false, request: accepted != null && accepted.id == request.id ? accepted : null)
               : const RequestCenterState();
     } catch (_) {
-      state = state.copyWith(busy: false, error: 'Connection is slow. Try again in a moment.');
+      state = state.copyWith(busy: false, error: appL10n.errSlowConnection);
     }
   }
 }

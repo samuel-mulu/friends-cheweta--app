@@ -12,7 +12,7 @@ void main() {
       'stakeAmountMinor': '1000',
       'platformFeeBps': 1000,
       'turnDurationSeconds': 30,
-      'rulesVersion': 'LUDO_CLASSIC_V1',
+      'rulesVersion': 'LUDO_CLASSIC_V3',
       'enabled': true,
     });
 

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/features/notifications/data/notifications_repository.dart';
 import 'package:friends_game_app/features/notifications/domain/app_notification.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class NotificationsState {
   const NotificationsState({this.items = const [], this.unreadCount = 0, this.loading = false, this.error});
@@ -23,7 +24,7 @@ class NotificationsController extends Notifier<NotificationsState> {
       final page = await ref.read(notificationsRepositoryProvider).list();
       state = NotificationsState(items: page.items, unreadCount: page.unreadCount);
     } catch (_) {
-      state = NotificationsState(items: state.items, unreadCount: state.unreadCount, error: 'Could not load notifications.');
+      state = NotificationsState(items: state.items, unreadCount: state.unreadCount, error: appL10n.notificationsLoadFailed);
     }
   }
 

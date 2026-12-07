@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Visual die with pip faces. The face it settles on is always the
 /// server-provided [value]; spinning before that is presentation only.
@@ -166,11 +167,11 @@ class _LudoDiceState extends State<LudoDice> with TickerProviderStateMixin {
     final dimmed = effective == LudoDiceVisualState.disabled || effective == LudoDiceVisualState.waiting;
 
     final semanticsLabel = switch (effective) {
-      LudoDiceVisualState.ready => 'Roll dice',
-      LudoDiceVisualState.rolling => 'Dice rolling',
-      LudoDiceVisualState.result => 'Dice result ${face ?? widget.value}',
-      LudoDiceVisualState.waiting => 'Dice waiting',
-      LudoDiceVisualState.disabled => 'Dice disabled',
+      LudoDiceVisualState.ready => context.l10n.diceRoll,
+      LudoDiceVisualState.rolling => context.l10n.diceRolling,
+      LudoDiceVisualState.result => context.l10n.diceResult('${face ?? widget.value}'),
+      LudoDiceVisualState.waiting => context.l10n.diceWaiting,
+      LudoDiceVisualState.disabled => context.l10n.diceDisabled,
     };
 
     return Column(
@@ -257,7 +258,7 @@ class _LudoDiceState extends State<LudoDice> with TickerProviderStateMixin {
         if (widget.showRollHint && effective == LudoDiceVisualState.ready) ...[
           const SizedBox(height: 4),
           Text(
-            'TAP TO ROLL',
+            context.l10n.diceTapToRoll,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.9),
               fontSize: 10,

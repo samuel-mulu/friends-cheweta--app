@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_motion.dart';
 import 'package:friends_game_app/core/theme/app_radius.dart';
+import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Friends ጨዋታ theme. Dark (the table) is the brand; light is an option.
@@ -25,6 +26,7 @@ abstract final class AppTheme {
     final primary = dark ? AppColors.gold : AppColors.goldInk;
     final onPrimary = dark ? AppColors.onGold : Colors.white;
     final palette = dark ? AppPalette.dark : AppPalette.light;
+    final gold = palette.gold;
 
     final scheme = ColorScheme(
       brightness: brightness,
@@ -32,7 +34,7 @@ abstract final class AppTheme {
       onPrimary: onPrimary,
       primaryContainer: palette.selected,
       onPrimaryContainer: primary,
-      secondary: AppColors.gold,
+      secondary: gold,
       onSecondary: AppColors.onGold,
       secondaryContainer: palette.moneyTint,
       onSecondaryContainer: palette.money,
@@ -45,7 +47,8 @@ abstract final class AppTheme {
       surface: surface,
       onSurface: text,
       onSurfaceVariant: muted,
-      surfaceContainerLowest: background,
+      // The lobby's bottom panel: ivory on light.
+      surfaceContainerLowest: dark ? background : surface,
       surfaceContainerLow: surface,
       surfaceContainer: surfaceAlt,
       surfaceContainerHigh: surfaceAlt,
@@ -60,22 +63,22 @@ abstract final class AppTheme {
       surfaceTint: Colors.transparent,
     );
 
-    TextStyle ui(double size, double height, FontWeight weight, [Color? color]) => GoogleFonts.barlow(
+    TextStyle ui(double size, double height, FontWeight weight, [Color? color]) => GoogleFonts.sofiaSans(
           fontSize: size,
           height: height / size,
           fontWeight: weight,
           color: color ?? text,
-        );
-    TextStyle display(double size, double height, [Color? color]) => GoogleFonts.barlowCondensed(
+        ).copyWith(fontFamilyFallback: AppType.ethiopicFallback);
+    TextStyle display(double size, double height, [Color? color]) => GoogleFonts.sofiaSansCondensed(
           fontSize: size,
           height: height / size,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.2,
           color: color ?? text,
-        );
+        ).copyWith(fontFamilyFallback: AppType.ethiopicFallback);
 
     final base = ThemeData(useMaterial3: true, brightness: brightness, colorScheme: scheme);
-    final textTheme = GoogleFonts.barlowTextTheme(base.textTheme).apply(bodyColor: text, displayColor: text).copyWith(
+    final textTheme = GoogleFonts.sofiaSansTextTheme(base.textTheme).apply(bodyColor: text, displayColor: text, fontFamilyFallback: AppType.ethiopicFallback).copyWith(
           displaySmall: display(40, 44),
           headlineLarge: display(34, 38),
           headlineMedium: display(30, 34),
@@ -93,7 +96,7 @@ abstract final class AppTheme {
 
     final shape14 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     const buttonSize = Size(64, 52);
-    final goldText = dark ? AppColors.gold : AppColors.goldInk;
+    final goldText = dark ? gold : AppColors.goldInk;
 
     return base.copyWith(
       scaffoldBackgroundColor: background,
@@ -101,6 +104,7 @@ abstract final class AppTheme {
       textTheme: textTheme,
       extensions: [palette],
       splashFactory: InkRipple.splashFactory,
+      // The header: the page colour with a hairline under it.
       appBarTheme: AppBarTheme(
         backgroundColor: background,
         foregroundColor: text,
@@ -112,11 +116,12 @@ abstract final class AppTheme {
         titleTextStyle: display(24, 28),
         iconTheme: IconThemeData(color: text),
         actionsIconTheme: IconThemeData(color: dark ? AppColors.inkSoft : muted),
+        shape: Border(bottom: BorderSide(color: border)),
       ),
       // The main action: gold, in both modes.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.gold,
+          backgroundColor: gold,
           foregroundColor: AppColors.onGold,
           disabledBackgroundColor: surfaceAlt,
           disabledForegroundColor: dark ? AppColors.faint : muted,
@@ -158,14 +163,16 @@ abstract final class AppTheme {
         ),
       ),
       iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48))),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.gold,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: gold,
         foregroundColor: AppColors.onGold,
         elevation: 0,
         highlightElevation: 0,
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        // A soft warm lift on light; flat with a border on dark.
+        elevation: dark ? 0 : 2,
+        shadowColor: const Color(0x665C4325),
         margin: EdgeInsets.zero,
         color: surface,
         surfaceTintColor: Colors.transparent,
@@ -187,7 +194,7 @@ abstract final class AppTheme {
         disabledColor: surfaceAlt,
         side: WidgetStateBorderSide.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? const BorderSide(color: AppColors.gold, width: 1.5)
+              ? BorderSide(color: gold, width: 1.5)
               : BorderSide(color: border),
         ),
         labelStyle: ui(14, 18, FontWeight.w600),
@@ -258,7 +265,7 @@ abstract final class AppTheme {
       ),
       dividerTheme: DividerThemeData(color: dark ? AppColors.raised : border, thickness: 1, space: 1),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: AppColors.gold,
+        color: gold,
         linearTrackColor: surfaceAlt,
         circularTrackColor: Colors.transparent,
       ),
@@ -267,32 +274,32 @@ abstract final class AppTheme {
           (states) => states.contains(WidgetState.selected) ? AppColors.onGold : (dark ? AppColors.muted : Colors.white),
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? AppColors.gold : surfaceAlt,
+          (states) => states.contains(WidgetState.selected) ? gold : surfaceAlt,
         ),
         trackOutlineColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? AppColors.gold : border,
+          (states) => states.contains(WidgetState.selected) ? gold : border,
         ),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? goldText : muted),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? AppColors.gold : null),
+        fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? gold : null),
         checkColor: const WidgetStatePropertyAll(AppColors.onGold),
         side: BorderSide(color: border, width: 1.5),
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: text,
         unselectedLabelColor: muted,
-        indicatorColor: AppColors.gold,
+        indicatorColor: gold,
         dividerColor: border,
         labelStyle: ui(15, 20, FontWeight.w600),
         unselectedLabelStyle: ui(15, 20, FontWeight.w500),
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: AppColors.gold,
-        selectionColor: AppColors.gold.withValues(alpha: 0.3),
-        selectionHandleColor: AppColors.gold,
+        cursorColor: gold,
+        selectionColor: gold.withValues(alpha: 0.3),
+        selectionHandleColor: gold,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -308,7 +315,7 @@ abstract final class AppTheme {
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: border)),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.gold, width: 1.5),
+          borderSide: BorderSide(color: gold, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: scheme.error)),
         focusedErrorBorder: OutlineInputBorder(

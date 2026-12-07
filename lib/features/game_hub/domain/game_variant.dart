@@ -1,3 +1,5 @@
+import 'package:friends_game_app/l10n/l10n.dart';
+
 /// A game type a stake can be, as players know it. The server keys every
 /// rule off the stake's rules version; this only names and explains it.
 ///
@@ -7,9 +9,6 @@ class GameVariant {
   const GameVariant({
     required this.gameCode,
     required this.rulesVersion,
-    required this.name,
-    required this.hint,
-    required this.rule,
     this.isDefault = false,
   });
 
@@ -19,14 +18,24 @@ class GameVariant {
   /// The server rules version of stakes of this type.
   final String rulesVersion;
 
-  /// Amharic name players know it by.
-  final String name;
+  /// The name players know it by (in Amharic: the type's own name).
+  String get name => _texts(appL10n).name;
 
-  /// Short Amharic description under the name.
-  final String hint;
+  /// Short description under the name.
+  String get hint => _texts(appL10n).hint;
 
-  /// What differs, in plain English (rules sheets, requests).
-  final String rule;
+  /// What differs, in a sentence (rules sheets, requests).
+  String get rule => _texts(appL10n).rule;
+
+  ({String name, String hint, String rule}) _texts(AppLocalizations l) => switch (rulesVersion) {
+        'DAMA_ET_FORWARD_V1' => (name: l.variantDamaForwardName, hint: l.variantDamaForwardHint, rule: l.variantDamaForwardRule),
+        'DAMA_ET_V1' => (name: l.variantDamaClassicName, hint: l.variantDamaClassicHint, rule: l.variantDamaClassicRule),
+        'LUDO_NO_CAPTURE_V1' => (name: l.variantLudoNoCaptureName, hint: l.variantLudoNoCaptureHint, rule: l.variantLudoNoCaptureRule),
+        'LUDO_MISSED_CAPTURE_V1' => (name: l.variantLudoMissedName, hint: l.variantLudoMissedHint, rule: l.variantLudoMissedRule),
+        'KARTA_LATLAT_V1' => (name: l.variantKartaClassicName, hint: l.variantKartaClassicHint, rule: l.variantKartaClassicRule),
+        'KARTA_TABLE_V1' => (name: l.variantKartaTableName, hint: l.variantKartaTableHint, rule: l.variantKartaTableRule),
+        _ => (name: l.variantLudoClassicName, hint: l.variantLudoClassicHint, rule: l.variantLudoClassicRule),
+      };
 
   /// The classic type: what older stakes and matches are, and the first-time choice.
   final bool isDefault;
@@ -46,16 +55,10 @@ abstract final class GameVariants {
   static const damaForward = GameVariant(
     gameCode: 'DAMA',
     rulesVersion: 'DAMA_ET_FORWARD_V1',
-    name: 'እግረኛ',
-    hint: 'ወደፊት ብቻ ይበላል',
-    rule: 'Men capture forward only.',
   );
   static const damaClassic = GameVariant(
     gameCode: 'DAMA',
     rulesVersion: 'DAMA_ET_V1',
-    name: 'ታንከኛ',
-    hint: 'ወደፊት እና ወደኋላ ይበላል',
-    rule: 'Men capture forward and backward.',
     isDefault: true,
   );
 
@@ -63,41 +66,26 @@ abstract final class GameVariants {
   static const ludoClassic = GameVariant(
     gameCode: 'LUDO',
     rulesVersion: 'LUDO_CLASSIC_V3',
-    name: 'መመለስ ያለበት',
-    hint: 'የተመታ ወደ ቤቱ ይመለሳል',
-    rule: 'Landing on an opponent sends it back home.',
     isDefault: true,
   );
   static const ludoNoCapture = GameVariant(
     gameCode: 'LUDO',
     rulesVersion: 'LUDO_NO_CAPTURE_V1',
-    name: 'መመለስ የሌለበት',
-    hint: 'ማንም ወደ ቤቱ አይመለስም',
-    rule: 'Nobody is sent home: tokens can share a square.',
   );
   static const ludoMissedCapture = GameVariant(
     gameCode: 'LUDO',
     rulesVersion: 'LUDO_MISSED_CAPTURE_V1',
-    name: 'መመለስ የረሳ ይሸነፋል',
-    hint: 'መመለስ እየቻለ የተወ ይሸነፋል',
-    rule: 'If you can send a token home but move another, you lose the match.',
   );
 
   // Karta: a 1v1 match, or a queue table where the round winner keeps dealing.
   static const kartaClassic = GameVariant(
     gameCode: 'KARTA',
     rulesVersion: 'KARTA_LATLAT_V1',
-    name: 'ሁለት ለሁለት',
-    hint: 'መጀመሪያ 3 ዙር ያሸነፈ',
-    rule: 'One opponent: the first to win 3 rounds takes the pot.',
     isDefault: true,
   );
   static const kartaTable = GameVariant(
     gameCode: 'KARTA',
     rulesVersion: 'KARTA_TABLE_V1',
-    name: 'ጠረጴዛ',
-    hint: 'ያሸነፈ ያከፋፍላል፣ ዙሩ ወዲያው ይከፈላል',
-    rule: 'Up to 4 at a table. Each round is 1v1 and pays at once; the winner keeps dealing and the next in line plays.',
   );
 
   static const _byGame = <String, List<GameVariant>>{

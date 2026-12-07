@@ -115,6 +115,23 @@ void main() {
       expect(state().pendingCommandId, isNull);
     });
 
+    test('a save still pending on the server resyncs once; a failing resync does not loop', () async {
+      var joins = 0;
+      socket.reply = (event, _) {
+        if (event == 'ludo:roll') return {'ok': false, 'code': 'MATCH_SAVE_PENDING', 'message': 'Saving the move is delayed. Reconnecting…'};
+        if (event == 'match:join' && joins++ > 0) return {'ok': false, 'code': 'MATCH_SAVE_PENDING', 'message': 'Saving the move is delayed. Reconnecting…'};
+        return _joinAck();
+      };
+      await container.read(ludoMatchControllerProvider.notifier).join('m1');
+      socket.sent.clear();
+      expect(await container.read(ludoMatchControllerProvider.notifier).roll(), isFalse);
+      await flush();
+      await flush();
+      expect(socket.sent, ['ludo:roll', 'match:join']); // one resync attempt, then it waits for the server
+      expect(state().pendingCommandId, isNull);
+      expect(state().recovering, isFalse);
+    });
+
     test('joining seeds the timeline with the server board, and events flow through it', () async {
       socket.reply = (_, __) => _joinAck();
       await container.read(ludoMatchControllerProvider.notifier).join('m1');

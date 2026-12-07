@@ -7,12 +7,13 @@ import 'package:friends_game_app/features/game_hub/data/game_hub_repository.dart
 import 'package:friends_game_app/features/game_hub/domain/game.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_mode.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Games with a live lobby, in hub order.
 const liveGameCodes = [GameCodes.ludo, GameCodes.karta, GameCodes.dama];
 
 /// Games with practice against the computer.
-const practiceGameCodes = {GameCodes.ludo, GameCodes.dama};
+const practiceGameCodes = {GameCodes.ludo, GameCodes.dama, GameCodes.karta};
 
 class GameHubState {
   const GameHubState({
@@ -27,7 +28,7 @@ class GameHubState {
   final bool loading;
   final String? error;
 
-  List<GameMode> modesFor(String gameCode) => [...?modesByGame[gameCode]?.where((mode) => !mode.isRetired)];
+  List<GameMode> modesFor(String gameCode) => [...?modesByGame[gameCode]];
   List<GameMode> get ludoModes => modesFor(GameCodes.ludo);
 }
 
@@ -88,8 +89,8 @@ class GameHubController extends Notifier<GameHubState> {
         games: state.games,
         modesByGame: state.modesByGame,
         error: error.toString().contains('OperationError')
-            ? 'Session storage failed in the browser. Log out and sign in again.'
-            : 'Could not load games right now.',
+            ? appL10n.hubStorageFailed
+            : appL10n.hubLoadFailed,
       );
     }
   }

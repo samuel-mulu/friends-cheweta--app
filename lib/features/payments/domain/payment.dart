@@ -1,3 +1,5 @@
+import 'package:friends_game_app/l10n/l10n.dart';
+
 enum PaymentStatus { pending, approved, rejected, paid, unknown }
 
 PaymentStatus paymentStatusFrom(String? value) =>
@@ -10,26 +12,22 @@ PaymentStatus paymentStatusFrom(String? value) =>
     };
 
 String paymentChannelLabel(String channel) => switch (channel) {
-      'TELEBIRR' => 'Telebirr',
-      'AWASH' => 'Awash',
-      'BOA' => 'Bank of Abyssinia',
-      'CBE' => 'Commercial Bank of Ethiopia',
+      'TELEBIRR' => appL10n.channelTelebirr,
+      'AWASH' => appL10n.channelAwash,
+      'BOA' => appL10n.channelBoa,
+      'CBE' => appL10n.channelCbe,
       _ => channel,
     };
 
 String depositIssueLabel(String? code) => switch (code) {
-      'INVALID_RECEIPT' => 'This receipt could not be confirmed.',
-      'AMOUNT_MISMATCH' =>
-        'The receipt amount differs from the entered amount.',
-      'SETTLEMENT_MISMATCH' =>
-        'The receipt recipient differs from the settlement account.',
-      'VERIFICATION_PENDING' => 'The provider is still verifying this receipt.',
-      'VERIFICATION_UNAVAILABLE' =>
-        'Receipt verification is temporarily unavailable.',
-      'VERIFICATION_CANCELLED' => 'Verification was cancelled.',
-      'VERIFICATION_EXPIRED' =>
-        'Verification expired. You can submit the receipt again.',
-      _ => 'The receipt is waiting for verification.',
+      'INVALID_RECEIPT' => appL10n.issueInvalidReceipt,
+      'AMOUNT_MISMATCH' => appL10n.issueAmountMismatch,
+      'SETTLEMENT_MISMATCH' => appL10n.issueSettlementMismatch,
+      'VERIFICATION_PENDING' => appL10n.issueVerificationPending,
+      'VERIFICATION_UNAVAILABLE' => appL10n.issueVerificationUnavailable,
+      'VERIFICATION_CANCELLED' => appL10n.issueVerificationCancelled,
+      'VERIFICATION_EXPIRED' => appL10n.issueVerificationExpired,
+      _ => appL10n.issueWaiting,
     };
 
 String? paymentAmountMinor(String? value) {
@@ -89,15 +87,15 @@ class PaymentSubmission {
       status == PaymentStatus.pending && verificationStatus != null;
 
   String statusLabel({required bool withdrawal}) => switch (status) {
-        PaymentStatus.pending => canCheck ? 'Verifying' : 'Pending review',
-        PaymentStatus.approved => withdrawal ? 'Legacy approval' : 'Approved',
+        PaymentStatus.pending => canCheck ? appL10n.statusVerifying : appL10n.statusPendingReview,
+        PaymentStatus.approved => withdrawal ? appL10n.statusLegacyApproval : appL10n.statusApproved,
         PaymentStatus.rejected => switch (verificationStatus) {
-            'CANCELLED' => 'Cancelled',
-            'EXPIRED' => 'Expired',
-            _ => 'Rejected',
+            'CANCELLED' => appL10n.statusCancelled,
+            'EXPIRED' => appL10n.statusExpired,
+            _ => appL10n.statusRejected,
           },
-        PaymentStatus.paid => 'Paid',
-        PaymentStatus.unknown => 'Status unavailable',
+        PaymentStatus.paid => appL10n.statusPaid,
+        PaymentStatus.unknown => appL10n.statusUnavailable,
       };
 
   factory PaymentSubmission.fromJson(Map<String, dynamic> json) =>

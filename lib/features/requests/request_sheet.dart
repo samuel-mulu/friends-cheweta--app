@@ -13,9 +13,12 @@ import 'package:friends_game_app/features/game_hub/domain/game_mode.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/game_hub/presentation/controllers/game_hub_controller.dart';
 import 'package:friends_game_app/features/live_lobby/domain/lobby_challenge.dart';
+import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/goal_picker.dart';
+import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_color_picker.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/crown_icon.dart';
 import 'package:friends_game_app/features/requests/request_center.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Shows the open game request over whatever screen is up, and opens the
 /// match once a request is accepted. Sits once above the app's navigator.
@@ -141,17 +144,29 @@ class _RequestSheet extends ConsumerWidget {
     if (request == null) return const SizedBox(height: 120);
 
     final me = ref.watch(authControllerProvider.select((auth) => auth.user?.id));
-    final incoming = request.opponentId == me;
-    final other = (incoming ? request.challengerName : request.opponentName) ?? 'Player';
+    final incoming = state.isIncomingFor(me);
+    final group = request.isGroup;
+    final other = group
+        ? request.nameOf(request.challengerId)
+        : (request.opponentId == me ? request.challengerName : request.opponentName) ?? context.l10n.commonPlayer;
     final stake = _stakeOf(ref, request.gameModeId);
     final game = GameRoutes.displayName(stake?.gameCode ?? GameCodes.ludo);
     final theme = Theme.of(context);
     final total = request.expiresAt.difference(request.createdAt);
 
+    final waiting = request.waitingFor;
     final title = incoming
-        ? (request.isRematch ? '$other wants a rematch' : '$other wants to play')
-        : 'Waiting for $other';
-    final subtitle = incoming ? 'Accept to start the match now.' : 'They have a moment to answer.';
+        ? (request.isRematch ? context.l10n.reqWantsRematch(other) : context.l10n.reqWantsToPlay(other))
+        : group
+            ? context.l10n.reqYoureIn
+            : context.l10n.reqWaitingFor(other);
+    final subtitle = group
+        ? (incoming
+            ? context.l10n.reqGroupIncoming
+            : context.l10n.rematchWaitingMore(waiting))
+        : incoming
+            ? context.l10n.reqAcceptToStart
+            : context.l10n.reqTheyHaveMoment;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 4),
@@ -166,7 +181,12 @@ class _RequestSheet extends ConsumerWidget {
       const SizedBox(height: 4),
       Text(subtitle, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
       const SizedBox(height: 20),
-      _Terms(game: game, stake: stake, tokensToWin: stake?.gameCode == GameCodes.ludo ? request.tokensToWin : null),
+      _Terms(
+        game: game,
+        stake: stake,
+        tokensToWin: stake?.gameCode == GameCodes.ludo ? request.tokensToWin : null,
+        color: request.colorOf(me),
+      ),
       if (state.error != null) ...[
         const SizedBox(height: 12),
         Text(state.error!, textAlign: TextAlign.center, style: TextStyle(color: theme.colorScheme.error)),
@@ -175,7 +195,7 @@ class _RequestSheet extends ConsumerWidget {
       if (incoming)
         Row(children: [
           Expanded(
-            child: OutlinedButton(onPressed: state.busy ? null : center.decline, child: const Text('Decline')),
+            child: OutlinedButton(onPressed: state.busy ? null : center.decline, child: Text(context.l10n.commonDecline)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -184,14 +204,17 @@ class _RequestSheet extends ConsumerWidget {
               onPressed: state.busy ? null : center.accept,
               child: state.busy
                   ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
-                  : const Text('Accept and play'),
+                  : Text(context.l10n.acceptAndPlay),
             ),
           ),
         ])
+      else if (group && request.challengerId != me)
+        // I said yes to a 3–4 player rematch: I can still back out (ends it for all).
+        OutlinedButton(onPressed: state.busy ? null : center.decline, child: Text(context.l10n.backOut))
       else
         OutlinedButton(
           onPressed: state.busy ? null : center.cancel,
-          child: Text(state.busy ? 'Cancelling…' : 'Cancel request'),
+          child: Text(state.busy ? context.l10n.cancelling : context.l10n.cancelRequest),
         ),
     ]);
   }
@@ -199,10 +222,13 @@ class _RequestSheet extends ConsumerWidget {
 
 /// What the match is played for: game, stake, prize and (Ludo) goal.
 class _Terms extends StatelessWidget {
-  const _Terms({required this.game, required this.stake, this.tokensToWin});
+  const _Terms({required this.game, required this.stake, this.tokensToWin, this.color});
   final String game;
   final GameMode? stake;
   final int? tokensToWin;
+
+  /// My Ludo colour in the match (a rematch: one corner on from the last).
+  final LudoColor? color;
 
   @override
   Widget build(BuildContext context) {
@@ -226,28 +252,37 @@ class _Terms extends StatelessWidget {
         border: Border.all(color: palette.border),
       ),
       child: Column(children: [
-        row('Game', Text(game, style: bold)),
+        row(context.l10n.reqGame, Text(game, style: bold)),
         if (type != null) ...[
-          row('Type', VariantTag(variant: type, emphasized: true, large: true)),
+          row(context.l10n.reqType, VariantTag(variant: type, emphasized: true, large: true)),
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Align(alignment: Alignment.centerRight, child: Text(type.rule, textAlign: TextAlign.end, style: theme.textTheme.bodySmall)),
           ),
         ],
         if (stake != null) ...[
-          row('Your stake', Text(MoneyFormatter.compactEtb(stake!.stakeAmountMinor), style: AppType.money(size: 19, color: theme.colorScheme.onSurface))),
+          row(context.l10n.reqYourStake, Text(MoneyFormatter.compactEtb(stake!.stakeAmountMinor), style: AppType.money(size: 19, color: theme.colorScheme.onSurface))),
           row(
-            'Winner gets',
+            context.l10n.winnerGetsLabel,
             Text(MoneyFormatter.compactEtb(stake!.estimatedWinnerPayoutMinor), style: AppType.money(size: 21, color: palette.money)),
           ),
         ],
         if (tokensToWin != null)
           row(
-            'Goal',
+            context.l10n.roomGoal,
             Row(mainAxisSize: MainAxisSize.min, children: [
               CrownRow(count: tokensToWin!, size: 16),
               const SizedBox(width: 6),
               Text(goalLabel(tokensToWin!), style: bold),
+            ]),
+          ),
+        if (color != null)
+          row(
+            context.l10n.colorYouPlay,
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              LudoColorDot(color: color!, size: 16),
+              const SizedBox(width: 6),
+              Text(color!.label, style: bold),
             ]),
           ),
       ]),

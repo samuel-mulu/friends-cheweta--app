@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/core/storage/preferences_storage.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_motion.dart';
+import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/features/match/domain/table_scene.dart';
 
 /// Device-level player preferences: one source of truth for the Profile
 /// switches, the in-match toggles and what the lobby opens on.
@@ -13,6 +15,8 @@ class PlayerPreferences {
     this.tokensToWin = 4,
     this.autoMatch = true,
     this.variantByGame = const {},
+    this.tableScene = TableScene.fallback,
+    this.ludoColor,
   });
   final bool soundEnabled;
   final bool hapticsEnabled;
@@ -29,6 +33,12 @@ class PlayerPreferences {
   /// Last game type played per game (rules version by game code).
   final Map<String, String> variantByGame;
 
+  /// What the game table shows around the board (Buna by default).
+  final TableScene tableScene;
+
+  /// The Ludo colour I ask for; null = random (the default).
+  final LudoColor? ludoColor;
+
   /// The type [gameCode] opens on: the one played last, else its classic type.
   GameVariant? variantFor(String gameCode) => GameVariants.resolve(gameCode, variantByGame[gameCode]);
 
@@ -39,6 +49,9 @@ class PlayerPreferences {
     int? tokensToWin,
     bool? autoMatch,
     Map<String, String>? variantByGame,
+    TableScene? tableScene,
+    LudoColor? ludoColor,
+    bool randomColor = false,
   }) =>
       PlayerPreferences(
         soundEnabled: soundEnabled ?? this.soundEnabled,
@@ -47,6 +60,8 @@ class PlayerPreferences {
         tokensToWin: tokensToWin ?? this.tokensToWin,
         autoMatch: autoMatch ?? this.autoMatch,
         variantByGame: variantByGame ?? this.variantByGame,
+        tableScene: tableScene ?? this.tableScene,
+        ludoColor: randomColor ? null : (ludoColor ?? this.ludoColor),
       );
 }
 
@@ -57,6 +72,8 @@ class PreferencesController extends Notifier<PlayerPreferences> {
   static const _fastKey = 'ludo_fast_animations';
   static const _goalKey = 'ludo_tokens_to_win';
   static const _autoMatchKey = 'lobby_auto_match';
+  static const _sceneKey = 'table_scene';
+  static const _colorKey = 'ludo_color';
   static String _variantKey(String gameCode) => 'variant_${gameCode.toLowerCase()}';
 
   /// Before game types were shared: the Dama type alone.
@@ -77,6 +94,8 @@ class PreferencesController extends Notifier<PlayerPreferences> {
       tokensToWin: (storage?.getInt(_goalKey) ?? 4).clamp(1, 4).toInt(),
       autoMatch: storage?.getBool(_autoMatchKey) ?? true,
       variantByGame: variants,
+      tableScene: TableScene.fromName(storage?.getString(_sceneKey)),
+      ludoColor: ludoColorFromWire(storage?.getString(_colorKey)),
     );
     LudoMotion.fast = prefs.fastAnimations;
     return prefs;
@@ -107,6 +126,24 @@ class PreferencesController extends Notifier<PlayerPreferences> {
     if (value == state.autoMatch) return;
     state = state.copyWith(autoMatch: value);
     await _storage?.setBool(_autoMatchKey, value);
+  }
+
+  /// The Ludo colour I ask for; null = random.
+  Future<void> setLudoColor(LudoColor? color) async {
+    if (color == state.ludoColor) return;
+    state = state.copyWith(ludoColor: color, randomColor: color == null);
+    if (color == null) {
+      await _storage?.remove(_colorKey);
+    } else {
+      await _storage?.setString(_colorKey, color.wire);
+    }
+  }
+
+  /// The game table's background (kept on this phone only).
+  Future<void> setTableScene(TableScene scene) async {
+    if (scene == state.tableScene) return;
+    state = state.copyWith(tableScene: scene);
+    await _storage?.setString(_sceneKey, scene.name);
   }
 
   /// Remember the type played last in its game.

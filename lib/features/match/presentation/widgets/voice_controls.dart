@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/features/match/application/match_voice_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Top-bar voice pill: my mic (left half) and "mute everyone" (right half).
 /// Nothing shows when the match has no voice.
@@ -45,18 +46,18 @@ class VoicePill extends ConsumerWidget {
           height: 40,
           child: Center(child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))),
         ),
-      VoiceStatus.failed => half(icon: Icons.mic_off_rounded, tooltip: 'Voice lost — tap to reconnect', onTap: controller.retry, color: AppColors.dangerSoft),
+      VoiceStatus.failed => half(icon: Icons.mic_off_rounded, tooltip: context.l10n.voiceLost, onTap: controller.retry, color: AppColors.dangerSoft),
       _ => Row(mainAxisSize: MainAxisSize.min, children: [
           if (voice.canSpeak)
             half(
               icon: voice.micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
-              tooltip: voice.micOn ? 'Turn your mic off' : 'Talk: turn your mic on',
+              tooltip: voice.micOn ? context.l10n.micTurnOff : context.l10n.micTurnOn,
               onTap: controller.toggleMic,
               color: voice.micOn ? AppColors.liveSoft : Colors.white,
             ),
           half(
             icon: voice.allMuted ? Icons.headset_off_rounded : Icons.headset_rounded,
-            tooltip: voice.allMuted ? 'Hear everyone again' : 'Mute everyone',
+            tooltip: voice.allMuted ? context.l10n.hearEveryone : context.l10n.muteEveryone,
             onTap: controller.toggleMuteAll,
             color: voice.allMuted ? AppColors.dangerSoft : Colors.white,
           ),
@@ -67,7 +68,7 @@ class VoicePill extends ConsumerWidget {
       padding: EdgeInsets.only(left: gap),
       child: Semantics(
         container: true,
-        label: 'Voice chat',
+        label: context.l10n.voiceChat,
         child: Material(
           color: Colors.black.withValues(alpha: 0.32),
           shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.14))),
@@ -103,13 +104,13 @@ class PlayerVoice extends ConsumerWidget {
       if (!voice.canSpeak) return const SizedBox.shrink();
       icon = voice.micOn ? (talking ? Icons.graphic_eq_rounded : Icons.mic_rounded) : Icons.mic_off_rounded;
       color = voice.micOn ? AppColors.liveSoft : Colors.white.withValues(alpha: 0.5);
-      label = voice.micOn ? 'Your mic is on. Tap to turn it off' : 'Your mic is off. Tap to talk';
+      label = voice.micOn ? context.l10n.micIsOn : context.l10n.micIsOff;
       onTap = controller.toggleMic;
     } else {
       final hears = voice.hears(id);
       icon = !hears ? Icons.volume_off_rounded : (talking ? Icons.graphic_eq_rounded : Icons.volume_up_rounded);
       color = !hears ? AppColors.dangerSoft : (talking ? AppColors.liveSoft : Colors.white.withValues(alpha: 0.5));
-      label = !hears ? 'Muted. Tap to hear this player' : (talking ? 'Talking. Tap to mute' : 'Tap to mute this player');
+      label = !hears ? context.l10n.voiceMutedPlayer : (talking ? context.l10n.voiceTalking : context.l10n.voiceTapMute);
       onTap = voice.allMuted ? null : () => controller.toggleMute(id);
     }
     return Semantics(

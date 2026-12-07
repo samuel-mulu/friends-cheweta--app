@@ -79,6 +79,9 @@ class KartaRoundResult {
   }
 }
 
+/// Shuffles the starter may make per round (the server's KARTA_MAX_SHUFFLES).
+const kartaMaxShuffles = 3;
+
 class KartaGame {
   const KartaGame({
     required this.matchId,
@@ -100,6 +103,7 @@ class KartaGame {
     this.winnerOrder = const [],
     this.finishReason,
     this.rulesVersion = 'KARTA_LATLAT_V1',
+    this.shuffles,
   });
 
   final String matchId;
@@ -130,6 +134,9 @@ class KartaGame {
   final String? receiverId;
   final List<KartaDealt> dealt;
   final String deckCommitment;
+
+  /// Shuffles this round; null when the server has no shuffle (older server).
+  final int? shuffles;
   final KartaRoundResult? lastRound;
   final List<String> winnerOrder;
 
@@ -143,6 +150,12 @@ class KartaGame {
   /// Cards of the called rank still in the deck (4 at the start of a round).
   int get calledLeft => 4 - dealt.where((d) => d.card.rank == calledRank).length;
   int get cardsLeft => 52 - dealt.length;
+
+  /// Shuffles the starter has left this round.
+  int get shufflesLeft => shuffles == null ? 0 : (kartaMaxShuffles - shuffles!).clamp(0, kartaMaxShuffles);
+
+  /// The starter may reshuffle while the chooser picks a rank.
+  bool canShuffle(String? userId) => !finished && calling && userId != null && starterId == userId && shufflesLeft > 0;
 
   factory KartaGame.fromJson(Map<String, dynamic> json) => KartaGame(
         matchId: json['matchId']?.toString() ?? '',
@@ -165,6 +178,7 @@ class KartaGame {
         winnerOrder: (json['winnerOrder'] as List? ?? const []).map((e) => e.toString()).toList(),
         finishReason: json['finishReason']?.toString(),
         rulesVersion: json['rulesVersion']?.toString() ?? 'KARTA_LATLAT_V1',
+        shuffles: json['shuffles'] == null ? null : _int(json['shuffles']),
       );
 
   KartaGame copyWith({
@@ -183,6 +197,7 @@ class KartaGame {
     bool clearReceiver = false,
     List<KartaDealt>? dealt,
     String? deckCommitment,
+    int? shuffles,
     KartaRoundResult? lastRound,
     List<String>? winnerOrder,
     String? finishReason,
@@ -203,6 +218,7 @@ class KartaGame {
         receiverId: clearReceiver ? null : receiverId ?? this.receiverId,
         dealt: dealt ?? this.dealt,
         deckCommitment: deckCommitment ?? this.deckCommitment,
+        shuffles: shuffles ?? this.shuffles,
         lastRound: lastRound ?? this.lastRound,
         winnerOrder: winnerOrder ?? this.winnerOrder,
         finishReason: finishReason ?? this.finishReason,

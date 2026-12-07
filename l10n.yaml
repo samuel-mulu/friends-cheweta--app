@@ -1,0 +1,9 @@
+# App texts: lib/l10n/app_en.arb is the template (English, with a description
+# per key for translators); app_am / app_ti / app_om hold the translations.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n/gen
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+untranslated-messages-file: build/l10n_untranslated.json

@@ -2,6 +2,8 @@ import 'package:friends_game_app/core/utils/phone_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:friends_game_app/core/l10n/language_sheet.dart';
+import 'package:friends_game_app/core/l10n/locale_controller.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_motion.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
@@ -13,6 +15,7 @@ import 'package:friends_game_app/features/notifications/presentation/controllers
 import 'package:friends_game_app/features/chat/presentation/widgets/messages_button.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// The sidebar (a drawer on phones, fixed at the side on wide screens):
 /// who I am, my money, and where to go.
@@ -53,11 +56,11 @@ class AppSidebar extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
             child: Row(children: [
-              PlayerAvatar(name: user?.fullName ?? 'Player', size: 48, ring: true),
+              PlayerAvatar(name: user?.fullName ?? context.l10n.commonPlayer, size: 48, ring: true),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(user?.fullName ?? 'Player', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                  Text(user?.fullName ?? context.l10n.commonPlayer, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
                   if (user != null) Text(formatPhone(user.phoneNumber), style: theme.textTheme.bodySmall),
                 ]),
               ),
@@ -75,14 +78,14 @@ class AppSidebar extends ConsumerWidget {
           ),
           Expanded(
             child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-              const _GroupLabel('Play'),
-              _NavTile(icon: Icons.sports_esports_outlined, selectedIcon: Icons.sports_esports_rounded, label: 'Games', selected: selectedIndex == 0, onTap: () => onDestinationSelected(0)),
-              _NavTile(icon: Icons.history_rounded, selectedIcon: Icons.history_rounded, label: 'Match history', selected: selectedIndex == 2, onTap: () => onDestinationSelected(2)),
-              const _GroupLabel('Inbox'),
+              _GroupLabel(context.l10n.navPlay),
+              _NavTile(icon: Icons.sports_esports_outlined, selectedIcon: Icons.sports_esports_rounded, label: context.l10n.navGames, selected: selectedIndex == 0, onTap: () => onDestinationSelected(0)),
+              _NavTile(icon: Icons.history_rounded, selectedIcon: Icons.history_rounded, label: context.l10n.navMatchHistory, selected: selectedIndex == 2, onTap: () => onDestinationSelected(2)),
+              _GroupLabel(context.l10n.navInbox),
               _NavTile(
                 icon: Icons.notifications_none_rounded,
                 selectedIcon: Icons.notifications_rounded,
-                label: 'Alerts',
+                label: context.l10n.navAlerts,
                 selected: selectedIndex == 3,
                 badge: badge(unread),
                 onTap: () => onDestinationSelected(3),
@@ -90,7 +93,7 @@ class AppSidebar extends ConsumerWidget {
               _NavTile(
                 icon: Icons.chat_bubble_outline_rounded,
                 selectedIcon: Icons.chat_bubble_rounded,
-                label: 'Messages',
+                label: context.l10n.navMessages,
                 selected: false,
                 badge: badge(messages),
                 onTap: () {
@@ -99,10 +102,17 @@ class AppSidebar extends ConsumerWidget {
                   router.push('/messages');
                 },
               ),
-              const _GroupLabel('Account'),
-              _NavTile(icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet_rounded, label: 'Wallet', selected: selectedIndex == 1, onTap: () => onDestinationSelected(1)),
-              _NavTile(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: 'Profile and settings', selected: selectedIndex == 4, onTap: () => onDestinationSelected(4)),
-              const _GroupLabel('Lobby'),
+              _GroupLabel(context.l10n.navAccount),
+              _NavTile(icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet_rounded, label: context.l10n.navWallet, selected: selectedIndex == 1, onTap: () => onDestinationSelected(1)),
+              _NavTile(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: context.l10n.navProfile, selected: selectedIndex == 4, onTap: () => onDestinationSelected(4)),
+              _NavTile(
+                icon: Icons.language_rounded,
+                selectedIcon: Icons.language_rounded,
+                label: '${context.l10n.languageTitle} · ${ref.watch(localeProvider).nativeName}',
+                selected: false,
+                onTap: () => showLanguageSheet(context),
+              ),
+              _GroupLabel(context.l10n.navLobby),
               const _AutoMatchTile(),
               const SizedBox(height: 8),
             ]),
@@ -140,7 +150,7 @@ class _BalanceCard extends StatelessWidget {
         border: Border.all(color: palette.border),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Balance', style: theme.textTheme.bodySmall),
+        Text(context.l10n.walletBalance, style: theme.textTheme.bodySmall),
         const SizedBox(height: 2),
         available == null
             ? const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Skeleton(height: 28, width: 150))
@@ -151,7 +161,7 @@ class _BalanceCard extends StatelessWidget {
               ),
         if (lockedNow) ...[
           const SizedBox(height: 2),
-          Text('${MoneyFormatter.minorToEtb(locked!)} in a match', style: theme.textTheme.bodySmall),
+          Text(context.l10n.walletLockedInMatch(MoneyFormatter.minorToEtb(locked!)), style: theme.textTheme.bodySmall),
         ],
         const SizedBox(height: 14),
         Row(children: [
@@ -159,7 +169,7 @@ class _BalanceCard extends StatelessWidget {
             child: FilledButton(
               onPressed: onDeposit,
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
-              child: const Text('Deposit'),
+              child: Text(context.l10n.walletDeposit),
             ),
           ),
           const SizedBox(width: 10),
@@ -167,7 +177,7 @@ class _BalanceCard extends StatelessWidget {
             child: OutlinedButton(
               onPressed: onWithdraw,
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
-              child: const Text('Withdraw', maxLines: 1, softWrap: false),
+              child: Text(context.l10n.walletWithdraw, maxLines: 1, softWrap: false),
             ),
           ),
         ]),
@@ -218,8 +228,8 @@ class _AutoMatchTile extends ConsumerWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Auto-match', style: AppType.ui(size: 15.5, weight: FontWeight.w500, color: scheme.onSurface)),
-                  Text('Start with the next player ready', maxLines: 2, style: Theme.of(context).textTheme.bodySmall),
+                  Text(context.l10n.autoMatchTitle, style: AppType.ui(size: 15.5, weight: FontWeight.w500, color: scheme.onSurface)),
+                  Text(context.l10n.autoMatchSubtitle, maxLines: 2, style: Theme.of(context).textTheme.bodySmall),
                 ]),
               ),
               Switch(value: on, onChanged: toggle),
@@ -280,7 +290,7 @@ class _NavTile extends StatelessWidget {
                     height: 22,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(999)),
+                    decoration: BoxDecoration(color: AppPalette.of(context).gold, borderRadius: BorderRadius.circular(999)),
                     child: Text(badge!, style: AppType.ui(size: 12, weight: FontWeight.w700, color: AppColors.onGold)),
                   ),
               ]),

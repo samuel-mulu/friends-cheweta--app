@@ -4,8 +4,11 @@ import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_motion.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/widgets/ui.dart';
+import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
+import 'package:friends_game_app/features/game_hub/presentation/widgets/game_accent.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/crown_icon.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 extension GameVariantIcon on GameVariant {
   IconData get icon => switch (rulesVersion) {
@@ -52,7 +55,7 @@ class VariantPicker extends StatelessWidget {
     // lobby's bottom panel, the practice sheet) the height is unbounded, and a
     // bare stretch Row throws there ("forces an infinite height").
     return Semantics(
-      label: 'Game type',
+      label: context.l10n.pickerGameType,
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final (index, variant) in variants.indexed) ...[
@@ -60,6 +63,7 @@ class VariantPicker extends StatelessWidget {
           Expanded(
             child: _VariantCard(
               variant: variant,
+              mark: GameAccent.of(variant.gameCode).marks[index % 4],
               selected: variant == selected,
               ready: readyCounts[variant] ?? 0,
               compact: compact,
@@ -83,6 +87,7 @@ class VariantPicker extends StatelessWidget {
 class _VariantCard extends StatelessWidget {
   const _VariantCard({
     required this.variant,
+    required this.mark,
     required this.selected,
     required this.ready,
     required this.compact,
@@ -90,6 +95,9 @@ class _VariantCard extends StatelessWidget {
     this.onTap,
   });
   final GameVariant variant;
+
+  /// The game colour of this type's icon.
+  final Color mark;
   final bool selected;
   final int ready;
   final bool compact;
@@ -102,36 +110,33 @@ class _VariantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final palette = AppPalette.of(context);
-    final accent = scheme.primary;
-    final foreground = selected ? accent : scheme.onSurface;
-    final nameSize = dense ? 13.5 : (compact ? 16.0 : 18.0);
+    final iconColor = selected ? scheme.primary : GameAccent.ink(context, mark);
+    final foreground = selected ? scheme.primary : scheme.onSurface;
+    final nameSize = dense ? 13.0 : (compact ? 15.0 : 18.0);
     final card = AnimatedContainer(
       duration: AppMotion.state,
       curve: AppMotion.curve,
       constraints: BoxConstraints(minHeight: compact ? 58 : 68),
       padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 10, vertical: compact ? 8 : 12),
       decoration: BoxDecoration(
-        color: selected ? palette.selected : palette.background,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: selected ? AppColors.gold : palette.border, width: selected ? 1.5 : 1),
+        color: selected ? palette.selected : Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: selected ? palette.gold : palette.border, width: selected ? 2 : 1),
       ),
       child: Stack(clipBehavior: Clip.none, children: [
         Center(
+          // The type's icon in its game colour, the name under it.
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(variant.icon, size: dense ? 15 : (compact ? 17 : 19), color: selected ? accent : scheme.onSurfaceVariant),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  variant.name,
-                  maxLines: dense ? 2 : 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppType.amharic(size: nameSize, color: foreground),
-                ),
-              ),
-            ]),
-            if (!dense) ...[
+            Icon(variant.icon, size: compact ? 20 : 22, color: iconColor),
+            const SizedBox(height: 4),
+            Text(
+              variant.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppType.amharic(size: nameSize, color: foreground),
+            ),
+            if (!dense && !compact) ...[
               const SizedBox(height: 2),
               Text(
                 variant.hint,
@@ -159,7 +164,7 @@ class _VariantCard extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: onTap != null,
-      label: '${variant.name}, ${variant.rule}${ready > 0 ? ' $ready ready' : ''}',
+      label: [context.l10n.pickerVariantLabel(variant.name, variant.rule), if (ready > 0) context.l10n.pickerReadyCount(ready)].join(', '),
       excludeSemantics: true,
       child: Opacity(
         opacity: onTap == null && !selected ? 0.55 : 1,
@@ -187,14 +192,14 @@ class VariantTag extends StatelessWidget {
     final palette = AppPalette.of(context);
     final color = emphasized ? scheme.primary : scheme.onSurface.withValues(alpha: 0.82);
     return Semantics(
-      label: '${variant.name}, ${variant.rule}',
+      label: context.l10n.pickerVariantLabel(variant.name, variant.rule),
       excludeSemantics: true,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: large ? 12 : 8, vertical: large ? 4 : 1),
         decoration: BoxDecoration(
           color: emphasized ? palette.selected : palette.surfaceAlt,
           borderRadius: BorderRadius.circular(999),
-          border: emphasized ? Border.all(color: AppColors.gold.withValues(alpha: 0.55)) : null,
+          border: emphasized ? Border.all(color: palette.gold.withValues(alpha: 0.55)) : null,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(variant.icon, size: large ? 15 : 12, color: color),
@@ -220,14 +225,17 @@ class GoalChips extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final bool enabled;
 
-  static String label(int goal) => goal == 4 ? 'All 4 home' : 'First to $goal home';
+  static String label(int goal) => goal == 4 ? appL10n.goalAllHome : appL10n.goalFirstTo(goal);
+
+  /// Ludo's colours: 1 red, 2 blue, 3 green, 4 gold.
+  static const _goalColors = [GameAccent.red, GameAccent.blue, GameAccent.green, GameAccent.gold];
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Tokens to win',
+      label: context.l10n.goalTokensToWin,
       child: Row(children: [
         for (var goal = 1; goal <= 4; goal++) ...[
           if (goal > 1) const SizedBox(width: 8),
@@ -239,10 +247,10 @@ class GoalChips extends StatelessWidget {
               label: label(goal),
               excludeSemantics: true,
               child: Material(
-                color: goal == selected ? palette.selected : palette.surfaceAlt,
+                color: goal == selected ? palette.selected : scheme.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: goal == selected ? AppColors.gold : palette.border, width: goal == selected ? 1.5 : 1),
+                  side: BorderSide(color: goal == selected ? palette.gold : palette.border, width: goal == selected ? 2 : 1),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
@@ -258,13 +266,7 @@ class GoalChips extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: CrownRow(
-                        count: goal,
-                        size: 15,
-                        spacing: 1,
-                        filled: goal == selected ? goal : 0,
-                        emptyColor: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-                      ),
+                      child: CrownRow(count: goal, size: 15, spacing: 1, solid: GameAccent.ink(context, _goalColors[goal - 1])),
                     ),
                   ),
                 ),
@@ -299,14 +301,14 @@ class PlayerCountChips extends StatelessWidget {
   final bool seats;
 
   static String label(int count, {bool seats = false}) =>
-      seats ? 'Up to $count at the table' : (count == 2 ? '1 v 1' : '$count players');
+      seats ? appL10n.seatsUpTo(count) : (count == 2 ? appL10n.players1v1 : appL10n.playersCount(count));
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: seats ? 'Seats at the table' : 'Players',
+      label: seats ? context.l10n.seatsAtTable : context.l10n.playersLabel,
       child: Row(children: [
         for (final count in counts) ...[
           if (count != counts.first) const SizedBox(width: 8),
@@ -314,13 +316,13 @@ class PlayerCountChips extends StatelessWidget {
             child: Semantics(
               button: true,
               selected: count == selected,
-              label: '${label(count, seats: seats)}${(readyCounts[count] ?? 0) > 0 ? ', ${readyCounts[count]} ready' : ''}',
+              label: [label(count, seats: seats), if ((readyCounts[count] ?? 0) > 0) context.l10n.pickerReadyCount(readyCounts[count]!)].join(', '),
               excludeSemantics: true,
               child: Material(
-                color: count == selected ? palette.selected : palette.surfaceAlt,
+                color: count == selected ? palette.selected : scheme.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: count == selected ? AppColors.gold : palette.border, width: count == selected ? 1.5 : 1),
+                  side: BorderSide(color: count == selected ? palette.gold : palette.border, width: count == selected ? 2 : 1),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
@@ -381,7 +383,7 @@ class PlayersTag extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final palette = AppPalette.of(context);
     return Semantics(
-      label: table ? 'Table of $count' : (count == 2 ? '1 v 1' : '$count players'),
+      label: table ? context.l10n.tableOf(count) : (count == 2 ? context.l10n.players1v1 : context.l10n.playersCount(count)),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -401,13 +403,15 @@ class PlayersTag extends StatelessWidget {
 }
 
 /// The types of [gameCode] and what each changes (a game's "How to play" when
-/// its rules sheet is only about the types).
-Future<void> showGameTypes(BuildContext context, String gameCode) => showAppSheet<void>(
+/// its rules sheet is only about the types). Ludo: [yardTries] is what the
+/// server plays (the match's, or the lobby's for new matches); null = the
+/// default (three tries).
+Future<void> showGameTypes(BuildContext context, String gameCode, {int? yardTries}) => showAppSheet<void>(
       context,
       builder: (context) {
         final theme = Theme.of(context);
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SheetHeader(title: 'Game types', subtitle: 'Each stake is one type. Only what is listed differs.'),
+          SheetHeader(title: context.l10n.gameTypesTitle, subtitle: context.l10n.gameTypesSubtitle),
           for (final variant in GameVariants.of(gameCode))
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -415,9 +419,22 @@ Future<void> showGameTypes(BuildContext context, String gameCode) => showAppShee
               title: Text('${variant.name}  ·  ${variant.hint}', style: AppType.amharic(size: 15, color: theme.colorScheme.onSurface)),
               subtitle: Text(variant.rule),
             ),
+          // Shared by every Ludo type.
+          if (gameCode == GameCodes.ludo)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.casino_outlined, color: theme.colorScheme.primary),
+              title: Text(ludoEntryRule(yardTries).title),
+              subtitle: Text(ludoEntryRule(yardTries).text),
+            ),
         ]);
       },
     );
+
+/// The Ludo "leaving the yard" rule as the server plays it.
+({String title, String text}) ludoEntryRule(int? yardTries) => (yardTries ?? 3) > 1
+    ? (title: appL10n.ludoThreeTriesTitle, text: appL10n.ludoThreeTriesText)
+    : (title: appL10n.ludoSixToStartTitle, text: appL10n.ludoSixToStartText);
 
 /// A player's Ludo goal as a row of small crowns (for lobby rows).
 class GoalCrowns extends StatelessWidget {

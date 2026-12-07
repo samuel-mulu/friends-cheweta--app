@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,8 @@ import 'package:friends_game_app/features/wallet/presentation/controllers/wallet
 
 import 'support/fake_socket.dart';
 import 'support/fake_communications.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
+import 'package:friends_game_app/core/l10n/app_language.dart';
 
 const _mode = GameMode(
   id: 'ludo-10',
@@ -93,7 +96,11 @@ Future<void> _showHub(
   required FakeSocket socket,
   bool lobby = false,
   double textScale = 1,
+  bool settle = true,
+  AppLanguage language = AppLanguage.en,
 }) async {
+  AppLanguage.current = language;
+  addTearDown(() => AppLanguage.current = AppLanguage.en);
   final router = GoRouter(initialLocation: lobby ? '/ludo' : '/home', routes: [
     StatefulShellRoute.indexedStack(
       builder: (_, __, shell) => MainShell(navigationShell: shell),
@@ -109,6 +116,9 @@ Future<void> _showHub(
     GoRoute(
         path: '/ludo',
         builder: (_, __) => const GameLobbyScreen(gameCode: 'LUDO')),
+    GoRoute(
+        path: '/dama',
+        builder: (_, __) => const GameLobbyScreen(gameCode: 'DAMA')),
   ]);
   addTearDown(router.dispose);
   await tester.pumpWidget(ProviderScope(
@@ -121,6 +131,9 @@ Future<void> _showHub(
     ],
     child: MaterialApp.router(
       routerConfig: router,
+      locale: language.locale,
+      supportedLocales: AppL10n.supportedLocales,
+      localizationsDelegates: AppL10n.delegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(textScale)),
@@ -128,7 +141,18 @@ Future<void> _showHub(
       ),
     ),
   ));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await _frames(tester);
+  }
+}
+
+/// A second of frames, for screens with a looping animation (ready).
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 void main() {
@@ -329,7 +353,7 @@ void main() {
     expect(find.text('Play'), findsNothing);
     // The bottom panel is 1v1 only: no size chips, plain "I'm ready".
     expect(find.bySemanticsLabel('Players'), findsNothing);
-    expect(find.textContaining("I'm ready  10", findRichText: true), findsOneWidget);
+    expect(find.textContaining("I'm ready · 10", findRichText: true), findsOneWidget);
 
     await tester.tap(find.text('Join'));
     await tester.pumpAndSettle();
@@ -434,7 +458,9 @@ void main() {
   testWidgets('the lobby opens the sidebar too: grouped, with auto-match', (tester) async {
     final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
-    expect(find.byTooltip('Back'), findsOneWidget);
+    // One icon on the left (the sidebar), no balance in the lobby header.
+    expect(find.byTooltip('Back'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Balance')), findsNothing);
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     expect(find.text('PLAY'), findsOneWidget);
@@ -443,5 +469,170 @@ void main() {
         scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
     expect(find.text('LOBBY'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final language in [AppLanguage.am, AppLanguage.ti, AppLanguage.om]) {
+    testWidgets('${language.englishName}: home, lobby and sidebar fit a 360×740 phone', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 740);
+      addTearDown(tester.view.reset);
+      await _showHub(tester, hub: _Hub(_catalog), socket: FakeSocket(), language: language);
+      expect(tester.takeException(), isNull, reason: 'home');
+      expect(find.text(lookupAppLocalizations(language.locale).playNow), findsOneWidget);
+
+      final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+      await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true, language: language);
+      expect(tester.takeException(), isNull, reason: 'lobby');
+      await tester.tap(find.byIcon(Icons.menu_rounded));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'sidebar');
+      expect(find.text(lookupAppLocalizations(language.locale).navGames), findsOneWidget);
+    });
+  }
+
+  testWidgets('refresh reloads the lobby gently; taps in a row count once', (tester) async {
+    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+    final joins = socket.sent.where((e) => e == 'lobby:join_game').length;
+
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    expect(socket.sent.where((e) => e == 'lobby:join_game').length, joins + 1);
+    expect(socket.reconnects, 0); // the connection was fine: left alone
+
+    await tester.tap(find.byTooltip('Refresh')); // within 3 s: ignored
+    await tester.pumpAndSettle();
+    expect(socket.sent.where((e) => e == 'lobby:join_game').length, joins + 1);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('refresh makes one fresh connection when the server does not answer', (tester) async {
+    var silent = false;
+    final socket = FakeSocket()
+      ..reply = (event, _) {
+        if (event != 'lobby:join_game') return {'ok': true};
+        if (silent) throw TimeoutException('no answer');
+        return _lobbyReply;
+      };
+    await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+    silent = true;
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    expect(socket.reconnects, 1);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('the title switches games: idle, it goes straight there and leaves Ludo once', (tester) async {
+    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+
+    await tester.tap(find.bySemanticsLabel('Ludo, switch game'));
+    await tester.pumpAndSettle();
+    expect(find.text('Switch game'), findsOneWidget);
+    expect(find.text('Here'), findsOneWidget);
+    expect(find.text('Karta Lat Lat'), findsOneWidget);
+
+    await tester.tap(find.text('Dama'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing); // nothing to give up
+    expect(find.bySemanticsLabel('Dama, switch game'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    // Left Ludo exactly once: the closing Ludo screen does not leave Dama.
+    expect(socket.sent.where((e) => e == 'lobby:leave').length, 1);
+  });
+
+  testWidgets('switching while ready asks first; Stay keeps me in Ludo', (tester) async {
+    final ready = {
+      'ok': true,
+      'data': {...(_lobbyReply['data']! as Map<String, Object>), 'myState': 'READY'},
+    };
+    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? ready : {'ok': true};
+    await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true, settle: false);
+
+    await tester.tap(find.bySemanticsLabel('Ludo, switch game'));
+    await _frames(tester);
+    await tester.tap(find.text('Dama'));
+    await _frames(tester);
+    expect(find.text('Leave Ludo?'), findsOneWidget);
+    expect(find.textContaining("You're ready at 10"), findsOneWidget);
+
+    await tester.tap(find.text('Stay'));
+    await _frames(tester);
+    expect(find.bySemanticsLabel('Ludo, switch game'), findsOneWidget);
+    expect(socket.sent, isNot(contains('lobby:leave')));
+
+    await tester.tap(find.bySemanticsLabel('Ludo, switch game'));
+    await _frames(tester);
+    await tester.tap(find.text('Dama'));
+    await _frames(tester);
+    await tester.tap(find.text('Leave and play Dama'));
+    await _frames(tester);
+    expect(socket.sent, contains('lobby:leave'));
+    expect(find.bySemanticsLabel('Dama, switch game'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Ludo colour: Random by default; picking Red is sent when I get ready', (tester) async {
+    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+
+    expect(find.bySemanticsLabel('Random colour'), findsOneWidget);
+    expect(find.text('Random: colours are drawn when the game starts.'), findsOneWidget);
+
+    await tester.ensureVisible(find.bySemanticsLabel('Red'));
+    await tester.tap(find.bySemanticsLabel('Red'));
+    await tester.pumpAndSettle();
+    expect(find.text('You play'), findsOneWidget);
+    expect(find.text('Yellow'), findsOneWidget); // the rival's corner
+
+    await tester.tap(find.textContaining("I'm ready"));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(socket.lastPayload['lobby:ready']?['color'], 'RED');
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets("a waiting player's colour shows on their row with the corner I'd get", (tester) async {
+    final reply = {
+      'ok': true,
+      'data': {
+        'gameModeId': 'ludo-10',
+        'myState': 'ONLINE',
+        'players': [
+          {'userId': 'opponent', 'displayName': 'Dawit G', 'gameModeId': 'ludo-10', 'state': 'READY', 'color': 'GREEN'},
+        ],
+      },
+    };
+    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? reply : {'ok': true};
+    await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+    expect(find.bySemanticsLabel(RegExp('plays Green, you would play Blue')), findsOneWidget);
+  });
+
+  testWidgets('a room shows one person per seat in the colour each player plays', (tester) async {
+    const reply = {
+      'ok': true,
+      'data': {
+        'gameModeId': 'ludo-4p',
+        'myState': 'ONLINE',
+        'players': [
+          {'userId': 'p1', 'displayName': 'Dawit G', 'gameModeId': 'ludo-4p', 'state': 'READY', 'tokensToWin': 4, 'color': 'RED', 'readyAt': '2026-12-04T10:00:00Z'},
+          {'userId': 'p2', 'displayName': 'Abel T', 'gameModeId': 'ludo-4p', 'state': 'READY', 'tokensToWin': 4, 'color': 'BLUE', 'readyAt': '2026-12-04T10:01:00Z'},
+          {'userId': 'p3', 'displayName': 'Sara M', 'gameModeId': 'ludo-4p', 'state': 'READY', 'tokensToWin': 4, 'readyAt': '2026-12-04T10:02:00Z'},
+        ],
+      },
+    };
+    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? reply : {'ok': true};
+    await _showHub(
+      tester,
+      hub: _Hub(const GameHubState(modesByGame: {
+        'LUDO': [_mode, _mode4]
+      })),
+      socket: socket,
+      lobby: true,
+    );
+    // Red, blue, then a random player in grey, and one empty seat.
+    expect(find.bySemanticsLabel(RegExp('3 of 4 players in: Red, Blue, Random')), findsWidgets);
+    final people = tester.widgetList<Icon>(find.byIcon(Icons.person_rounded)).map((icon) => icon.color).toList();
+    expect(people, containsAll([const Color(0xFFE53935), const Color(0xFF1E88E5)]));
+    expect(find.byIcon(Icons.person_outline_rounded), findsWidgets);
   });
 }

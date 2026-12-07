@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/widgets/app_logo.dart';
 import 'package:friends_game_app/features/chat/presentation/widgets/messages_button.dart';
 import 'package:friends_game_app/features/shell/presentation/widgets/app_sidebar.dart';
 import 'package:friends_game_app/features/wallet/presentation/widgets/balance_pill.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// The frame around every main page: a top bar with the balance always in
 /// reach, and the sidebar hidden at the side (on every screen size) until the
@@ -72,11 +72,10 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
       toolbarHeight: 60,
       automaticallyImplyLeading: false,
       titleSpacing: menu ? 0 : 16,
-      shape: Border(bottom: BorderSide(color: AppPalette.of(context).surfaceAlt)),
       leading: menu
           ? Builder(
               builder: (context) => IconButton(
-                tooltip: 'Menu',
+                tooltip: context.l10n.commonMenu,
                 onPressed: () => Scaffold.of(context).openDrawer(),
                 icon: const Icon(Icons.menu_rounded),
               ),
@@ -85,10 +84,10 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
       title: index == 0
           ? Semantics(
               header: true,
-              label: 'Friends Chewata',
+              label: context.l10n.appTitle,
               child: const ExcludeSemantics(child: AppWordmark(size: 40)),
             )
-          : Text(_titleForIndex(index)),
+          : Text(_titleForIndex(context, index)),
       actions: [
         // The wallet page shows the balance itself.
         if (index != 1) const BalancePill(),
@@ -98,11 +97,11 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  String _titleForIndex(int index) => switch (index) {
-        1 => 'Wallet',
-        2 => 'History',
-        3 => 'Alerts',
-        4 => 'Profile',
-        _ => 'Friends',
+  String _titleForIndex(BuildContext context, int index) => switch (index) {
+        1 => context.l10n.navWallet,
+        2 => context.l10n.navHistory,
+        3 => context.l10n.navAlerts,
+        4 => context.l10n.navProfileShort,
+        _ => context.l10n.navFriends,
       };
 }

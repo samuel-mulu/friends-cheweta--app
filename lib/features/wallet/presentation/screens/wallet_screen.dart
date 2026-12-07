@@ -9,6 +9,7 @@ import 'package:friends_game_app/core/widgets/app_error_view.dart';
 import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/wallet/domain/wallet_transaction.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// The balance up top with the two money actions, then the activity.
 class WalletScreen extends ConsumerWidget {
@@ -21,7 +22,7 @@ class WalletScreen extends ConsumerWidget {
     final activity = [for (final tx in state.transactions) if (!tx.isBookkeeping) tx];
     if (state.loading && state.wallet == null) return const Center(child: CircularProgressIndicator());
     if (state.wallet == null) {
-      return AppErrorView(message: state.error ?? 'Wallet unavailable.', onRetry: () => ref.read(walletControllerProvider.notifier).load());
+      return AppErrorView(message: state.error ?? context.l10n.walletUnavailable, onRetry: () => ref.read(walletControllerProvider.notifier).load());
     }
     final wallet = state.wallet!;
     final theme = Theme.of(context);
@@ -39,7 +40,7 @@ class WalletScreen extends ConsumerWidget {
               AppPanel(
                 padding: const EdgeInsets.all(20),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Available balance', style: theme.textTheme.bodySmall),
+                  Text(context.l10n.availableBalance, style: theme.textTheme.bodySmall),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -48,33 +49,33 @@ class WalletScreen extends ConsumerWidget {
                   ),
                   if (wallet.lockedBalance > BigInt.zero) ...[
                     const SizedBox(height: 2),
-                    Text('${MoneyFormatter.minorToEtb(wallet.lockedBalance)} in a match', style: theme.textTheme.bodySmall),
+                    Text(context.l10n.walletLockedInMatch(MoneyFormatter.minorToEtb(wallet.lockedBalance)), style: theme.textTheme.bodySmall),
                   ],
                   const SizedBox(height: 18),
                   Row(children: [
-                    Expanded(child: FilledButton(onPressed: () => context.push('/deposit'), child: const Text('Deposit'))),
+                    Expanded(child: FilledButton(onPressed: () => context.push('/deposit'), child: Text(context.l10n.walletDeposit))),
                     const SizedBox(width: 10),
-                    Expanded(child: OutlinedButton(onPressed: () => context.push('/withdraw'), child: const Text('Withdraw'))),
+                    Expanded(child: OutlinedButton(onPressed: () => context.push('/withdraw'), child: Text(context.l10n.walletWithdraw))),
                   ]),
                 ]),
               ),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
-                  child: _HistoryLink(icon: Icons.south_west_rounded, label: 'Deposits', onTap: () => context.push('/deposit-history')),
+                  child: _HistoryLink(icon: Icons.south_west_rounded, label: context.l10n.walletDeposits, onTap: () => context.push('/deposit-history')),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _HistoryLink(icon: Icons.north_east_rounded, label: 'Withdrawals', onTap: () => context.push('/withdrawal-history')),
+                  child: _HistoryLink(icon: Icons.north_east_rounded, label: context.l10n.walletWithdrawals, onTap: () => context.push('/withdrawal-history')),
                 ),
               ]),
               const SizedBox(height: 24),
-              const SectionHeader(title: 'Recent activity'),
+              SectionHeader(title: context.l10n.recentActivity),
               if (activity.isEmpty)
-                const EmptyState(
+                EmptyState(
                   icon: Icons.receipt_long_outlined,
-                  title: 'No activity yet',
-                  message: 'Deposits, stakes, prizes and withdrawals show up here.',
+                  title: context.l10n.noActivityYet,
+                  message: context.l10n.noActivityText,
                 )
               else
                 AppPanel(

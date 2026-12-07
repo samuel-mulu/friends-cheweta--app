@@ -5,6 +5,7 @@ import 'package:friends_game_app/features/match/presentation/widgets/signal_bars
 import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_paint.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// One player's bar: piece colour, name, pieces taken, the move clock (a ring
 /// that empties while it is their move), away strikes and a live reaction.
@@ -45,9 +46,9 @@ class DamaSeat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = isMe ? 'You' : name;
+    final label = isMe ? context.l10n.commonYou : name;
     return Semantics(
-      label: '$label, ${color.label}, $captured taken${active ? ', to move' : ''}',
+      label: [context.l10n.damaSeatLabel(label, color.label, captured), if (active) context.l10n.toMove].join(', '),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

@@ -5,6 +5,7 @@ import 'package:friends_game_app/core/storage/secure_storage.dart';
 import 'package:friends_game_app/features/auth/data/auth_repository.dart';
 import 'package:friends_game_app/features/auth/domain/auth_state.dart';
 import 'package:friends_game_app/features/auth/domain/user.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Session lifecycle. Start-up never waits on the network when it does not
 /// have to:
@@ -42,15 +43,13 @@ class AuthController extends Notifier<AuthState> {
       await _signedIn(user);
     } on AppFailure catch (failure) {
       if (_sessionRejected(failure)) return _signOutLocally(failure.message);
-      state = AuthState(status: AuthStatus.initializing, error: _offlineMessage);
+      state = AuthState(status: AuthStatus.initializing, error: appL10n.authOffline);
     } on TimeoutException {
-      state = AuthState(status: AuthStatus.initializing, error: _offlineMessage);
+      state = AuthState(status: AuthStatus.initializing, error: appL10n.authOffline);
     } catch (_) {
-      state = AuthState(status: AuthStatus.initializing, error: _offlineMessage);
+      state = AuthState(status: AuthStatus.initializing, error: appL10n.authOffline);
     }
   }
-
-  static const _offlineMessage = 'We can\'t reach Friends right now. Check your connection and try again.';
 
   /// Background check of a session restored from cache.
   Future<void> _confirmWithServer() async {
@@ -59,7 +58,7 @@ class AuthController extends Notifier<AuthState> {
       if (state.status == AuthStatus.authenticated) await _signedIn(user);
     } on AppFailure catch (failure) {
       if (_sessionRejected(failure) && state.status == AuthStatus.authenticated) {
-        await _signOutLocally('Your session has ended. Please sign in again.');
+        await _signOutLocally(appL10n.authSessionEnded);
       }
     } catch (_) {
       // Offline or server asleep: keep the session; screens retry on their own.
@@ -107,7 +106,7 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> changePassword(String currentPassword, String newPassword) async {
     await ref.read(authRepositoryProvider).changePassword(currentPassword, newPassword);
-    await _signOutLocally('Password changed. Sign in with your new password.');
+    await _signOutLocally(appL10n.authPasswordChanged);
   }
 
   Future<void> logout() async {

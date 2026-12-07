@@ -1,0 +1,2383 @@
+{
+  "@@locale": "en",
+  "appTitle": "Friends Chewata",
+  "@appTitle": {
+    "description": "App name in the phone's task switcher."
+  },
+  "commonRetry": "Retry",
+  "commonTryAgain": "Try again",
+  "commonDefault": "Default",
+  "commonPlayer": "Player",
+  "@commonPlayer": {
+    "description": "Fallback name of a player."
+  },
+  "commonLoading": "Loading",
+  "languageTitle": "Language",
+  "languageSubtitle": "Choose the language of the app. It changes right away.",
+  "navPlay": "Play",
+  "@navPlay": {
+    "description": "Sidebar/profile group heading."
+  },
+  "navGames": "Games",
+  "navMatchHistory": "Match history",
+  "navInbox": "Inbox",
+  "navAlerts": "Alerts",
+  "navMessages": "Messages",
+  "navAccount": "Account",
+  "navWallet": "Wallet",
+  "navProfile": "Profile and settings",
+  "navLobby": "Lobby",
+  "walletBalance": "Balance",
+  "walletLockedInMatch": "{amount} in a match",
+  "@walletLockedInMatch": {
+    "description": "Money held while a match is played.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "walletDeposit": "Deposit",
+  "walletWithdraw": "Withdraw",
+  "autoMatchTitle": "Auto-match",
+  "autoMatchSubtitle": "Start with the next player ready",
+  "profileAppearance": "Appearance",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeSystem": "System",
+  "soundTitle": "Game sounds",
+  "soundSubtitle": "Dice, moves and wins.",
+  "hapticsTitle": "Haptics",
+  "fastAnimationsTitle": "Fast animations",
+  "fastAnimationsSubtitle": "Quicker dice and token moves for experienced players.",
+  "tableBackgroundTitle": "Table background",
+  "tableBackgroundSubtitle": "Shown around the board in Ludo, Dama and Karta.",
+  "tableBackgroundNote": "Buna, Mesob and Tilet are drawn here. The others are pictures saved in the app.",
+  "changePassword": "Change password",
+  "signOut": "Sign out",
+  "accountStatusActive": "Active",
+  "accountStatusBlocked": "Blocked",
+  "accountStatusSuspended": "Suspended",
+  "sceneBuna": "Coffee ceremony",
+  "@sceneBuna": {
+    "description": "Table scene: the Ethiopian coffee ceremony (jebena, sini cups)."
+  },
+  "sceneMesob": "Mesob basket",
+  "@sceneMesob": {
+    "description": "Table scene: the woven mesob basket."
+  },
+  "sceneTilet": "Woven border",
+  "@sceneTilet": {
+    "description": "Table scene: the woven tilet border of Ethiopian cloth."
+  },
+  "sceneGondar": "Gondar",
+  "@sceneGondar": {
+    "description": "Table scene: Fasil Ghebbi castle at night."
+  },
+  "sceneOrbit": "Orbit",
+  "@sceneOrbit": {
+    "description": "Table scene: a ringed planet over a lake."
+  },
+  "sceneLalibela": "Lalibela",
+  "@sceneLalibela": {
+    "description": "Table scene: Bete Giyorgis rock church."
+  },
+  "sceneAxum": "Axum",
+  "@sceneAxum": {
+    "description": "Table scene: the Axum stelae at night."
+  },
+  "sceneAurora": "Aurora",
+  "@sceneAurora": {
+    "description": "Table scene: northern lights over a frozen lake."
+  },
+  "sceneReef": "Reef",
+  "@sceneReef": {
+    "description": "Table scene: a glowing sea under a quiet sky."
+  },
+  "sceneNeon": "Neon",
+  "@sceneNeon": {
+    "description": "Table scene: a wet street under a razor of neon light."
+  },
+  "sceneRelic": "Relic",
+  "@sceneRelic": {
+    "description": "Table scene: a glowing prize on a dark altar."
+  },
+  "sceneClassic": "Classic",
+  "@sceneClassic": {
+    "description": "Table scene: a faint dice pattern."
+  },
+  "authWelcomeBack": "Welcome back",
+  "authSignInSubtitle": "Sign in to play your friends.",
+  "authNewHere": "New here?",
+  "authCreateAnAccount": "Create an account",
+  "authPhoneNumber": "Phone number",
+  "authForgotPassword": "Forgot password?",
+  "authSignIn": "Sign in",
+  "authCreateAccount": "Create account",
+  "authCreateAccountSubtitle": "Verify your phone, then choose a password.",
+  "authHaveAccount": "Already have an account? Sign in",
+  "authFullName": "Full name",
+  "authPassword": "Password",
+  "authConfirmPassword": "Confirm password",
+  "authPasswordsDoNotMatch": "Passwords do not match.",
+  "authCurrentPassword": "Current password",
+  "authNewPassword": "New password",
+  "authConfirmNewPassword": "Confirm new password",
+  "authResetPassword": "Reset password",
+  "authResetDone": "Password reset. Sign in with your new password.",
+  "authResetSubtitle": "We send a code to your phone, then you choose a new password.",
+  "authPasswordChanged": "Password changed. Sign in with your new password.",
+  "authSessionEnded": "Your session has ended. Please sign in again.",
+  "authOffline": "We can't reach Friends right now. Check your connection and try again.",
+  "smsResetHint": "If this number is eligible, a reset code will arrive by SMS.",
+  "smsEnterCode": "Enter the code sent by SMS.",
+  "smsCodeLabel": "SMS code",
+  "smsCodeInvalid": "Enter the four-digit code.",
+  "smsChangeNumber": "Change number",
+  "smsSending": "Sending…",
+  "smsResendIn": "Resend in {seconds}s",
+  "@smsResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "smsResend": "Resend code",
+  "smsSend": "Send SMS code",
+  "splashTagline": "Ludo, Dama and Karta with friends",
+  "splashConnecting": "Connecting…",
+  "splashWaking": "Waking up the server, almost there…",
+  "validatorRequired": "{field} is required.",
+  "@validatorRequired": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "validatorThisField": "This field",
+  "validatorPhone": "Enter a valid phone number.",
+  "validatorPasswordShort": "Use at least 8 characters.",
+  "validatorAmount": "Enter a valid amount greater than zero.",
+  "fieldAmount": "Amount",
+  "errorNetwork": "Unable to reach the server. Check your connection and try again.",
+  "errorValidation": "Please check the information and try again.",
+  "errorSessionExpired": "Your session has expired.",
+  "errorAccountBlocked": "Your account is currently unavailable. Please contact support.",
+  "errorForbidden": "You are not allowed to perform this action.",
+  "errorConflict": "This action conflicts with the current state.",
+  "errorServerDown": "The service is temporarily unavailable. Please try again.",
+  "errorUnknown": "Something went wrong. Please try again.",
+  "socketTimeout": "The connection timed out.",
+  "socketReconnecting": "Reconnecting…",
+  "socketBadAck": "The server sent an unexpected answer.",
+  "socketAckTimeout": "The server did not answer in time.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "commonBack": "Back",
+  "gameLudo": "Ludo",
+  "gameDama": "Dama",
+  "gameKarta": "Karta",
+  "gameKartaLatLat": "Karta Lat Lat",
+  "@gameKartaLatLat": {
+    "description": "Full name of the Karta game."
+  },
+  "authGamesLine": "Ludo, Dama and Karta",
+  "authPlayResponsibly": "Play responsibly",
+  "variantDamaForwardName": "Forward captures",
+  "@variantDamaForwardName": {
+    "description": "Dama type: men capture forward only (Amharic name እግረኛ)."
+  },
+  "variantDamaForwardHint": "Men capture forward only",
+  "variantDamaForwardRule": "Men capture forward only.",
+  "variantDamaClassicName": "All-way captures",
+  "@variantDamaClassicName": {
+    "description": "Dama type: men capture forward and backward (Amharic name ታንከኛ)."
+  },
+  "variantDamaClassicHint": "Men capture forward and back",
+  "variantDamaClassicRule": "Men capture forward and backward.",
+  "variantLudoClassicName": "Send home",
+  "@variantLudoClassicName": {
+    "description": "Ludo type: landing on an opponent sends it home."
+  },
+  "variantLudoClassicHint": "A hit token goes back home",
+  "variantLudoClassicRule": "Landing on an opponent sends it back home.",
+  "variantLudoNoCaptureName": "No send home",
+  "@variantLudoNoCaptureName": {
+    "description": "Ludo type: no captures."
+  },
+  "variantLudoNoCaptureHint": "Nobody is sent home",
+  "variantLudoNoCaptureRule": "Nobody is sent home: tokens can share a square.",
+  "variantLudoMissedName": "Miss a hit, lose",
+  "@variantLudoMissedName": {
+    "description": "Ludo type: skipping a possible capture loses the match."
+  },
+  "variantLudoMissedHint": "Skip a send-home and you lose",
+  "variantLudoMissedRule": "If you can send a token home but move another, you lose the match.",
+  "variantKartaClassicName": "One on one",
+  "@variantKartaClassicName": {
+    "description": "Karta type: 1v1, first to 3 rounds."
+  },
+  "variantKartaClassicHint": "First to win 3 rounds",
+  "variantKartaClassicRule": "One opponent: the first to win 3 rounds takes the pot.",
+  "variantKartaTableName": "Table",
+  "@variantKartaTableName": {
+    "description": "Karta type: a room of up to 4, rounds pay at once."
+  },
+  "variantKartaTableHint": "Winner deals, each round pays",
+  "variantKartaTableRule": "Up to 4 at a table. Each round is 1v1 and pays at once; the winner keeps dealing and the next in line plays.",
+  "gameLudoTagline": "Race home · 1v1 to 4 players",
+  "gameDamaTagline": "Ethiopian draughts",
+  "gameKartaTagline": "Call the card, catch it first",
+  "gameBingo": "Bingo",
+  "gameChess": "Chess",
+  "gameCards": "Card Games",
+  "gameTicTacToe": "Tic-Tac-Toe",
+  "comingSoon": "Coming soon",
+  "gamePlay": "Play {game}",
+  "@gamePlay": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "gameLive": "Live",
+  "gameComingSoonLabel": "{game}, coming soon",
+  "@gameComingSoonLabel": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "gameComingSoonSnack": "{game} is coming soon.",
+  "@gameComingSoonSnack": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "allGames": "All games",
+  "pickerGameType": "Game type",
+  "pickerVariantLabel": "{name}, {rule}",
+  "@pickerVariantLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerReadyCount": "{count} ready",
+  "@pickerReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalAllHome": "All 4 home",
+  "goalFirstTo": "First to {goal} home",
+  "@goalFirstTo": {
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "goalTokensToWin": "Tokens to win",
+  "seatsUpTo": "Up to {count} at the table",
+  "@seatsUpTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "players1v1": "1 v 1",
+  "playersCount": "{count} players",
+  "@playersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seatsAtTable": "Seats at the table",
+  "playersLabel": "Players",
+  "tableOf": "Table of {count}",
+  "@tableOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTypesTitle": "Game types",
+  "gameTypesSubtitle": "Each stake is one type. Only what is listed differs.",
+  "ludoThreeTriesTitle": "Three tries for a six",
+  "ludoThreeTriesText": "A six brings a token out. While all your tokens are in the yard, you get three rolls per turn to get it.",
+  "ludoSixToStartTitle": "A six to start",
+  "ludoSixToStartText": "Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.",
+  "lobbyRequestCancelled": "Your game request will be cancelled.",
+  "lobbyLeaveRoomOf": "You will leave your {count}-player room.",
+  "@lobbyLeaveRoomOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyReadyAtStops": "You're ready at {amount}; that will stop.",
+  "@lobbyReadyAtStops": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyReadyStops": "You're ready; that will stop.",
+  "lobbyLeaveGame": "Leave {game}?",
+  "@lobbyLeaveGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyThenOpens": "{what} Then {game} opens.",
+  "@lobbyThenOpens": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "commonStay": "Stay",
+  "lobbyLeaveAndPlay": "Leave and play {game}",
+  "@lobbyLeaveAndPlay": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyServerUnreachable": "Couldn't reach the server. Check your internet and try again.",
+  "lobbyNoStakes": "No stakes are available for {game} right now.",
+  "@lobbyNoStakes": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyAnswerFirst": "Answer the request first.",
+  "commonMenu": "Menu",
+  "lobbySwitchGameLabel": "{game}, switch game",
+  "@lobbySwitchGameLabel": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyPracticeTooltip": "Practice with a bot (free)",
+  "commonMore": "More",
+  "lobbyJoinWithCode": "Join with a code",
+  "lobbyInviteFriend": "Invite a friend",
+  "lobbyHowToPlay": "How to play",
+  "lobbyNeedToPlay": "You need {amount} to play {name}.",
+  "@lobbyNeedToPlay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addFunds": "Add funds",
+  "lobbyNeedForRound": "You need {amount} for a round at this table.",
+  "@lobbyNeedForRound": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyNeedToJoinRoom": "You need {amount} to join this room.",
+  "@lobbyNeedToJoinRoom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reconnecting": "Reconnecting…",
+  "lobbySwitchGame": "Switch game",
+  "lobbyHere": "Here",
+  "lobbyReconnect": "Reconnect",
+  "lobbyRefresh": "Refresh",
+  "lobbyChatUnread": "Lobby chat, {count} unread",
+  "@lobbyChatUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyChat": "Lobby chat",
+  "commonClose": "Close",
+  "lobbyChatEmpty": "No messages yet. Say hello to the lobby.",
+  "lobbyNoLiveRooms": "No live rooms yet",
+  "lobbyLiveRooms": "{count, plural, one{1 live room · join any time} other{{count} live rooms · join any time}}",
+  "@lobbyLiveRooms": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyNoGroupGames": "No 3–4 player games yet",
+  "lobbyWaitingForPlayers": "{count} waiting for players",
+  "@lobbyWaitingForPlayers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyCreateRoom": "Create room",
+  "lobbyGroupButton": "3–4 players",
+  "lobbyEmptyTitle": "No one is ready yet",
+  "lobbyEmptyRooms": "Tap \"I'm ready\" below for 1v1, or 3–4 players above to play in a group.",
+  "lobbyEmptyKarta": "Tap \"I'm ready\" below for 1v1, or Create room above for 2–4 players.",
+  "lobbyEmptyPlain": "Tap \"I'm ready\" below so others can play you.",
+  "commonYou": "You",
+  "nameYou": "{name} (you)",
+  "@nameYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomMorePlayers": "{count, plural, one{1 more player to start} other{{count} more players to start}}",
+  "@roomMorePlayers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roomYours": "Your room",
+  "roomLabel": "Room",
+  "roomPlayersOf": "{count} of {seats} players",
+  "@roomPlayersOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "commonLeave": "Leave",
+  "commonJoin": "Join",
+  "commonEdit": "Edit",
+  "playerInRequest": "In a request",
+  "playerBrowsing": "Browsing",
+  "playerMessage": "Message {name}",
+  "@playerMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playButton": "Play",
+  "playerReady": "ready",
+  "playerPlaysColor": "plays {color}",
+  "@playerPlaysColor": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "playerYouWouldPlay": "you would play {color}",
+  "@playerYouWouldPlay": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "readyLabel": "Ready",
+  "readyNow": "Ready now",
+  "readyMinutes": "Ready {minutes}m",
+  "@readyMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "panelShow": "Show the panel",
+  "panelHide": "Hide the panel",
+  "imReady": "I'm ready",
+  "imReadyAt": "I'm ready · {amount}",
+  "@imReadyAt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "autoMatchOn": "Auto-match on",
+  "winnerGets": "Winner gets {amount}",
+  "@winnerGets": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "winnerGetsLabel": "Winner gets",
+  "secondsPerMove": "{seconds}s per move",
+  "@secondsPerMove": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "readyRequestOpen": "A request is open…",
+  "readyWaitingFill": "Waiting for players {fill}/{seats}",
+  "@readyWaitingFill": {
+    "placeholders": {
+      "fill": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "readyLooking": "Looking for a player…",
+  "readyWaitingSomeone": "Waiting for someone to play you",
+  "readyYoureReady": "You're ready. {status}",
+  "@readyYoureReady": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "colorRandom": "Random",
+  "seatsInLabel": "{filled} of {seats} players in",
+  "@seatsInLabel": {
+    "placeholders": {
+      "filled": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "tableRowLabel": "Table, {seated} of {seats} seats, {amount} a round, {names}",
+  "@tableRowLabel": {
+    "placeholders": {
+      "seated": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "roomOfHost": "{host}'s room",
+  "@roomOfHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "roomWaitingToStart": "Waiting to start",
+  "roundNumber": "Round {round}",
+  "@roundNumber": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "stakeAddFundsToPlay": "add funds to play",
+  "otherAmount": "Other amount",
+  "stakeSmallest": "The smallest stake is {amount} ETB.",
+  "@stakeSmallest": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "stakeLargest": "The largest stake is {amount}.",
+  "@stakeLargest": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stakeYourBalance": "Your balance is {amount}.",
+  "@stakeYourBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stakeAnyAmountTitle": "Play for any amount",
+  "stakeAnyAmountText": "Your stake shows in the lobby for everyone. Anyone ready at this amount can play you.",
+  "balanceAmount": "Balance {amount}",
+  "@balanceAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountEtb": "{amount} ETB",
+  "@amountEtb": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "playForAmount": "Play for {amount}",
+  "@playForAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "enterAnAmount": "Enter an amount",
+  "createARoom": "Create a room",
+  "roomStartsWhen": "It starts when {count} players are in. Nothing is paid until it starts.",
+  "@roomStartsWhen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roomGoal": "Goal",
+  "roomYourColour": "Your colour",
+  "stakeLabel": "Stake",
+  "prizeLabel": "Prize",
+  "joinHostRoomCount": "Join {host}'s room {count}/{seats}",
+  "@joinHostRoomCount": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "kartaCreateRoomText": "You deal first. Players join any time while a seat is free; you start once someone is in (it starts by itself when full). Each round pays at once: the winner keeps dealing, the next in line chooses.",
+  "roomSeats": "Seats",
+  "stakePerRound": "Stake per round",
+  "eachRoundWinnerGets": "Each round, the winner gets",
+  "createRoomSeats": "Create room · {seats} seats",
+  "@createRoomSeats": {
+    "placeholders": {
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "joinHostRoomQ": "Join {host}'s room?",
+  "@joinHostRoomQ": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "joinRoomText": "{count} of {seats} are in. It starts when {seats} players are in; your stake is paid only then. You can leave until it starts.",
+  "@joinRoomText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "joinAmount": "Join · {amount}",
+  "@joinAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notNow": "Not now",
+  "inviteText": "Send this code to your friend. They enter it under \"Got a code from a friend?\" and the match starts.",
+  "copyCode": "Copy code",
+  "cancelling": "Cancelling…",
+  "cancelInvite": "Cancel invite",
+  "codeCopied": "Code copied",
+  "termGameType": "game type",
+  "termStake": "stake",
+  "termGoal": "goal",
+  "playNameForAmount": "Play {name} for {amount}?",
+  "@playNameForAmount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "theirTypeTerms": "{name} plays {type}: {rule} You play on their terms ({terms}).",
+  "@theirTypeTerms": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      },
+      "terms": {
+        "type": "String"
+      }
+    }
+  },
+  "theirTerms": "You play on {name}'s terms ({terms}).",
+  "@theirTerms": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "terms": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveLobbyTitle": "Leave the lobby?",
+  "leaveLobbyText": "Other players will no longer see you as ready.",
+  "joinCouldNot": "Could not join. Check your connection.",
+  "joinCodeText": "Enter the code your friend sent. The match starts right away.",
+  "joinMatch": "Join match",
+  "lobbyOpenFailed": "Could not open the lobby. Check your connection.",
+  "lobbyJoinTableFailed": "Could not join the table.",
+  "lobbyRequestFailed": "Could not send the request.",
+  "lobbyInviteFailed": "Could not create an invite.",
+  "inviteNotFound": "That code does not exist or has expired.",
+  "inviteGone": "That invite is no longer available.",
+  "inviteSelf": "This is your own invite code.",
+  "inviteLowBalance": "Your balance is below the stake for this game.",
+  "chatSendFailed": "Could not send message.",
+  "errorTryAgain": "Something went wrong. Try again.",
+  "errLowBalance": "Your balance is below this stake. Add funds to play.",
+  "errActiveMatch": "Finish your current match first.",
+  "errTargetNotReady": "That player is no longer ready.",
+  "errUserBusy": "That player is already in another request.",
+  "errLobbyRejoin": "Reconnecting to the lobby…",
+  "errRequestExpired": "The request expired.",
+  "errRequestClosed": "That request is no longer open.",
+  "errTableAutoOnly": "This table fills by itself: tap I'm ready.",
+  "errTableFull": "That table just filled up.",
+  "errTableClosed": "That table has closed.",
+  "errAlreadySeated": "You are already at a table.",
+  "errRateLimited": "Slow down a little and try again.",
+  "errSlowConnection": "Connection is slow. Try again in a moment.",
+  "hubStorageFailed": "Session storage failed in the browser. Log out and sign in again.",
+  "hubLoadFailed": "Could not load games right now.",
+  "tableOpenFailed": "Could not open the table.",
+  "tableOpenFailedConnection": "Could not open the table. Check your connection.",
+  "slowConnectionTryAgain": "Slow connection. Try again.",
+  "tableEndedBalance": "You left the table: your balance is below the stake.",
+  "tableEndedOffline": "You left the table because you were offline.",
+  "tableEndedLeft": "You left the table.",
+  "tableEndedClosed": "The table has closed: not enough players.",
+  "tableErrStake": "Choose another stake.",
+  "tableErrClosed": "This table has closed.",
+  "tableErrCannotStart": "Wait for at least one more player.",
+  "tableErrSeats": "Choose 2 to 4 seats.",
+  "tableErrFull": "This room is full.",
+  "tableErrWholeBirr": "Choose a whole amount in birr.",
+  "tableErrBalance": "Your balance is too low for that.",
+  "tableErrActiveMatch": "Finish your match first.",
+  "tableErrUpdateApp": "Update the app to play in Karta rooms.",
+  "tableErrCallOpen": "A call is already open. Answer it first.",
+  "tableErrCallUsed": "You already called this round.",
+  "tableErrSittingOut": "Tap I'm in to call a stake.",
+  "tableErrNoCall": "That call is already decided.",
+  "tableErrInRound": "Finish this round first.",
+  "tableErrNeedTwo": "Two players must stay in.",
+  "tableErrNotStarted": "Start the room first.",
+  "tableErrPractice": "Practice has no stakes.",
+  "tableErrSideClosed": "Stakes open between rounds, before any card is turned.",
+  "tableErrSideGone": "That offer is no longer open.",
+  "tableErrSideSameSide": "You are on the same side as that offer.",
+  "tableErrSideOneOffer": "You already have an open offer.",
+  "tableErrSideInvalid": "That stake is not possible.",
+  "opponent": "Opponent",
+  "matchJoinFailed": "Could not join this match. Check your connection and try again.",
+  "matchRecoveryPending": "Connection restored, but match recovery is still pending.",
+  "matchNotYourTurn": "It is not your turn.",
+  "matchNotPossible": "That is not possible right now.",
+  "matchSyncing": "The table changed. Syncing…",
+  "kartaOnlyDealerShuffles": "Only the dealer shuffles.",
+  "kartaNoShufflesLeft": "No shuffles left this round.",
+  "matchRejoining": "Rejoining the match room…",
+  "matchEnded": "This match has ended.",
+  "matchMoveNotSent": "Reconnecting… your move was not sent.",
+  "matchSlowSyncing": "Slow connection. Syncing the table…",
+  "matchRequestFailed": "The game request failed.",
+  "kartaRankLabel": "Rank {rank}",
+  "@kartaRankLabel": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "kartaCardLabel": "{rank} of {suit}",
+  "@kartaCardLabel": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "suit": {
+        "type": "String"
+      }
+    }
+  },
+  "suitSpades": "spades",
+  "suitHearts": "hearts",
+  "suitDiamonds": "diamonds",
+  "suitClubs": "clubs",
+  "backToLobby": "Back to the lobby",
+  "kartaRoundStartsSoon": "Round {round} starts soon…",
+  "@kartaRoundStartsSoon": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "kartaSeatingNext": "Seating the next round…",
+  "leavePracticeTitle": "Leave practice?",
+  "leavePracticeText": "The practice room closes. Nothing is taken from your wallet.",
+  "leaveRoomTitle": "Leave the room?",
+  "leaveRoomNotStarted": "The game hasn't started, so nothing is taken from your wallet.",
+  "leaveRoomSittingOut": "You're sitting out, so nothing is taken from your wallet.",
+  "leaveTableTitle": "Leave the table?",
+  "leaveTableInRound": "You are playing this round: leaving loses its stake ({amount}).",
+  "@leaveTableInRound": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveQueueTitle": "Leave the queue?",
+  "leaveQueueText": "You are waiting your turn, so nothing is taken from your wallet. Unmatched side stakes come back to you.",
+  "commonWait": "Wait",
+  "kartaYouHost": "You host this room · you deal first",
+  "kartaYouChooseFirst": "You choose first when the game starts",
+  "kartaYourPlace": "You're {place} in line",
+  "@kartaYourPlace": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "kartaSittingOutTapIn": "You're sitting out · tap I'm in to play",
+  "kartaYouDealRound": "You deal this round",
+  "kartaYouDealFirst": "You deal first",
+  "kartaYouWonDealNext": "You won: you deal next",
+  "kartaYouReceive": "You receive this round",
+  "kartaYouChooseNext": "You choose next round",
+  "kartaYouPlayNextWatching": "You play next · watching",
+  "kartaYourPlaceWatching": "You're {place} in line · watching",
+  "@kartaYourPlaceWatching": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "kartaSittingOutFree": "You're sitting out · watching for free",
+  "practice": "Practice",
+  "waitingForPlayers": "Waiting for players",
+  "stakePerRoundAmount": "Stake per round {amount}",
+  "@stakePerRoundAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "kartaCallNewStake": "Call a new stake",
+  "seatStarter": "STARTER",
+  "seatReceiver": "RECEIVER",
+  "seatChooser": "CHOOSER",
+  "seatSittingOut": "SITTING OUT",
+  "seatFree": "Free",
+  "seatSeat": "SEAT",
+  "kartaImInAmount": "I'm in · {amount}",
+  "@kartaImInAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "kartaSitOut": "Sit out",
+  "kartaWonRound": "{name} won round {round} · +{amount}",
+  "@kartaWonRound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "round": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "callNotAnswered": "not answered",
+  "callIn": "in",
+  "callOut": "out",
+  "callDecidedAfterRound": "Decided after this round",
+  "callAnswersCloseIn": "Answers close in {seconds}s",
+  "@callAnswersCloseIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "callDeciding": "Deciding…",
+  "callTitleMine": "You call {amount} {arrow}",
+  "@callTitleMine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "arrow": {
+        "type": "String"
+      }
+    }
+  },
+  "callTitleOther": "{name} calls {amount} {arrow}",
+  "@callTitleOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "arrow": {
+        "type": "String"
+      }
+    }
+  },
+  "callAnsweredOf": "{answered} of {total} answered · {when}",
+  "@callAnsweredOf": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "callAreYouIn": "Are you in from the next round? · {when}",
+  "@callAreYouIn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "callYoureIn": "You're in at {amount} · {when}",
+  "@callYoureIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "callYoureOut": "You're out: you sit out if it passes · {when}",
+  "@callYoureOut": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "callChangeToOut": "Change to Out",
+  "callOutButton": "Out",
+  "callResultPassed": "Stake is now {amount}",
+  "@callResultPassed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "callResultSitOut": "{names} sit out",
+  "@callResultSitOut": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "callResultFailed": "The call for {amount} didn't pass · the stake stays {stake}",
+  "@callResultFailed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "stake": {
+        "type": "String"
+      }
+    }
+  },
+  "youLower": "you",
+  "gapWaitingAnswers": "Waiting for answers · {seconds}s",
+  "@gapWaitingAnswers": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gapRoundIn": "Round {round} in {seconds}s",
+  "@gapRoundIn": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gapRoundStarting": "Round {round} is starting…",
+  "@gapRoundStarting": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "openWaitingPlayers": "Waiting for players · {seated}/{seats}",
+  "@openWaitingPlayers": {
+    "placeholders": {
+      "seated": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "openHostAlone": "Others join from the Karta lobby. Start once someone has joined.",
+  "openHostStartOrWait": "Start now, or wait: it starts by itself when {count, plural, =1{one more joins} other{{count} more join}}.",
+  "@openHostStartOrWait": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openWaitingHost": "Waiting for {host} to start. It starts by itself when the room is full.",
+  "@openWaitingHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "openEachRound": "Each round: {stake} each · the winner gets {prize}",
+  "@openEachRound": {
+    "placeholders": {
+      "stake": {
+        "type": "String"
+      },
+      "prize": {
+        "type": "String"
+      }
+    }
+  },
+  "startButton": "Start",
+  "leaveTheRoom": "Leave the room",
+  "stakesOnVs": "Stakes on {a} vs {b}",
+  "@stakesOnVs": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "stakesRound": "Stakes · round {round}",
+  "@stakesRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "offerAStake": "Offer a stake",
+  "sideStakesWon": "Your side stakes: +{amount}",
+  "@sideStakesWon": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sideStakesLost": "Your side stakes: −{amount}",
+  "@sideStakesLost": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sideStakesHint": "Back a player of the next round; someone on the other side matches it.",
+  "sideStakesNone": "No side stakes this round.",
+  "sideBackMine": "{backer} back {backed} · {amount}",
+  "@sideBackMine": {
+    "placeholders": {
+      "backer": {
+        "type": "String"
+      },
+      "backed": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sideBackOther": "{backer} backs {backed} · {amount}",
+  "@sideBackOther": {
+    "placeholders": {
+      "backer": {
+        "type": "String"
+      },
+      "backed": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sideMatchedBy": "matched by {taker} on {opposed}",
+  "@sideMatchedBy": {
+    "placeholders": {
+      "taker": {
+        "type": "String"
+      },
+      "opposed": {
+        "type": "String"
+      }
+    }
+  },
+  "sideYouWon": "you won +{amount}",
+  "@sideYouWon": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sideYouLost": "you lost {amount}",
+  "@sideYouLost": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sideWon": "{name} won",
+  "@sideWon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sideReturned": "returned",
+  "sideOpen": "open",
+  "withdrawButton": "Withdraw",
+  "sideMatchOn": "Match on {name}",
+  "@sideMatchOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callSheetText": "Now {amount} a round. Everyone says In or Out; with two or more In it starts next round, and those Out sit out for free.",
+  "@callSheetText": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "otherAmountEtb": "Other amount (ETB)",
+  "callButton": "Call",
+  "offerSheetText": "Back a player of the next round. Someone backing the other player matches it; whoever backed the winner takes both. Unmatched offers come back.",
+  "offerDeals": "{name} (deals)",
+  "@offerDeals": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offerChooses": "{name} (chooses)",
+  "@offerChooses": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseAnAmount": "Choose an amount",
+  "offerAmountOn": "Offer {amount} on {name}",
+  "@offerAmountOn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoPlayedMe": "Time ran out, so we played for you ({strikes}/{max}).",
+  "@autoPlayedMe": {
+    "placeholders": {
+      "strikes": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "autoPlayedOther": "{name} is away, auto-played.",
+  "@autoPlayedOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nextRoundStarting": "Next round starting…",
+  "viewResult": "View result",
+  "kartaChoosingRank": "{name} is choosing a rank…",
+  "@kartaChoosingRank": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kartaDealsForYou": "{name} deals · next card for you",
+  "@kartaDealsForYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kartaDealsFor": "{name} deals · next card for {receiver}",
+  "@kartaDealsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "receiver": {
+        "type": "String"
+      }
+    }
+  },
+  "youWonBig": "YOU WON!",
+  "nameWonBig": "{name} WON",
+  "@nameWonBig": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "byResignation": "By resignation",
+  "fairDeck": "Fair deck",
+  "fairDeckSealed": "Sealed before the call: {hash}…",
+  "@fairDeckSealed": {
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "syncGame": "Sync game",
+  "resign": "Resign",
+  "kartaRulesTitle": "Karta Lat Lat",
+  "kartaRuleChoose": "Choose a rank",
+  "kartaRuleChooseText": "The chooser names a rank (A to K). Suits do not matter.",
+  "kartaRuleLat": "Lat lat!",
+  "kartaRuleLatText": "The starter turns every card: one for the chooser, one for themselves, and so on.",
+  "kartaRuleCatch": "Catch it",
+  "kartaRuleCatchText": "Whoever gets the first card of that rank wins the round and starts the next one.",
+  "kartaRuleFirstTo3": "First to 3",
+  "kartaRuleFirstTo3Text": "The first player to win 3 rounds wins the match. You can resign at any time.",
+  "kartaRuleTable": "Table",
+  "kartaRuleTableText": "Up to 4 sit at a table. Each round is one of these, paid at once: the winner keeps dealing, the loser waits at the back, the next in line plays.",
+  "kartaRuleFairText": "Each deck is sealed (a secure fingerprint) before the call and revealed after the round. The app checks it.",
+  "awayStrikes": "Away {strikes}×",
+  "@awayStrikes": {
+    "placeholders": {
+      "strikes": {
+        "type": "int"
+      }
+    }
+  },
+  "shuffling": "Shuffling…",
+  "tapToLat": "Tap to LAT",
+  "shuffleTooltip": "Shuffle the deck · {count} left",
+  "@shuffleTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shuffleChip": "Shuffle · {count}",
+  "@shuffleChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardsLeft": "{count} left",
+  "@cardsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deckLabel": "Deck, {count} cards.",
+  "@deckLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deckTapToThrow": "Tap to throw the next card.",
+  "roundUpper": "ROUND {round}",
+  "@roundUpper": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "waitingForCall": "Waiting for the call",
+  "nameCalled": "{name} called",
+  "@nameCalled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickACard": "Pick a card",
+  "callRank": "Call {rank}",
+  "@callRank": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "latForMe": "LAT!  For me",
+  "latFor": "LAT!  For {name}",
+  "@latFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "youTakeRound": "YOU TAKE ROUND {round}!",
+  "@youTakeRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "nameTakesRound": "{name} TAKES ROUND {round}",
+  "@nameTakesRound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "cardOnFlip": "{card} on card {flips}",
+  "@cardOnFlip": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "flips": {
+        "type": "int"
+      }
+    }
+  },
+  "fairDeckVerified": "✓ Fair deck verified",
+  "deckCheckUnavailable": "Deck check unavailable",
+  "callResultSitsOut": "{name} sits out",
+  "@callResultSitsOut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "depositNothingToPasteSms": "Nothing to paste. Copy the telebirr SMS first.",
+  "depositTitle": "Deposit",
+  "depositHistory": "Deposit history",
+  "depositReloadPending": "Reload pending verification",
+  "depositProvidersUnavailable": "Deposit providers are unavailable.",
+  "depositsUnavailable": "Deposits are temporarily unavailable.",
+  "depositSendConfirm": "Send and confirm",
+  "commonChange": "Change",
+  "depositPasteSms": "Paste SMS",
+  "depositRegular": "Regular",
+  "depositSubmit": "Submit deposit",
+  "depositSmsLabel": "telebirr SMS",
+  "depositSmsHint": "Paste the whole message",
+  "depositSmsRequired": "Paste the telebirr SMS.",
+  "commonPaste": "Paste",
+  "depositSmsBank": "This is a bank message. Go back and choose that bank.",
+  "depositSmsNoTx": "No transaction number found. Paste the whole SMS, or use Regular.",
+  "depositTransaction": "Transaction",
+  "depositAmountSent": "Amount you sent (ETB)",
+  "depositAmountInvalid": "Enter a positive amount with up to two decimals.",
+  "depositReceiptRef": "Receipt reference",
+  "depositRefHintCbe": "Reference or CBE receipt link",
+  "depositRefHintSms": "Transaction ID from the SMS",
+  "depositNote": "Note (optional)",
+  "depositCheckingReceipt": "Checking receipt…",
+  "depositPreviewReceipt": "Preview receipt",
+  "depositNothingToPasteRef": "Nothing to paste. Copy the reference from the SMS first.",
+  "depositCancelVerifyQ": "Cancel verification?",
+  "depositCancelVerifyText": "You can submit the receipt again after cancellation.",
+  "depositKeepChecking": "Keep checking",
+  "depositCancelVerify": "Cancel verification",
+  "stepOfLabel": "Step {step} of 2, {title}",
+  "@stepOfLabel": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "stepOfUpper": "STEP {step} OF 2",
+  "@stepOfUpper": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "depositChooseHow": "Choose how you pay",
+  "depositMobileMoney": "Mobile money",
+  "depositBankTransfer": "Bank transfer",
+  "commonUnavailable": "Unavailable",
+  "depositTeamReview": "Team review",
+  "depositInstantCheck": "Instant check",
+  "depositNoInstructions": "Settlement instructions are unavailable for this provider.",
+  "depositPhoneNumber": "phone number",
+  "depositAccountNumber": "account number",
+  "copiedWhat": "{what} copied",
+  "@copiedWhat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "copyWhat": "Copy {what}",
+  "@copyWhat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "channelVerification": "{channel} verification",
+  "@channelVerification": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "checkAgain": "Check again",
+  "depositCredited": "Your wallet has been credited.",
+  "depositSeeHistory": "See deposit history for details.",
+  "channelTelebirr": "Telebirr",
+  "channelAwash": "Awash",
+  "channelBoa": "Bank of Abyssinia",
+  "channelCbe": "Commercial Bank of Ethiopia",
+  "issueInvalidReceipt": "This receipt could not be confirmed.",
+  "issueAmountMismatch": "The receipt amount differs from the entered amount.",
+  "issueSettlementMismatch": "The receipt recipient differs from the settlement account.",
+  "issueVerificationPending": "The provider is still verifying this receipt.",
+  "issueVerificationUnavailable": "Receipt verification is temporarily unavailable.",
+  "issueVerificationCancelled": "Verification was cancelled.",
+  "issueVerificationExpired": "Verification expired. You can submit the receipt again.",
+  "issueWaiting": "The receipt is waiting for verification.",
+  "statusVerifying": "Verifying",
+  "statusPendingReview": "Pending review",
+  "statusLegacyApproval": "Legacy approval",
+  "statusApproved": "Approved",
+  "statusCancelled": "Cancelled",
+  "statusExpired": "Expired",
+  "statusRejected": "Rejected",
+  "statusPaid": "Paid",
+  "statusUnavailable": "Status unavailable",
+  "withdrawalHistory": "Withdrawal history",
+  "paymentHistoryFailed": "Could not load payment history.",
+  "noWithdrawalsYet": "No withdrawals yet.",
+  "noDepositsYet": "No deposits yet.",
+  "paymentGeneric": "Payment",
+  "withdrawalRequested": "Withdrawal requested. The amount is reserved for review.",
+  "withdrawTitle": "Withdraw",
+  "availableAmount": "Available {amount}",
+  "@availableAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawProvider": "Provider",
+  "withdrawAmountEtb": "Amount (ETB)",
+  "withdrawInsufficient": "Insufficient available balance.",
+  "withdrawTelebirrPhone": "Telebirr phone number",
+  "withdrawCbeAccount": "CBE account number",
+  "withdrawCbeInvalid": "Enter a valid CBE account number.",
+  "withdrawConfirmPassword": "Confirm account password",
+  "withdrawRequest": "Request withdrawal",
+  "receiptMatches": "Receipt amount and recipient match.",
+  "referenceInUse": "This transaction reference is already in use.",
+  "txDeposit": "Deposit",
+  "txWithdrawal": "Withdrawal",
+  "txWithdrawalRequested": "Withdrawal requested",
+  "txWithdrawalReturned": "Withdrawal returned",
+  "txWithdrawalPaid": "Withdrawal paid out",
+  "txMatchStake": "Match stake",
+  "txStakeReturned": "Stake returned",
+  "txStakePlayed": "Stake played",
+  "txMatchWin": "Match win",
+  "txPlatformFee": "Platform fee",
+  "txRefund": "Refund",
+  "txAdjustment": "Adjustment",
+  "txSideStake": "Side stake",
+  "txSideStakeReturned": "Side stake returned",
+  "txSideStakePlayed": "Side stake played",
+  "txSideStakeWin": "Side stake win",
+  "txTransaction": "Transaction",
+  "walletUnavailable": "Wallet unavailable.",
+  "availableBalance": "Available balance",
+  "walletDeposits": "Deposits",
+  "walletWithdrawals": "Withdrawals",
+  "recentActivity": "Recent activity",
+  "noActivityYet": "No activity yet",
+  "noActivityText": "Deposits, stakes, prizes and withdrawals show up here.",
+  "openWallet": "Open wallet",
+  "balanceOpenWallet": "Balance {amount}. Open wallet",
+  "@balanceOpenWallet": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "matchResultTitle": "Match result",
+  "loadingSettlement": "Loading settlement details…",
+  "settlementLoadFailed": "The result is confirmed, but settlement details could not be loaded yet.",
+  "resultDraw": "Draw",
+  "resultVictory": "Victory",
+  "resultPlaceOf": "{place} of {players}",
+  "@resultPlaceOf": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "players": {
+        "type": "int"
+      }
+    }
+  },
+  "resultComplete": "Match complete",
+  "resultDrawText": "No winner this time. Stakes are returned to both players.",
+  "resultConfirmedYours": "Your result is confirmed by the server.",
+  "resultConfirmed": "The server has confirmed the final result.",
+  "practiceGame": "Practice game",
+  "practiceGameText": "Free game against the computer. No stake, no stats.",
+  "resultPot": "Pot",
+  "resultStakes": "Stakes",
+  "resultReturned": "Returned",
+  "resultPlatformFee": "Platform fee",
+  "resultWinnerPayout": "Winner payout",
+  "resultSettling": "Result confirmed. Prize settlement is processing…",
+  "settlementComplete": "Settlement complete",
+  "settlementCompleteText": "Wallet and ledger were updated by the backend.",
+  "findAnotherPlayer": "Find another player",
+  "backToHome": "Back to home",
+  "viewMatchDetails": "View match details",
+  "rematchAll": "Rematch · all {players} players",
+  "@rematchAll": {
+    "placeholders": {
+      "players": {
+        "type": "int"
+      }
+    }
+  },
+  "rematch": "Rematch",
+  "rematchLudoText": "Same stake and goal. Everyone moves one colour clockwise.",
+  "rematchSamePlayers": "Same stake, same players.",
+  "rematchSameOpponent": "Same stake, same opponent.",
+  "rematchYouAsked": "You asked for a rematch",
+  "rematchWants": "{name} wants a rematch",
+  "@rematchWants": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rematchNextGame": "Next game you play",
+  "commonDecline": "Decline",
+  "acceptPlayAgain": "Accept · play again",
+  "rematchWaitingMore": "{count, plural, =1{Waiting for 1 more player…} other{Waiting for {count} more players…}}",
+  "@rematchWaitingMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelRematch": "Cancel rematch",
+  "backOut": "Back out",
+  "rematchSeatLabel": "{name}, {state}",
+  "@rematchSeatLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "rematchIn": "In",
+  "rematchWaiting": "Waiting",
+  "playAgain": "Play again",
+  "playAgainLevel": "Play again ({level})",
+  "@playAgainLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "changeLevel": "Change level",
+  "reactGoodLuck": "Good luck!",
+  "reactNiceMove": "Nice move!",
+  "reactHurryUp": "Hurry up 😅",
+  "reactOops": "Oops!",
+  "reactThanks": "Thanks!",
+  "voiceMicDenied": "Allow the microphone to talk (phone Settings → Apps → Friends Chewata).",
+  "levelEasy": "Easy",
+  "levelNormal": "Normal",
+  "levelHard": "Hard",
+  "levelEasyText": "Relaxed bot that moves at random.",
+  "levelNormalText": "Goes for captures whenever it can.",
+  "levelHardText": "Plays safe, hunts and escapes like a pro.",
+  "levelDamaNormalText": "Looks a move ahead and punishes loose pieces.",
+  "levelDamaHardText": "Reads several moves deep. Bring your best.",
+  "levelKartaText": "Calls a rank and deals at a steady pace.",
+  "practiceLeaveTable": "Leave your Karta table first.",
+  "practiceUnavailable": "Practice is not available right now.",
+  "practiceGroupUnavailable": "3–4 player practice is not available yet. Try 1v1.",
+  "practiceStartFailed": "Could not start practice.",
+  "practiceSheetTitle": "Practice vs computer",
+  "practiceSheetSubtitle": "Free. Does not count for stats or the leaderboard.",
+  "practiceKartaRoom": "A practice room: you deal first, bots wait in line. The round winner keeps dealing, the next in line chooses.",
+  "rematchOff": "The rematch is off.",
+  "rematchOffBy": "{name} said no. The rematch is off.",
+  "@rematchOffBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rematchCancelled": "Rematch cancelled.",
+  "rematchCancelledBy": "{name} cancelled the rematch.",
+  "@rematchCancelledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rematchExpired": "Rematch offer expired.",
+  "connectionProblem": "Connection problem. Try again.",
+  "rematchPending": "A rematch is already pending.",
+  "rematchWindowClosed": "The rematch window has closed.",
+  "rematchLowBalance": "A player does not have enough balance for the stake.",
+  "rematchPlayerBusy": "A player is already in another match.",
+  "rematchGone": "That rematch is no longer available.",
+  "rematchFailed": "Rematch request failed.",
+  "matchChat": "Match chat",
+  "sayGoodLuck": "Say good luck 👋",
+  "exitMatch": "Exit match",
+  "exit": "Exit",
+  "muteSounds": "Mute sounds",
+  "unmuteSounds": "Unmute sounds",
+  "reactions": "Reactions",
+  "recoveringMatch": "Recovering match…",
+  "connectionLostBoard": "Connection lost — board preserved",
+  "signalOffline": "Offline",
+  "signalStrong": "Connection strong",
+  "signalGood": "Connection good",
+  "signalSlow": "Connection slow",
+  "signalPoor": "Connection poor",
+  "voiceLost": "Voice lost — tap to reconnect",
+  "micTurnOff": "Turn your mic off",
+  "micTurnOn": "Talk: turn your mic on",
+  "hearEveryone": "Hear everyone again",
+  "muteEveryone": "Mute everyone",
+  "voiceChat": "Voice chat",
+  "micIsOn": "Your mic is on. Tap to turn it off",
+  "micIsOff": "Your mic is off. Tap to talk",
+  "voiceMutedPlayer": "Muted. Tap to hear this player",
+  "voiceTalking": "Talking. Tap to mute",
+  "voiceTapMute": "Tap to mute this player",
+  "leaveMatchTitle": "Leave the match?",
+  "leavePracticeMatchText": "This practice game ends here. It is free, so nothing is taken from your wallet.",
+  "leaveMatchText": "Leaving now forfeits this match and your stake.",
+  "colorRed": "Red",
+  "colorGreen": "Green",
+  "colorYellow": "Yellow",
+  "colorBlue": "Blue",
+  "ludoMissedCapture": "Missed a capture",
+  "ludoLeft": "Left",
+  "ludoWinner": "Winner",
+  "ludoFinished": "Finished",
+  "ludoRolled": "Rolled",
+  "ludoTapToRoll": "Tap to roll",
+  "ludoRolling": "Rolling…",
+  "ludoMoveToken": "Move a token",
+  "ludoMoving": "Moving…",
+  "ludoYourTurn": "Your turn",
+  "bannerCatchingUp": "CATCHING UP…",
+  "bannerYouWon": "YOU WON!",
+  "bannerNameWon": "{name} WON",
+  "@bannerNameWon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bannerTieRollAgain": "TIE! ROLL AGAIN",
+  "bannerRollToStart": "ROLL TO START",
+  "bannerWhoStarts": "WHO STARTS?",
+  "bannerThreeSixesYou": "THREE SIXES — YOU LOSE THE TURN",
+  "bannerThreeSixes": "THREE SIXES — {name} LOSES THE TURN",
+  "@bannerThreeSixes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bannerSkippedYou": "YOU SKIPPED A CAPTURE — OUT",
+  "bannerSkipped": "{name} SKIPPED A CAPTURE — OUT",
+  "@bannerSkipped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bannerYouAreOut": "YOU ARE OUT",
+  "bannerNameOut": "{name} IS OUT",
+  "@bannerNameOut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bannerNoMoveYou": "NO MOVE FOR YOU",
+  "bannerNoMove": "NO MOVE FOR {name}",
+  "@bannerNoMove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bannerYardTry": "TRY {n} OF {tries} FOR A SIX",
+  "@bannerYardTry": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "tries": {
+        "type": "int"
+      }
+    }
+  },
+  "bannerYardTryOther": "{name} TRIES AGAIN ({n}/{tries})",
+  "@bannerYardTryOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      },
+      "tries": {
+        "type": "int"
+      }
+    }
+  },
+  "bannerExtraRoll": "EXTRA ROLL!",
+  "bannerRollsAgain": "{name} ROLLS AGAIN",
+  "@bannerRollsAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bannerYourTurn": "YOUR TURN",
+  "bannerNameTurn": "{name}'S TURN",
+  "@bannerNameTurn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCatchingUp": "Catching up…",
+  "hintYouMissed": "You could send a token home but moved another: the match is lost.",
+  "aPlayer": "A player",
+  "hintTheyMissed": "{name} could send a token home but moved another: they lose.",
+  "@hintTheyMissed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTapToken": "Tap a glowing token to move",
+  "hintTapDice": "Tap your dice to roll",
+  "hintWaitTurn": "Wait for your turn",
+  "hintRollFirst": "Roll your dice first",
+  "hintTapGlowing": "Tap a glowing token",
+  "ludoProtocolChanged": "Realtime protocol changed. Recovering the latest match snapshot…",
+  "ludoMatchCancelled": "Match cancelled. Reserved entry funds are handled by the server.",
+  "ludoBadSnapshot": "The server returned an invalid match snapshot.",
+  "ludoWaitingJoin": "Waiting for the other players to join the match.",
+  "ludoBehindServer": "Your game state was behind the server. Recovering the match…",
+  "ludoActionUnavailable": "That action is not available right now.",
+  "ludoIllegalMove": "That token cannot move with this roll.",
+  "ludoMatchNotActive": "This match is no longer active.",
+  "ludoMatchOver": "This match is over.",
+  "ludoWaitFirstRoll": "Wait until the first roll decides who starts.",
+  "ludoSlowSyncing": "Slow connection. Syncing the board…",
+  "autoPlayedMeLeft": "Time ran out, so we played for you ({strikes}/{max}). {left} more and you forfeit.",
+  "@autoPlayedMeLeft": {
+    "placeholders": {
+      "strikes": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "autoPlayedOtherCount": "{name} is away, auto-played ({strikes}/{max}).",
+  "@autoPlayedOtherCount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "strikes": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "allTokensHome": "All 4 tokens home",
+  "resignMatchQ": "Resign match?",
+  "resignMatchText": "Resigning ends your participation; the other players carry on, and your stake is lost.",
+  "keepPlaying": "Keep playing",
+  "gameSession": "Game {code}",
+  "@gameSession": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionCode": "Session code",
+  "goalQuick": "Quick",
+  "goalShort": "Short",
+  "goalLong": "Long",
+  "goalClassic": "Classic",
+  "goalHowMany": "How many tokens to win?",
+  "goalHowManyText": "The first player to bring this many tokens home wins.",
+  "commonCancel": "Cancel",
+  "boardMoveHere": "Move {token} here",
+  "@boardMoveHere": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "boardCaptures": "captures",
+  "boardSafeSquare": "safe square",
+  "colorRandomColour": "Random colour",
+  "colorOwnerHasIt": "{color}, {owner} has it",
+  "@colorOwnerHasIt": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      },
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "colorDrawn3": "With 3 players every colour is drawn when the game starts.",
+  "colorRandomRoom": "Random: you get a colour that is free when the game starts.",
+  "colorRandom1v1": "Random: colours are drawn when the game starts.",
+  "colorYouPlay": "You play",
+  "colorOthersPick": "· the others pick from the colours left",
+  "colorYourRival": "· your rival",
+  "colorPlays": "Plays {color}",
+  "@colorPlays": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "colorPlaysYouWould": "Plays {color}, you would play {you}",
+  "@colorPlaysYouWould": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      },
+      "you": {
+        "type": "String"
+      }
+    }
+  },
+  "colorYouSuffix": "  · you ",
+  "diceRoll": "Roll dice",
+  "diceRolling": "Dice rolling",
+  "diceResult": "Dice result {value}",
+  "@diceResult": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "diceWaiting": "Dice waiting",
+  "diceDisabled": "Dice disabled",
+  "diceTapToRoll": "TAP TO ROLL",
+  "tokensHomeOf": "{home} of {goal} tokens home",
+  "@tokensHomeOf": {
+    "placeholders": {
+      "home": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "tokenLabel": "{color} token {n}",
+  "@tokenLabel": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tokenFinished": "finished",
+  "tokenPending": "move pending",
+  "tokenLegal": "legal move",
+  "tokenNotSelectable": "not selectable",
+  "firstToHomeUpper": "FIRST TO {n} HOME",
+  "@firstToHomeUpper": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rematchStateIn": "in",
+  "rematchStateWaiting": "waiting",
+  "damaDrawIn": "Draw in {n} moves without a capture",
+  "@damaDrawIn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "damaHowToPlay": "How to play Dama",
+  "damaRuleTypes": "Two types",
+  "damaRuleTypesText": "Choose one before you play. Only how men capture differs.",
+  "damaRuleDark": "Dark squares only",
+  "damaRuleDarkText": "12 pieces each. Light moves first.",
+  "damaRuleMen": "Men step forward",
+  "damaRuleMenText": "One square diagonally forward onto an empty square.",
+  "damaRuleCapture": "Capture is compulsory",
+  "damaRuleCaptureAny": "Jump an enemy piece next to you (backward too in {type}). Keep jumping while you can.",
+  "@damaRuleCaptureAny": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "damaRuleCaptureForward": "Jump an enemy piece next to you, forward only. Keep jumping forward while you can.",
+  "damaRuleCaptureBoth": "Jump an enemy piece next to you, forward or backward. Keep jumping while you can.",
+  "damaRuleMost": "Take the most",
+  "damaRuleMostText": "If several captures exist you must take the one with the most pieces.",
+  "damaRuleKings": "Kings fly",
+  "damaRuleKingsText": "A man that ends on the far row is crowned. Kings slide any distance and capture from afar, in every direction.",
+  "damaRuleWinning": "Winning",
+  "damaRuleWinningText": "Take all enemy pieces, or leave your opponent with no move.",
+  "damaRuleDraw": "Draw",
+  "damaRuleDrawText": "20 moves each with no capture and no man moving is a draw; stakes are returned.",
+  "bannerDraw": "DRAW",
+  "bannerCaptureCount": "CAPTURE {n}!",
+  "@bannerCaptureCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bannerCapture": "CAPTURE!",
+  "bannerYourMove": "YOUR MOVE",
+  "bannerNameMove": "{name}'S MOVE",
+  "@bannerNameMove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "damaYouTookAll": "You took every piece.",
+  "damaAllTaken": "All your pieces were taken.",
+  "damaNoMoveThem": "{name} has no move left.",
+  "@damaNoMoveThem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "damaNoMoveYou": "You have no move left.",
+  "damaResignedThem": "{name} resigned.",
+  "@damaResignedThem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "damaResignedYou": "You resigned.",
+  "damaDrawRule": "Draw: 20 moves each without a capture. Stakes are returned.",
+  "matchFinished": "Match finished.",
+  "syncingBoard": "Syncing the board…",
+  "waitingForName": "Waiting for {name}…",
+  "@waitingForName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sendingMove": "Sending your move…",
+  "damaCaptureMost": "Capture is compulsory: take the most pieces.",
+  "damaCaptureCompulsory": "Capture is compulsory.",
+  "damaTapPiece": "Tap a piece, then where it goes.",
+  "damaReconnectTry": "Reconnecting… try again in a moment.",
+  "damaWaitTurn": "Wait for your turn.",
+  "damaMustCapture": "You must capture: find the piece that can take.",
+  "damaPieceCantMove": "That piece can’t move now.",
+  "damaIllegalMove": "That move is not allowed. Syncing the board…",
+  "damaBoardChanged": "The board changed. Syncing…",
+  "damaLight": "Light",
+  "damaDark": "Dark",
+  "damaSeatLabel": "{name}, {color}, {n} taken",
+  "@damaSeatLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "color": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "toMove": "to move",
+  "reqDeclined": "{name} declined.",
+  "@reqDeclined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reqCancelledBy": "{name} cancelled the request.",
+  "@reqCancelledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "thePlayer": "The player",
+  "reqWantsRematch": "{name} wants a rematch",
+  "@reqWantsRematch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reqWantsToPlay": "{name} wants to play",
+  "@reqWantsToPlay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reqYoureIn": "You're in",
+  "reqWaitingFor": "Waiting for {name}",
+  "@reqWaitingFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reqGroupIncoming": "Everyone of the last game is asked. It starts when all say yes.",
+  "reqAcceptToStart": "Accept to start the match now.",
+  "reqTheyHaveMoment": "They have a moment to answer.",
+  "acceptAndPlay": "Accept and play",
+  "cancelRequest": "Cancel request",
+  "reqGame": "Game",
+  "reqType": "Type",
+  "reqYourStake": "Your stake",
+  "retryConnection": "Retry connection",
+  "resumeMatch": "Resume match",
+  "dismissAnnouncement": "Dismiss announcement",
+  "closeBanner": "Close banner",
+  "fbFeedback": "Feedback",
+  "fbComplaint": "Complaint",
+  "fbAdvice": "Advice",
+  "fbOther": "Other",
+  "fbOpen": "Open",
+  "fbReplied": "Replied",
+  "fbClosed": "Closed",
+  "fbUnknown": "Unknown",
+  "announcements": "Announcements",
+  "playerChat": "Player chat",
+  "noAnnouncements": "No announcements yet.",
+  "pinned": "Pinned",
+  "dismissing": "Dismissing…",
+  "dismiss": "Dismiss",
+  "sendFeedback": "Send feedback",
+  "noFeedback": "No feedback yet.",
+  "messageFromAdmin": "Message from admin",
+  "adminReply": "Admin reply",
+  "newAdminReply": "New admin reply",
+  "loadingDots": "Loading…",
+  "loadMore": "Load more",
+  "feedbackSent": "Feedback sent.",
+  "category": "Category",
+  "messageLabel": "Message",
+  "enterMessage": "Enter a message.",
+  "sending": "Sending…",
+  "historyLoadFailed": "Could not load your match history.",
+  "historyLoadMoreFailed": "Could not load more matches.",
+  "noMatchesYet": "No matches yet",
+  "noMatchesText": "Your completed and active matches will appear here.",
+  "outcomeWon": "Won",
+  "outcomeLost": "Lost",
+  "outcomeDraw": "Draw",
+  "outcomeRefunded": "Cancelled, refunded",
+  "gamePractice": "{game} practice",
+  "@gamePractice": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "free": "Free",
+  "versus": "vs {names}",
+  "@versus": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "statusWaiting": "Waiting",
+  "statusReady": "Ready",
+  "statusInProgress": "In progress",
+  "statusFinished": "Finished",
+  "matchDetails": "Match details",
+  "matchLoadFailed": "Could not load this match.",
+  "youWon": "You won",
+  "created": "Created",
+  "finished": "Finished",
+  "settlement": "Settlement",
+  "viewTimeline": "View match timeline",
+  "matchTimeline": "Match timeline",
+  "timelineLoadFailed": "Could not load the match timeline.",
+  "timelineEmpty": "No replay events were recorded for this match.",
+  "navHistory": "History",
+  "navProfileShort": "Profile",
+  "navFriends": "Friends",
+  "playNow": "Play now",
+  "gotCode": "Got a code from a friend?",
+  "gotCodeText": "Enter it to start your match.",
+  "messagesLoadFailed": "Could not load messages.",
+  "messageNotSent": "Message not sent.",
+  "messageNotSentConnection": "Message not sent. Check your connection.",
+  "matchChatLoadFailed": "Could not load match chat.",
+  "chatRequestFailed": "Chat request failed.",
+  "chatsEmpty": "No messages yet.\nTap the chat icon next to a player in the lobby.",
+  "youPrefix": "You: ",
+  "startConversation": "Start a conversation with {name}",
+  "@startConversation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatEmptyHi": "No messages yet. Say hi 👋",
+  "messageHint": "Message…",
+  "send": "Send",
+  "notification": "Notification",
+  "notificationsLoadFailed": "Could not load notifications.",
+  "notifications": "Notifications",
+  "markAllRead": "Mark all read",
+  "noNotifications": "No notifications yet."
+}

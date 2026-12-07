@@ -99,7 +99,7 @@ class PlayerAvatar extends StatelessWidget {
           decoration: BoxDecoration(
             color: palette.surfaceAlt,
             shape: BoxShape.circle,
-            border: ring ? Border.all(color: AppColors.gold, width: 1.5) : null,
+            border: ring ? Border.all(color: palette.gold, width: 1.5) : null,
           ),
           child: Text(
             initials.isEmpty ? '?' : initials,
@@ -157,11 +157,15 @@ class AppPanel extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       side: BorderSide(color: AppPalette.of(context).border),
     );
-    return Material(
-      color: color ?? Theme.of(context).colorScheme.surface,
-      shape: shape,
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null ? Padding(padding: padding, child: child) : InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+    return DecoratedBox(
+      // The soft lift under the panel (light mode).
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: AppPalette.of(context).shadow),
+      child: Material(
+        color: color ?? Theme.of(context).colorScheme.surface,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null ? Padding(padding: padding, child: child) : InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+      ),
     );
   }
 }
@@ -320,7 +324,7 @@ class _CountdownRingState extends State<CountdownRing> {
             strokeWidth: 3.5,
             strokeCap: StrokeCap.round,
             backgroundColor: AppPalette.of(context).surfaceAlt,
-            color: urgent ? scheme.error : AppColors.gold,
+            color: urgent ? scheme.error : AppPalette.of(context).gold,
           ),
         ),
         Text(

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/crown_icon.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// "First to N home" as short text, e.g. "First to 2 home".
-String goalLabel(int tokensToWin) => tokensToWin >= 4 ? 'All 4 home' : 'First to $tokensToWin home';
+String goalLabel(int tokensToWin) => tokensToWin >= 4 ? appL10n.goalAllHome : appL10n.goalFirstTo(tokensToWin);
 
 /// Asks how many tokens must reach home to win (1-4). Starts from the
 /// player's last choice and remembers the new one. Null = cancelled.
@@ -31,18 +32,18 @@ class GoalPickerDialog extends StatefulWidget {
 class _GoalPickerDialogState extends State<GoalPickerDialog> {
   late int _goal = widget.initial.clamp(1, 4).toInt();
 
-  static const _captions = {1: 'Quick', 2: 'Short', 3: 'Long', 4: 'Classic'};
+  static Map<int, String> get _captions => {1: appL10n.goalQuick, 2: appL10n.goalShort, 3: appL10n.goalLong, 4: appL10n.goalClassic};
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: const Text('How many tokens to win?'),
+      title: Text(context.l10n.goalHowMany),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('The first player to bring this many tokens home wins.', style: Theme.of(context).textTheme.bodyMedium),
+          Text(context.l10n.goalHowManyText, style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: 16),
           // Two rows of two (a GridView can't size itself inside a dialog).
           for (final row in const [
@@ -73,7 +74,7 @@ class _GoalPickerDialogState extends State<GoalPickerDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.commonCancel)),
         FilledButton(onPressed: () => Navigator.pop(context, _goal), child: Text(widget.confirmLabel)),
       ],
     );

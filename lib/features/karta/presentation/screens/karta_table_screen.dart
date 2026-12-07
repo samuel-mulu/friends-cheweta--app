@@ -9,16 +9,18 @@ import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/utils/money_formatter.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
-import 'package:friends_game_app/features/game_hub/presentation/controllers/game_hub_controller.dart';
 import 'package:friends_game_app/features/karta/application/karta_table_controller.dart';
 import 'package:friends_game_app/features/karta/domain/karta_table.dart';
 import 'package:friends_game_app/features/karta/presentation/screens/karta_match_screen.dart';
 import 'package:friends_game_app/features/karta/presentation/widgets/karta_cards.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_back_guard.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
-/// A Karta queue table: who sits where (starter, receiver, the queue), the
-/// stake per round (the two players may raise it), and the round in play.
-/// Players waiting in the queue watch the round; every round pays at once.
+/// A Karta room: who sits where (starter, receiver, the queue), the stake per
+/// round (the two players of the round may change it, up or down), side
+/// stakes between rounds, and the round in play. Players waiting in the queue
+/// watch the round; every round pays at once. A room waits (OPEN) until its
+/// host starts it; practice rooms seat bots and have no stakes.
 class KartaTableScreen extends ConsumerStatefulWidget {
   const KartaTableScreen({super.key});
 
@@ -71,11 +73,9 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
           ..showSnackBar(SnackBar(content: Text(error)));
         ref.read(kartaTableControllerProvider.notifier).clearError();
       }
-      // A raise the other player of my round asked for: answer it.
-      final raise = next.table?.raise;
-      if (raise != null && raise != previous?.table?.raise && raise.byUserId != me && next.table!.inRound(me)) {
-        HapticFeedback.mediumImpact();
-      }
+      // A stake call I must answer.
+      final call = next.table?.call;
+      if (call != null && previous?.table?.call == null && next.table!.mustAnswer(me)) HapticFeedback.mediumImpact();
     });
 
     if (table?.matchId != null) _boardMatchId = table!.matchId;
@@ -93,8 +93,8 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
                       ? const CircularProgressIndicator()
                       : Column(mainAxisSize: MainAxisSize.min, children: [
                           Padding(padding: const EdgeInsets.all(24), child: Text(view.error!, textAlign: TextAlign.center)),
-                          FilledButton(onPressed: () => ref.read(kartaTableControllerProvider.notifier).load(), child: const Text('Try again')),
-                          TextButton(onPressed: () => context.go(GameRoutes.lobby(GameCodes.karta)), child: const Text('Back to the lobby')),
+                          FilledButton(onPressed: () => ref.read(kartaTableControllerProvider.notifier).load(), child: Text(context.l10n.commonTryAgain)),
+                          TextButton(onPressed: () => context.go(GameRoutes.lobby(GameCodes.karta)), child: Text(context.l10n.backToLobby)),
                         ]),
                 )
               : Column(children: [
@@ -104,13 +104,39 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
                       table: table,
                       me: me,
                       busy: view.busy,
-                      onRaise: () => _raise(table),
-                      onAnswer: (accept) => ref.read(kartaTableControllerProvider.notifier).answerRaise(accept),
+                      onCall: () => _callStake(table),
+                      onCallAnswer: (isIn) => ref.read(kartaTableControllerProvider.notifier).answerCall(isIn),
+                      onSitOut: () => ref.read(kartaTableControllerProvider.notifier).sitOut(),
+                      onSitIn: () => ref.read(kartaTableControllerProvider.notifier).sitIn(),
                     ),
                   ),
+                  if (!table.practice && (table.stakesOpen || view.stakes.isNotEmpty))
+                    SideStakesPanel(
+                      table: table,
+                      me: me,
+                      stakes: view.stakes,
+                      stakesRound: view.stakesRound,
+                      busy: view.busy,
+                      onOffer: () => _offerStake(table),
+                      onTake: (stake) => ref.read(kartaTableControllerProvider.notifier).takeStake(stake.id),
+                      onWithdraw: (stake) => ref.read(kartaTableControllerProvider.notifier).withdrawStake(stake.id),
+                    ),
                   Expanded(
-                    child: boardId == null
-                        ? const Center(child: Text('Seating the next round…', style: TextStyle(color: Colors.white70)))
+                    child: table.isOpen
+                        ? OpenRoomPanel(
+                            table: table,
+                            me: me,
+                            busy: view.busy,
+                            onStart: () => ref.read(kartaTableControllerProvider.notifier).start(),
+                            onLeave: () => _leave(table),
+                          )
+                        : boardId == null
+                        ? Center(
+                            child: Text(
+                              table.isBetween ? context.l10n.kartaRoundStartsSoon(table.round + 1) : context.l10n.kartaSeatingNext,
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                          )
                         : MediaQuery.removePadding(
                             context: context,
                             removeTop: true,
@@ -136,16 +162,23 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
       return;
     }
     final inRound = table.inRound(me);
+    final (title, body) = table.practice
+        ? (context.l10n.leavePracticeTitle, context.l10n.leavePracticeText)
+        : table.isOpen
+            ? (context.l10n.leaveRoomTitle, context.l10n.leaveRoomNotStarted)
+            : table.sittingOut(me)
+                ? (context.l10n.leaveRoomTitle, context.l10n.leaveRoomSittingOut)
+            : inRound
+                ? (context.l10n.leaveTableTitle, context.l10n.leaveTableInRound(MoneyFormatter.compactEtb(table.stakeMinor)))
+                : (context.l10n.leaveQueueTitle, context.l10n.leaveQueueText);
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(inRound ? 'Leave the table?' : 'Leave the queue?'),
-        content: Text(inRound
-            ? 'You are playing this round: leaving loses its stake (${MoneyFormatter.compactEtb(table.stakeMinor)}).'
-            : 'You are waiting your turn, so nothing is taken from your wallet.'),
+        title: Text(title),
+        content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Wait')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Leave')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonWait)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(context.l10n.commonLeave)),
         ],
       ),
     );
@@ -153,68 +186,76 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
     await ref.read(kartaTableControllerProvider.notifier).leave();
   }
 
-  /// The higher catalog stakes of Karta, to raise the stake to.
-  Future<void> _raise(KartaTable table) async {
-    final amounts = {
-      for (final mode in ref.read(gameHubControllerProvider).modesFor(GameCodes.karta))
-        if (!mode.custom && mode.stakeAmountMinor > table.stakeMinor) mode.stakeAmountMinor,
-    }.toList()
-      ..sort();
-    if (amounts.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This is already the highest stake.')));
-      return;
-    }
+  /// "Who's in at …?": a new stake for the next rounds, up or down; everyone answers.
+  Future<void> _callStake(KartaTable table) async {
     final amount = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(
-            title: Text('Raise the stake'),
-            subtitle: Text('From the next round, if the other player agrees.'),
-          ),
-          for (final value in amounts)
-            ListTile(
-              leading: const Icon(Icons.trending_up_rounded),
-              title: Text(MoneyFormatter.compactEtb(value), style: AppType.money(size: 18)),
-              onTap: () => Navigator.pop(sheet, value),
-            ),
-        ]),
-      ),
+      isScrollControlled: true,
+      builder: (sheet) => StakeChangeSheet(currentMinor: table.stakeMinor),
     );
-    if (amount != null && mounted) await ref.read(kartaTableControllerProvider.notifier).raise(amount);
+    if (amount != null && mounted) await ref.read(kartaTableControllerProvider.notifier).callStake(amount);
+  }
+
+  /// Back a player of the next round; someone on the other side matches it.
+  Future<void> _offerStake(KartaTable table) async {
+    final me = ref.read(authControllerProvider).user?.id;
+    final receiver = table.nextReceiverId;
+    if (receiver == null) return;
+    final offer = await showModalBottomSheet<(String, int)>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SideStakeOfferSheet(table: table, me: me, starterId: table.starterId, receiverId: receiver),
+    );
+    if (offer != null && mounted) await ref.read(kartaTableControllerProvider.notifier).offerStake(offer.$1, offer.$2);
   }
 }
 
-/// Seats in turn order (STARTER, RECEIVER, 1st, 2nd…), the stake per round,
-/// Raise for the two players of the round, and the raise to answer.
+/// Seats in turn order (STARTER, RECEIVER, 1st, 2nd…, sitting out), the stake
+/// per round with its call button, the open call to answer, and sit out / back in.
 class TableStrip extends StatelessWidget {
   const TableStrip({
     super.key,
     required this.table,
     required this.me,
     required this.busy,
-    required this.onRaise,
-    required this.onAnswer,
+    required this.onCall,
+    required this.onCallAnswer,
+    required this.onSitOut,
+    required this.onSitIn,
   });
 
   final KartaTable table;
   final String? me;
   final bool busy;
-  final VoidCallback onRaise;
-  final ValueChanged<bool> onAnswer;
+
+  /// Call a new stake ("who's in?"), answer a call, sit out, come back in.
+  final VoidCallback onCall;
+  final ValueChanged<bool> onCallAnswer;
+  final VoidCallback onSitOut;
+  final VoidCallback onSitIn;
 
   @override
   Widget build(BuildContext context) {
-    final raise = table.raise;
     final myRole = table.roleOf(me);
     final place = table.queuePlace(me);
-    final status = switch (myRole) {
-      KartaSeatRole.starter => table.isPlaying ? 'You deal this round' : 'You won: you deal next',
-      KartaSeatRole.receiver => 'You receive this round',
-      KartaSeatRole.waiting => place == 1 ? 'You play next · watching' : "You're ${_ordinal(place)} in line · watching",
-      KartaSeatRole.none => '',
-    };
+    final status = table.isOpen
+        ? switch (myRole) {
+            KartaSeatRole.starter => context.l10n.kartaYouHost,
+            KartaSeatRole.waiting when place == 1 => context.l10n.kartaYouChooseFirst,
+            KartaSeatRole.waiting => context.l10n.kartaYourPlace(_ordinal(place)),
+            KartaSeatRole.sittingOut => context.l10n.kartaSittingOutTapIn,
+            _ => '',
+          }
+        : switch (myRole) {
+            KartaSeatRole.starter => table.isPlaying ? context.l10n.kartaYouDealRound : (table.round == 0 ? context.l10n.kartaYouDealFirst : context.l10n.kartaYouWonDealNext),
+            KartaSeatRole.receiver => context.l10n.kartaYouReceive,
+            KartaSeatRole.waiting when !table.isPlaying && place == 1 => context.l10n.kartaYouChooseNext,
+            KartaSeatRole.waiting => place == 1 ? context.l10n.kartaYouPlayNextWatching : context.l10n.kartaYourPlaceWatching(_ordinal(place)),
+            KartaSeatRole.sittingOut => context.l10n.kartaSittingOutFree,
+            KartaSeatRole.none => '',
+          };
     final last = table.last;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -224,12 +265,16 @@ class TableStrip extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Round ${table.round} · ${table.seated}/${table.maxSeats}',
+              [
+                if (table.practice) context.l10n.practice,
+                table.isOpen ? context.l10n.waitingForPlayers : context.l10n.roundNumber(table.isPlaying ? table.round : table.round + 1),
+                '${table.seated}/${table.maxSeats}',
+              ].join(' · '),
               style: AppType.ui(size: 14, weight: FontWeight.w700, color: Colors.white),
             ),
           ),
-          Semantics(
-            label: 'Stake per round ${MoneyFormatter.compactEtb(table.stakeMinor)}',
+          if (!table.practice) Semantics(
+            label: context.l10n.stakePerRoundAmount(MoneyFormatter.compactEtb(table.stakeMinor)),
             excludeSemantics: true,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -237,13 +282,13 @@ class TableStrip extends StatelessWidget {
               child: Text(MoneyFormatter.compactEtb(table.stakeMinor), style: AppType.money(size: 15, color: AppColors.gold)),
             ),
           ),
-          if (table.inRound(me) && raise == null) ...[
+          if (table.canCall(me)) ...[
             const SizedBox(width: 6),
             IconButton(
-              tooltip: 'Raise the stake',
+              tooltip: context.l10n.kartaCallNewStake,
               visualDensity: VisualDensity.compact,
-              onPressed: busy ? null : onRaise,
-              icon: const Icon(Icons.trending_up_rounded, color: Colors.white),
+              onPressed: busy ? null : onCall,
+              icon: const Icon(Icons.swap_vert_rounded, color: Colors.white),
             ),
           ],
         ]),
@@ -253,60 +298,105 @@ class TableStrip extends StatelessWidget {
           child: Row(children: [
             for (final player in table.players)
               _SeatChip(
-                name: player.userId == me ? 'You' : player.fullName.split(' ').first,
+                name: player.userId == me ? context.l10n.commonYou : player.fullName.split(' ').first,
                 label: switch (table.roleOf(player.userId)) {
-                  KartaSeatRole.starter => 'STARTER',
-                  KartaSeatRole.receiver => 'RECEIVER',
+                  KartaSeatRole.starter => context.l10n.seatStarter,
+                  KartaSeatRole.receiver => context.l10n.seatReceiver,
+                  KartaSeatRole.sittingOut => context.l10n.seatSittingOut,
                   _ => _ordinal(table.queuePlace(player.userId)).toUpperCase(),
                 },
                 active: table.inRound(player.userId) || (!table.isPlaying && player.userId == table.starterId),
                 mine: player.userId == me,
+                answer: table.call?.answerOf(player.userId),
+                answering: table.call != null,
+                dimmed: table.sittingOut(player.userId),
               ),
-            for (var i = 0; i < table.freeSeats; i++) const _SeatChip(name: 'Free', label: 'SEAT', active: false, mine: false, empty: true),
+            for (var i = 0; i < table.freeSeats; i++) _SeatChip(name: context.l10n.seatFree, label: context.l10n.seatSeat, active: false, mine: false, empty: true),
           ]),
         ),
         if (status.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(status, style: AppType.ui(size: 13, weight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.8))),
+          Row(children: [
+            Expanded(
+              child: Text(status, style: AppType.ui(size: 13, weight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.8))),
+            ),
+            if (table.sittingOut(me) && table.call == null)
+              FilledButton(
+                onPressed: busy ? null : onSitIn,
+                style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                child: Text(context.l10n.kartaImInAmount(MoneyFormatter.compactEtb(table.stakeMinor))),
+              )
+            else if (table.canSitOut(me) && table.call == null)
+              TextButton(onPressed: busy ? null : onSitOut, child: Text(context.l10n.kartaSitOut)),
+          ]),
+        ],
+        if (table.isBetween) ...[
+          const SizedBox(height: 4),
+          GapCountdown(table: table),
         ],
         if (!table.isPlaying && last != null) ...[
           const SizedBox(height: 4),
           Text(
-            '${last.winnerId == me ? 'You' : table.nameOf(last.winnerId)} won round ${last.round} · +${MoneyFormatter.compactEtb(last.payoutMinor)}',
+            context.l10n.kartaWonRound(last.winnerId == me ? context.l10n.commonYou : table.nameOf(last.winnerId), last.round, MoneyFormatter.compactEtb(last.payoutMinor)),
             style: AppType.ui(size: 13, weight: FontWeight.w700, color: AppColors.gold),
           ),
         ],
-        if (raise != null) ...[
+        if (table.call == null && table.lastCall != null && !table.isPlaying) ...[
+          const SizedBox(height: 4),
+          CallResultLine(table: table, me: me),
+        ],
+        if (table.call != null) ...[
           const SizedBox(height: 8),
-          _RaiseBanner(table: table, raise: raise, me: me, busy: busy, onAnswer: onAnswer),
+          CallBanner(table: table, call: table.call!, me: me, busy: busy, onAnswer: onCallAnswer),
         ],
       ]),
     );
   }
 
-  static String _ordinal(int n) => switch (n) {
-        1 => '1st',
-        2 => '2nd',
-        3 => '3rd',
-        _ => '${n}th',
-      };
+  static String _ordinal(int n) => ordinalOf(n);
 }
 
 class _SeatChip extends StatelessWidget {
-  const _SeatChip({required this.name, required this.label, required this.active, required this.mine, this.empty = false});
+  const _SeatChip({
+    required this.name,
+    required this.label,
+    required this.active,
+    required this.mine,
+    this.empty = false,
+    this.answer,
+    this.answering = false,
+    this.dimmed = false,
+  });
   final String name;
   final String label;
   final bool active;
   final bool mine;
   final bool empty;
 
+  /// During a stake call: true In, false Out, null not yet ([answering]).
+  final bool? answer;
+  final bool answering;
+
+  /// Sitting out.
+  final bool dimmed;
+
   @override
   Widget build(BuildContext context) {
     final border = active ? AppColors.gold : Colors.white.withValues(alpha: empty ? 0.15 : 0.3);
+    final mark = !answering
+        ? null
+        : answer == null
+            ? const Icon(Icons.more_horiz_rounded, size: 14, color: Colors.white54)
+            : answer!
+                ? const Icon(Icons.check_circle_rounded, size: 14, color: AppColors.gold)
+                : const Icon(Icons.cancel_rounded, size: 14, color: Colors.white54);
+    final callText = !answering ? '' : ', ${answer == null ? context.l10n.callNotAnswered : (answer! ? context.l10n.callIn : context.l10n.callOut)}';
     return Semantics(
-      label: '$name, $label',
+      label: '$name, $label$callText',
       excludeSemantics: true,
-      child: Container(
+      child: Opacity(
+        opacity: dimmed ? 0.55 : 1,
+        child: Container(
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         constraints: const BoxConstraints(minWidth: 72),
@@ -318,50 +408,533 @@ class _SeatChip extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(label, style: AppType.ui(size: 10, weight: FontWeight.w800, color: active ? AppColors.gold : Colors.white60)),
           const SizedBox(height: 2),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.ui(size: 13, weight: FontWeight.w700, color: empty ? Colors.white38 : Colors.white),
+            ),
+            if (mark != null) ...[const SizedBox(width: 4), mark],
+          ]),
+        ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The open stake call: "Abebe calls 100 ETB · Are you in?" with Out / I'm in,
+/// my answer (changeable until it is decided), or, for the caller, the count.
+class CallBanner extends StatefulWidget {
+  const CallBanner({super.key, required this.table, required this.call, required this.me, required this.busy, required this.onAnswer});
+  final KartaTable table;
+  final KartaStakeCall call;
+  final String? me;
+  final bool busy;
+  final ValueChanged<bool> onAnswer;
+
+  @override
+  State<CallBanner> createState() => _CallBannerState();
+}
+
+class _CallBannerState extends State<CallBanner> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final table = widget.table;
+    final call = widget.call;
+    final me = widget.me;
+    final amount = MoneyFormatter.compactEtb(call.amountMinor);
+    final up = call.amountMinor > table.stakeMinor;
+    final byMe = call.byUserId == me;
+    final caller = byMe ? context.l10n.commonYou : table.nameOf(call.byUserId).split(' ').first;
+    final voters = table.players.where((p) => p.userId != call.byUserId).toList();
+    final answered = voters.where((p) => call.answers.containsKey(p.userId)).length;
+    final myAnswer = me == null ? null : call.answers[me];
+    final mustAnswer = table.mustAnswer(me);
+    final seconds = call.endsAt == null ? 0 : call.endsAt!.difference(DateTime.now()).inSeconds.clamp(0, 99);
+    final when = table.isPlaying ? context.l10n.callDecidedAfterRound : (seconds > 0 ? context.l10n.callAnswersCloseIn(seconds) : context.l10n.callDeciding);
+
+    final arrow = up ? '↑' : '↓';
+    final title = byMe ? context.l10n.callTitleMine(amount, arrow) : context.l10n.callTitleOther(caller, amount, arrow);
+    final line = byMe
+        ? context.l10n.callAnsweredOf(answered, voters.length, when)
+        : myAnswer == null
+            ? (mustAnswer ? context.l10n.callAreYouIn(when) : when)
+            : myAnswer
+                ? context.l10n.callYoureIn(amount, when)
+                : context.l10n.callYoureOut(when);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
+      decoration: BoxDecoration(
+        color: AppColors.gold.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          const Icon(Icons.campaign_rounded, size: 18, color: AppColors.gold),
+          const SizedBox(width: 6),
+          Expanded(child: Text(title, style: AppType.ui(size: 14, weight: FontWeight.w800, color: Colors.white))),
+        ]),
+        const SizedBox(height: 2),
+        Text(line, style: AppType.ui(size: 12.5, weight: FontWeight.w600, color: Colors.white70)),
+        if (mustAnswer)
+          // Wraps on narrow phones instead of overflowing.
+          Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+            if (myAnswer != false)
+              TextButton(onPressed: widget.busy ? null : () => widget.onAnswer(false), child: Text(myAnswer == true ? context.l10n.callChangeToOut : context.l10n.callOutButton)),
+            if (myAnswer != true)
+              FilledButton(onPressed: widget.busy ? null : () => widget.onAnswer(true), child: Text(context.l10n.kartaImInAmount(amount))),
+          ]),
+      ]),
+    );
+  }
+}
+
+/// How the last call went: "Stake is now 100 ETB · Dawit sits out", or that it did not pass.
+class CallResultLine extends StatelessWidget {
+  const CallResultLine({super.key, required this.table, required this.me});
+  final KartaTable table;
+  final String? me;
+
+  @override
+  Widget build(BuildContext context) {
+    final result = table.lastCall!;
+    final amount = MoneyFormatter.compactEtb(result.amountMinor);
+    String name(String id) => id == me ? context.l10n.youLower : table.nameOf(id).split(' ').first;
+    final outs = result.outIds.map(name).toList();
+    final text = result.passed
+        ? [context.l10n.callResultPassed(amount), if (outs.length == 1 && result.outIds.first != me) context.l10n.callResultSitsOut(outs.first) else if (outs.isNotEmpty) context.l10n.callResultSitOut(outs.join(', '))].join(' · ')
+        : context.l10n.callResultFailed(amount, MoneyFormatter.compactEtb(table.stakeMinor));
+    return Row(children: [
+      Icon(result.passed ? Icons.check_circle_outline_rounded : Icons.info_outline_rounded, size: 16, color: AppColors.gold),
+      const SizedBox(width: 6),
+      Expanded(child: Text(text, style: AppType.ui(size: 13, weight: FontWeight.w700, color: AppColors.gold))),
+    ]);
+  }
+}
+
+/// Between rounds: "Round 4 in 5 s", or "Waiting for answers · 14 s" while a
+/// stake change or an open side stake holds the start.
+class GapCountdown extends StatefulWidget {
+  const GapCountdown({super.key, required this.table});
+  final KartaTable table;
+
+  @override
+  State<GapCountdown> createState() => _GapCountdownState();
+}
+
+class _GapCountdownState extends State<GapCountdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final table = widget.table;
+    final now = DateTime.now();
+    final holding = table.holding || table.call != null;
+    final until = table.call != null ? table.call!.endsAt : (holding ? table.holdUntil : table.nextAt);
+    final seconds = until == null ? 0 : until.difference(now).inSeconds.clamp(0, 99);
+    final text = holding
+        ? context.l10n.gapWaitingAnswers(seconds)
+        : seconds > 0
+            ? context.l10n.gapRoundIn(table.round + 1, seconds)
+            : context.l10n.gapRoundStarting(table.round + 1);
+    return Row(children: [
+      Icon(holding ? Icons.pause_circle_outline_rounded : Icons.timer_outlined, size: 16, color: Colors.white70),
+      const SizedBox(width: 6),
+      Text(text, style: AppType.ui(size: 13, weight: FontWeight.w600, color: Colors.white70)),
+    ]);
+  }
+}
+
+/// A room that has not started: who is in, and Start for its host.
+class OpenRoomPanel extends StatelessWidget {
+  const OpenRoomPanel({
+    super.key,
+    required this.table,
+    required this.me,
+    required this.busy,
+    required this.onStart,
+    required this.onLeave,
+  });
+
+  final KartaTable table;
+  final String? me;
+  final bool busy;
+  final VoidCallback onStart;
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final host = table.isHost(me);
+    final hostName = table.nameOf(table.hostId ?? table.starterId);
+    final waitingFor = table.maxSeats - table.seated;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.groups_rounded, size: 44, color: AppColors.gold),
+          const SizedBox(height: 12),
           Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.ui(size: 13, weight: FontWeight.w700, color: empty ? Colors.white38 : Colors.white),
+            context.l10n.openWaitingPlayers(table.seated, table.maxSeats),
+            textAlign: TextAlign.center,
+            style: AppType.ui(size: 18, weight: FontWeight.w800, color: Colors.white),
           ),
+          const SizedBox(height: 6),
+          Text(
+            host
+                ? (table.queue.isEmpty ? context.l10n.openHostAlone : context.l10n.openHostStartOrWait(waitingFor))
+                : context.l10n.openWaitingHost(hostName),
+            textAlign: TextAlign.center,
+            style: AppType.ui(size: 14, color: Colors.white70),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.l10n.openEachRound(MoneyFormatter.compactEtb(table.stakeMinor), MoneyFormatter.compactEtb(table.stakeMinor * 2)),
+            textAlign: TextAlign.center,
+            style: AppType.ui(size: 13, weight: FontWeight.w600, color: AppColors.gold),
+          ),
+          const SizedBox(height: 20),
+          if (host)
+            FilledButton.icon(
+              onPressed: busy || !table.canStart(me) ? null : onStart,
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(context.l10n.startButton),
+            ),
+          TextButton(onPressed: busy ? null : onLeave, child: Text(context.l10n.leaveTheRoom)),
         ]),
       ),
     );
   }
 }
 
-/// The other player asked for a higher stake: Accept / Decline (others see it).
-class _RaiseBanner extends StatelessWidget {
-  const _RaiseBanner({required this.table, required this.raise, required this.me, required this.busy, required this.onAnswer});
+/// Side stakes of the next round: open offers to match, matched ones, and
+/// my results after the round. "Offer a stake" while stakes are open.
+class SideStakesPanel extends StatelessWidget {
+  const SideStakesPanel({
+    super.key,
+    required this.table,
+    required this.me,
+    required this.stakes,
+    required this.stakesRound,
+    required this.busy,
+    required this.onOffer,
+    required this.onTake,
+    required this.onWithdraw,
+  });
+
   final KartaTable table;
-  final KartaTableRaise raise;
   final String? me;
+  final List<KartaSideStake> stakes;
+  final int stakesRound;
   final bool busy;
-  final ValueChanged<bool> onAnswer;
+  final VoidCallback onOffer;
+  final ValueChanged<KartaSideStake> onTake;
+  final ValueChanged<KartaSideStake> onWithdraw;
+
+  String _name(String id) => id == me ? appL10n.commonYou : table.nameOf(id).split(' ').first;
 
   @override
   Widget build(BuildContext context) {
-    final amount = MoneyFormatter.compactEtb(raise.amountMinor);
-    final mine = raise.byUserId == me;
-    final mayAnswer = !mine && table.inRound(me);
-    final text = mine
-        ? 'You asked to raise to $amount from the next round.'
-        : mayAnswer
-            ? '${table.nameOf(raise.byUserId)} asks to raise to $amount from the next round.'
-            : 'Stake may rise to $amount from the next round.';
+    final open = table.stakesOpen;
+    final shown = stakes.where((s) => s.status != 'RETURNED' || s.involves(me)).toList();
+    final myNet = stakes.fold<int>(0, (sum, s) => sum + s.resultFor(me));
+    final receiver = table.nextReceiverId;
+    final title = open && receiver != null
+        ? context.l10n.stakesOnVs(_name(table.starterId), _name(receiver))
+        : context.l10n.stakesRound(stakesRound);
     return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      decoration: BoxDecoration(color: AppColors.gold.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-      // Text on its own line, the answer below: fits a narrow phone.
+      constraints: const BoxConstraints(maxHeight: 190),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text(text, style: AppType.ui(size: 13, weight: FontWeight.w600, color: Colors.white)),
-        if (mayAnswer)
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            TextButton(onPressed: busy ? null : () => onAnswer(false), child: const Text('Decline')),
-            const SizedBox(width: 8),
-            FilledButton(onPressed: busy ? null : () => onAnswer(true), child: const Text('Accept')),
-          ]),
+        Row(children: [
+          Expanded(
+            child: Text(title, style: AppType.ui(size: 13, weight: FontWeight.w800, color: Colors.white)),
+          ),
+          if (open)
+            TextButton.icon(
+              onPressed: busy ? null : onOffer,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(context.l10n.offerAStake),
+            ),
+        ]),
+        if (myNet != 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              myNet > 0
+                  ? context.l10n.sideStakesWon(MoneyFormatter.compactEtb(myNet))
+                  : context.l10n.sideStakesLost(MoneyFormatter.compactEtb(-myNet)),
+              style: AppType.ui(size: 13, weight: FontWeight.w700, color: myNet > 0 ? AppColors.gold : Colors.white70),
+            ),
+          ),
+        if (shown.isEmpty)
+          Text(
+            open ? context.l10n.sideStakesHint : context.l10n.sideStakesNone,
+            style: AppType.ui(size: 12.5, color: Colors.white60),
+          )
+        else
+          Flexible(
+            child: ListView(shrinkWrap: true, padding: EdgeInsets.zero, children: [
+              for (final stake in shown) _StakeRow(
+                stake: stake,
+                me: me,
+                name: _name,
+                busy: busy,
+                open: open,
+                onTake: onTake,
+                onWithdraw: onWithdraw,
+              ),
+            ]),
+          ),
       ]),
+    );
+  }
+}
+
+class _StakeRow extends StatelessWidget {
+  const _StakeRow({
+    required this.stake,
+    required this.me,
+    required this.name,
+    required this.busy,
+    required this.open,
+    required this.onTake,
+    required this.onWithdraw,
+  });
+
+  final KartaSideStake stake;
+  final String? me;
+  final String Function(String id) name;
+  final bool busy;
+  final bool open;
+  final ValueChanged<KartaSideStake> onTake;
+  final ValueChanged<KartaSideStake> onWithdraw;
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = MoneyFormatter.compactEtb(stake.amountMinor);
+    final who = stake.backerId == me
+        ? context.l10n.sideBackMine(name(stake.backerId), name(stake.backedId), amount)
+        : context.l10n.sideBackOther(name(stake.backerId), name(stake.backedId), amount);
+    final detail = switch (stake.status) {
+      'MATCHED' => context.l10n.sideMatchedBy(name(stake.takerId ?? ''), name(stake.opposedId)),
+      'SETTLED' => stake.resultFor(me) > 0
+          ? context.l10n.sideYouWon(amount)
+          : stake.resultFor(me) < 0
+              ? context.l10n.sideYouLost(amount)
+              : context.l10n.sideWon(name(stake.winnerId == stake.backedId ? stake.backerId : stake.takerId ?? '')),
+      'RETURNED' => context.l10n.sideReturned,
+      _ => context.l10n.sideOpen,
+    };
+    final Widget? action = !open || busy
+        ? null
+        : stake.isOffered && stake.backerId == me
+            ? TextButton(onPressed: () => onWithdraw(stake), child: Text(context.l10n.withdrawButton))
+            : stake.canTake(me)
+                // The amount is in the row; the button names the side I take.
+                ? FilledButton(
+                    onPressed: () => onTake(stake),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: Text(context.l10n.sideMatchOn(name(stake.opposedId)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  )
+                : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(who, style: AppType.ui(size: 13, weight: FontWeight.w700, color: Colors.white)),
+            Text(detail, style: AppType.ui(size: 12, color: Colors.white60)),
+          ]),
+        ),
+        if (action != null) ...[
+          const SizedBox(width: 8),
+          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: action),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Common amounts, in birr, offered as quick picks.
+const _quickBirr = [5, 10, 20, 50, 100, 200, 500, 1000];
+
+/// Choose a new stake (up or down) for the next rounds.
+class StakeChangeSheet extends StatefulWidget {
+  const StakeChangeSheet({super.key, required this.currentMinor});
+  final int currentMinor;
+
+  @override
+  State<StakeChangeSheet> createState() => _StakeChangeSheetState();
+}
+
+class _StakeChangeSheetState extends State<StakeChangeSheet> {
+  final _custom = TextEditingController();
+
+  @override
+  void dispose() {
+    _custom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = widget.currentMinor;
+    final options = [for (final birr in _quickBirr) birr * 100]..removeWhere((v) => v == current);
+    final customBirr = int.tryParse(_custom.text.trim());
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(context.l10n.kartaCallNewStake, style: AppType.ui(size: 18, weight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(
+            context.l10n.callSheetText(MoneyFormatter.compactEtb(current)),
+            style: AppType.ui(size: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final value in options)
+              ActionChip(
+                avatar: Icon(value > current ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, size: 16),
+                label: Text(MoneyFormatter.compactEtb(value)),
+                onPressed: () => Navigator.pop(context, value),
+              ),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _custom,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(labelText: context.l10n.otherAmountEtb, isDense: true),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: customBirr == null || customBirr < 5 || customBirr * 100 == current
+                  ? null
+                  : () => Navigator.pop(context, customBirr * 100),
+              child: Text(context.l10n.callButton),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Back one of the two players of the next round for an amount.
+class SideStakeOfferSheet extends StatefulWidget {
+  const SideStakeOfferSheet({
+    super.key,
+    required this.table,
+    required this.me,
+    required this.starterId,
+    required this.receiverId,
+  });
+
+  final KartaTable table;
+  final String? me;
+  final String starterId;
+  final String receiverId;
+
+  @override
+  State<SideStakeOfferSheet> createState() => _SideStakeOfferSheetState();
+}
+
+class _SideStakeOfferSheetState extends State<SideStakeOfferSheet> {
+  late String _backed = widget.receiverId;
+  int? _amount;
+
+  String _name(String id) => id == widget.me ? context.l10n.commonYou : widget.table.nameOf(id).split(' ').first;
+
+  @override
+  Widget build(BuildContext context) {
+    // Up to 10× the table stake, never above 10,000 ETB.
+    final cap = (widget.table.stakeMinor * 10).clamp(500, 1000000);
+    final amounts = [for (final birr in _quickBirr) birr * 100].where((v) => v <= cap).toList();
+    final amount = _amount;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(context.l10n.offerAStake, style: AppType.ui(size: 18, weight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(
+            context.l10n.offerSheetText,
+            style: AppType.ui(size: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: widget.starterId, label: Text(context.l10n.offerDeals(_name(widget.starterId)))),
+              ButtonSegment(value: widget.receiverId, label: Text(context.l10n.offerChooses(_name(widget.receiverId)))),
+            ],
+            selected: {_backed},
+            onSelectionChanged: (value) => setState(() => _backed = value.first),
+          ),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final value in amounts)
+              ChoiceChip(
+                label: Text(MoneyFormatter.compactEtb(value)),
+                selected: amount == value,
+                onSelected: (_) => setState(() => _amount = value),
+              ),
+          ]),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: amount == null ? null : () => Navigator.pop(context, (_backed, amount)),
+            child: Text(amount == null
+                ? context.l10n.chooseAnAmount
+                : context.l10n.offerAmountOn(MoneyFormatter.compactEtb(amount), _name(_backed))),
+          ),
+        ]),
+      ),
     );
   }
 }

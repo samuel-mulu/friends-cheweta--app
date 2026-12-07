@@ -7,6 +7,7 @@ import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/widgets/app_logo.dart';
 import 'package:friends_game_app/core/widgets/token_hop_loader.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Brand intro while the session is restored.
 ///
@@ -113,7 +114,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                     Opacity(
                       opacity: tagline,
                       child: Text(
-                        'Ludo, Dama and Karta with friends',
+                        context.l10n.splashTagline,
                         textAlign: TextAlign.center,
                         style: AppType.ui(size: 14.5, weight: FontWeight.w500, color: AppColors.muted),
                       ),
@@ -167,8 +168,8 @@ class _Waiting extends StatelessWidget {
     final status = seconds < 2
         ? ''
         : seconds < 6
-            ? 'Connecting…'
-            : 'Waking up the server, almost there…';
+            ? context.l10n.splashConnecting
+            : context.l10n.splashWaking;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       const TokenHopLoader(),
       const SizedBox(height: 14),
@@ -201,7 +202,7 @@ class _RetryPanel extends StatelessWidget {
           style: FilledButton.styleFrom(backgroundColor: AppColors.gold, foregroundColor: AppColors.onGold),
           onPressed: onRetry,
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Try again'),
+          label: Text(context.l10n.commonTryAgain),
         ),
       ]);
 }

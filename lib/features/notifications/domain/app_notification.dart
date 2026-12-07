@@ -1,3 +1,5 @@
+import 'package:friends_game_app/l10n/l10n.dart';
+
 class AppNotification {
   const AppNotification({required this.id, required this.type, required this.title, required this.message, required this.createdAt, this.readAt, this.data});
   final String id;
@@ -12,7 +14,7 @@ class AppNotification {
   factory AppNotification.fromJson(Map<String, dynamic> json) => AppNotification(
         id: json['id']?.toString() ?? '',
         type: json['type']?.toString() ?? 'SYSTEM',
-        title: json['title']?.toString() ?? 'Notification',
+        title: json['title']?.toString() ?? appL10n.notification,
         message: json['message']?.toString() ?? '',
         createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
         readAt: DateTime.tryParse(json['readAt']?.toString() ?? ''),

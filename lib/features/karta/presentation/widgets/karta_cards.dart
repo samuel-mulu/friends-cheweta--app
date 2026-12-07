@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/core/widgets/app_logo.dart';
 import 'package:friends_game_app/features/karta/domain/karta_models.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Karta's look: a green felt table with gold accents, classic white card
 /// faces, and a Friends card back (navy, gold lattice, the F monogram).
@@ -36,7 +37,7 @@ class KartaRankCard extends StatelessWidget {
     final suit = TextStyle(fontSize: width * 0.17, height: 1);
     final gold = selected || glow;
     return Semantics(
-      label: 'Rank $rank',
+      label: context.l10n.kartaRankLabel(rank),
       selected: selected,
       child: Container(
         width: size.width,
@@ -85,7 +86,12 @@ class KartaCardFace extends StatelessWidget {
     final corner = TextStyle(color: color, fontSize: width * 0.2, fontWeight: FontWeight.w800, height: 1);
     final face = ['J', 'Q', 'K'].contains(card.rank);
     return Semantics(
-      label: '${card.rank} of ${card.suit.name}',
+      label: context.l10n.kartaCardLabel(card.rank, switch (card.suit) {
+        KartaSuit.spades => context.l10n.suitSpades,
+        KartaSuit.hearts => context.l10n.suitHearts,
+        KartaSuit.diamonds => context.l10n.suitDiamonds,
+        KartaSuit.clubs => context.l10n.suitClubs,
+      }),
       child: Container(
         width: size.width,
         height: size.height,
@@ -339,6 +345,133 @@ class _KartaThrowInState extends State<KartaThrowIn> with SingleTickerProviderSt
           ),
         );
       },
+    );
+  }
+}
+
+/// The dealer shuffling by hand: the deck splits into two packets that tilt
+/// apart, the cards riffle back together one by one from alternate sides,
+/// and the deck is squared up with a tap. Plays once each time [seq]
+/// changes (on both phones); otherwise shows [child], the resting deck.
+class KartaShuffle extends StatefulWidget {
+  const KartaShuffle({
+    super.key,
+    required this.seq,
+    required this.child,
+    this.width = 70,
+    this.duration = const Duration(milliseconds: 950),
+    this.onDone,
+  });
+
+  final int seq;
+  final Widget child;
+  final double width;
+  final Duration duration;
+  final VoidCallback? onDone;
+
+  @override
+  State<KartaShuffle> createState() => _KartaShuffleState();
+}
+
+class _KartaShuffleState extends State<KartaShuffle> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: widget.duration)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        if (mounted) setState(() {});
+        widget.onDone?.call();
+      }
+    });
+
+  /// Cards that fall in the riffle (alternating packets).
+  static const _riffle = 8;
+
+  @override
+  void didUpdateWidget(covariant KartaShuffle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.seq != oldWidget.seq) {
+      final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      _controller.duration = reduceMotion ? const Duration(milliseconds: 260) : widget.duration;
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool get _playing => _controller.isAnimating;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_playing) return widget.child;
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => reduceMotion ? _bounce(_controller.value) : _hands(_controller.value),
+    );
+  }
+
+  /// Reduced motion: a single small hop of the deck.
+  Widget _bounce(double t) => Transform.translate(offset: Offset(0, -6 * math.sin(t * math.pi)), child: widget.child);
+
+  Widget _hands(double t) {
+    final w = widget.width;
+    final size = kartaCardSize(w);
+    // 0–0.22 split, 0.22–0.78 riffle, 0.78–1 square up.
+    final split = Curves.easeOut.transform((t / 0.22).clamp(0.0, 1.0));
+    final riffle = ((t - 0.22) / 0.56).clamp(0.0, 1.0);
+    final square = ((t - 0.78) / 0.22).clamp(0.0, 1.0);
+    final gather = Curves.easeInOut.transform(riffle); // the packets close in as they empty
+    final apart = w * 0.62 * split * (1 - gather);
+    final tilt = 0.22 * split * (1 - gather);
+    final fallen = (riffle * _riffle).floor();
+    final perPacket = 3;
+    final leftLeft = (perPacket - (fallen / 2).ceil()).clamp(0, perPacket);
+    final rightLeft = (perPacket - (fallen / 2).floor()).clamp(0, perPacket);
+    final tap = math.sin(square * math.pi) * 0.05;
+
+    Widget packet(int cards, double dx, double angle) => Transform.translate(
+          offset: Offset(dx, -4 * split * (1 - gather)),
+          child: Transform.rotate(
+            angle: angle,
+            alignment: angle < 0 ? Alignment.bottomRight : Alignment.bottomLeft,
+            child: SizedBox(
+              width: size.width,
+              height: size.height,
+              child: Stack(clipBehavior: Clip.none, children: [
+                for (var i = 0; i < cards; i++) Positioned(left: i * 0.8, top: -i * 1.6, child: KartaCardBack(width: w)),
+              ]),
+            ),
+          ),
+        );
+
+    return Center(
+      child: SizedBox(
+        width: size.width,
+        height: size.height,
+        child: Stack(clipBehavior: Clip.none, children: [
+          // The pile the riffled cards fall onto (it grows, then is tapped square).
+          Positioned.fill(
+            child: Transform.scale(
+              scale: 1 + tap,
+              child: Stack(clipBehavior: Clip.none, children: [
+                for (var i = 0; i < math.max(1, fallen); i++)
+                  Positioned(
+                    left: (i.isEven ? -1.0 : 1.0) * (1 - square) * 2.5,
+                    top: -i * 1.2 * (1 - square * 0.5),
+                    child: Transform.rotate(angle: (i.isEven ? -0.04 : 0.04) * (1 - square), child: KartaCardBack(width: w)),
+                  ),
+              ]),
+            ),
+          ),
+          if (t < 0.8) ...[
+            Positioned(left: 0, top: 0, child: packet(leftLeft, -apart, -tilt)),
+            Positioned(left: 0, top: 0, child: packet(rightLeft, apart, tilt)),
+          ],
+        ]),
+      ),
     );
   }
 }

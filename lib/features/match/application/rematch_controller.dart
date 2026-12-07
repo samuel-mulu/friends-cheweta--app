@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/socket/realtime_event.dart';
+import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/live_lobby/domain/lobby_challenge.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class RematchState {
   const RematchState({this.finishedMatchId, this.offer, this.busy = false, this.message, this.newMatchId});
@@ -27,8 +29,10 @@ class RematchState {
       );
 }
 
-/// Rematch flow for the result screen. The server owns the offer; this only
-/// mirrors it, and re-reads it (`challenge:active`) after a reconnect.
+/// Rematch flow for the result screen, for 1v1 and 3–4 players. The server
+/// owns the offer; this only mirrors it (including who has said yes so far,
+/// via `challenge:updated`) and re-reads it (`challenge:active`) after a
+/// reconnect.
 class RematchController extends Notifier<RematchState> {
   final _uuid = const Uuid();
   StreamSubscription<RealtimeEvent>? _events;
@@ -68,11 +72,17 @@ class RematchController extends Notifier<RematchState> {
     if (offer == null || state.busy) return;
     final ack = await _send('challenge:accept', {'challengeId': offer.id});
     final data = ack['data'];
-    final newMatchId = ack['ok'] == true && data is Map ? LobbyChallenge.fromJson(Map<String, dynamic>.from(data)).matchId : null;
+    final answer = ack['ok'] == true && data is Map ? LobbyChallenge.fromJson(Map<String, dynamic>.from(data)) : null;
+    final newMatchId = answer?.matchId;
     if (newMatchId != null) {
       state = state.copyWith(busy: false, newMatchId: newMatchId);
+    } else if (answer != null) {
+      // 3–4 players: my yes is counted; the others still have to answer.
+      state = state.copyWith(busy: false, offer: answer);
     } else if (ack['ok'] != true) {
       state = state.copyWith(busy: false, clearOffer: true, message: _message(ack));
+    } else {
+      state = state.copyWith(busy: false);
     }
   }
 
@@ -111,18 +121,32 @@ class RematchController extends Notifier<RematchState> {
     final challenge = LobbyChallenge.fromJson(data);
     if (challenge.sourceMatchId != state.finishedMatchId) return;
 
+    final me = ref.read(authControllerProvider).user?.id;
+    final by = challenge.endedBy;
+    final who = by == null || by == me ? null : challenge.nameOf(by).split(' ').first;
     switch (event.name) {
       case 'challenge:created':
       case 'challenge:received':
         state = state.copyWith(offer: challenge, busy: false, clearMessage: true);
+      case 'challenge:updated':
+        // Someone else said yes (3–4 players).
+        if (state.offer?.id == challenge.id || state.offer == null) state = state.copyWith(offer: challenge, busy: false);
       case 'challenge:accepted':
         state = state.copyWith(busy: false, newMatchId: challenge.matchId);
       case 'challenge:rejected':
-        state = state.copyWith(clearOffer: true, busy: false, message: 'Rematch declined.');
+        state = state.copyWith(
+          clearOffer: true,
+          busy: false,
+          message: who == null ? appL10n.rematchOff : appL10n.rematchOffBy(who),
+        );
       case 'challenge:cancelled':
-        state = state.copyWith(clearOffer: true, busy: false, message: 'Rematch cancelled.');
+        state = state.copyWith(
+          clearOffer: true,
+          busy: false,
+          message: who == null ? appL10n.rematchCancelled : appL10n.rematchCancelledBy(who),
+        );
       case 'challenge:expired':
-        state = state.copyWith(clearOffer: true, busy: false, message: 'Rematch offer expired.');
+        state = state.copyWith(clearOffer: true, busy: false, message: appL10n.rematchExpired);
     }
   }
 
@@ -131,7 +155,7 @@ class RematchController extends Notifier<RematchState> {
     try {
       return await ref.read(gameSocketServiceProvider).emitWithAck(event, {'commandId': _uuid.v4(), ...payload});
     } catch (_) {
-      return {'ok': false, 'message': 'Connection problem. Try again.'};
+      return {'ok': false, 'message': appL10n.connectionProblem};
     }
   }
 
@@ -143,12 +167,12 @@ class RematchController extends Notifier<RematchState> {
   }
 
   String _message(Map<String, dynamic> ack) => switch (ack['code']?.toString()) {
-        'CHALLENGE_ALREADY_PENDING' => 'A rematch is already pending.',
-        'REMATCH_EXPIRED' => 'The rematch window has closed.',
-        'INSUFFICIENT_BALANCE_FOR_MATCH' => 'A player does not have enough balance for the stake.',
-        'LOBBY_ACTIVE_MATCH' => 'A player is already in another match.',
-        'CHALLENGE_NOT_PENDING' || 'CHALLENGE_EXPIRED' => 'That rematch is no longer available.',
-        _ => ack['message']?.toString() ?? 'Rematch request failed.',
+        'CHALLENGE_ALREADY_PENDING' => appL10n.rematchPending,
+        'REMATCH_EXPIRED' => appL10n.rematchWindowClosed,
+        'INSUFFICIENT_BALANCE_FOR_MATCH' => appL10n.rematchLowBalance,
+        'LOBBY_ACTIVE_MATCH' => appL10n.rematchPlayerBusy,
+        'CHALLENGE_NOT_PENDING' || 'CHALLENGE_EXPIRED' => appL10n.rematchGone,
+        _ => serverText(ack['message']?.toString()) ?? appL10n.rematchFailed,
       };
 }
 

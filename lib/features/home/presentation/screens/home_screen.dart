@@ -6,6 +6,7 @@ import 'package:friends_game_app/features/game_hub/presentation/controllers/game
 import 'package:friends_game_app/features/game_hub/presentation/screens/game_lobby_screen.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/game_grid.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// The hub: games you can play now first, then a friend's code, then what is coming.
 class HomeScreen extends ConsumerWidget {
@@ -27,14 +28,14 @@ class HomeScreen extends ConsumerWidget {
           constraints: const BoxConstraints(maxWidth: 1100),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            children: const [
-              SectionHeader(title: 'Play now'),
-              LiveGamesGrid(),
-              SizedBox(height: 12),
-              _JoinCodeCard(),
-              SizedBox(height: 28),
-              SectionHeader(title: 'Coming soon'),
-              UpcomingGamesRow(),
+            children: [
+              SectionHeader(title: context.l10n.playNow),
+              const LiveGamesGrid(),
+              const SizedBox(height: 12),
+              const _JoinCodeCard(),
+              const SizedBox(height: 28),
+              SectionHeader(title: context.l10n.comingSoon),
+              const UpcomingGamesRow(),
             ],
           ),
         ),
@@ -64,8 +65,8 @@ class _JoinCodeCard extends ConsumerWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Got a code from a friend?', style: theme.textTheme.titleSmall),
-            Text('Enter it to start your match.', style: theme.textTheme.bodySmall),
+            Text(context.l10n.gotCode, style: theme.textTheme.titleSmall),
+            Text(context.l10n.gotCodeText, style: theme.textTheme.bodySmall),
           ]),
         ),
         Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),

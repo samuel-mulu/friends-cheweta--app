@@ -5,6 +5,8 @@ import 'package:friends_game_app/core/theme/app_theme.dart';
 import 'package:friends_game_app/features/auth/domain/auth_state.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/auth/presentation/screens/login_screen.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
+import 'package:friends_game_app/core/l10n/app_language.dart';
 
 /// Signed out, with an optional error; records sign-in attempts.
 class _SignedOut extends AuthController {
@@ -22,7 +24,9 @@ class _SignedOut extends AuthController {
   }
 }
 
-Future<_SignedOut> _show(WidgetTester tester, {Size size = const Size(412, 900), double textScale = 1, String? error}) async {
+Future<_SignedOut> _show(WidgetTester tester, {Size size = const Size(412, 900), double textScale = 1, String? error, AppLanguage language = AppLanguage.en}) async {
+  AppLanguage.current = language;
+  addTearDown(() => AppLanguage.current = AppLanguage.en);
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.resetPhysicalSize);
@@ -32,6 +36,9 @@ Future<_SignedOut> _show(WidgetTester tester, {Size size = const Size(412, 900),
     overrides: [authControllerProvider.overrideWith(() => auth)],
     child: MaterialApp(
       theme: AppTheme.dark(),
+      locale: language.locale,
+      supportedLocales: AppL10n.supportedLocales,
+      localizationsDelegates: AppL10n.delegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
@@ -52,6 +59,18 @@ void main() {
       expect(find.text('Sign in'), findsOneWidget);
       expect(find.text('Create an account'), findsOneWidget);
       expect(find.bySemanticsLabel('Ludo, Dama and Karta'), findsOneWidget);
+    });
+  }
+
+  for (final language in [AppLanguage.am, AppLanguage.ti, AppLanguage.om]) {
+    testWidgets('${language.englishName}: sign in fits a 320×640 phone at text ×1.3', (tester) async {
+      await _show(tester, size: const Size(320, 640), textScale: 1.3, language: language);
+      expect(tester.takeException(), isNull);
+      final l = lookupAppLocalizations(language.locale);
+      expect(find.text(l.authWelcomeBack), findsOneWidget);
+      expect(find.text(l.authSignIn), findsOneWidget);
+      // The language button is in reach before signing in.
+      expect(find.byIcon(Icons.language_rounded), findsOneWidget);
     });
   }
 

@@ -4,6 +4,7 @@ import 'package:friends_game_app/features/chat/application/match_chat_controller
 import 'package:friends_game_app/features/match/application/practice_launcher.dart';
 import 'package:friends_game_app/features/match/application/match_reactions_controller.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_chat_sheet.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Quick reactions picker; sends the chosen one to the match.
 Future<void> showMatchReactionPicker(BuildContext context, WidgetRef ref) async {
@@ -51,16 +52,16 @@ Future<bool> confirmLeaveMatch(BuildContext context, String matchId) async {
   return await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(practice ? 'Leave practice?' : 'Leave the match?'),
+          title: Text(practice ? context.l10n.leavePracticeTitle : context.l10n.leaveMatchTitle),
           content: Text(practice
-              ? 'This practice game ends here. It is free, so nothing is taken from your wallet.'
-              : 'Leaving now forfeits this match and your stake.'),
+              ? context.l10n.leavePracticeMatchText
+              : context.l10n.leaveMatchText),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Wait')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.commonWait)),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Leave'),
+              child: Text(context.l10n.commonLeave),
             ),
           ],
         ),

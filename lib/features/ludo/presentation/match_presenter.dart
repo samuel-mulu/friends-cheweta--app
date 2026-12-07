@@ -10,6 +10,7 @@ import 'package:friends_game_app/features/ludo/domain/ludo_seats.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_geometry.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_seat.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Text + color of the "YOUR TURN" pill.
 class TurnBannerData {
@@ -110,17 +111,17 @@ class MatchPresenter {
                 : LudoDiceVisualState.disabled;
 
     final status = snapshot.missedCapturePlayerIds.contains(userId)
-        ? 'Missed a capture'
+        ? appL10n.ludoMissedCapture
         : resigned
-        ? 'Left'
+        ? appL10n.ludoLeft
         : rankIndex >= 0
-            ? (rankIndex == 0 ? 'Winner' : 'Finished')
+            ? (rankIndex == 0 ? appL10n.ludoWinner : appL10n.ludoFinished)
             : preGame
-                ? (startRolled ? 'Rolled' : (startCandidate ? (isMe ? 'Tap to roll' : 'Rolling…') : null))
+                ? (startRolled ? appL10n.ludoRolled : (startCandidate ? (isMe ? appL10n.ludoTapToRoll : appL10n.ludoRolling) : null))
                 : active
                     ? (game.turnPhase == LudoTurnPhase.waitingForMove
-                        ? (isMe ? 'Move a token' : 'Moving…')
-                        : (isMe ? 'Your turn' : 'Rolling…'))
+                        ? (isMe ? appL10n.ludoMoveToken : appL10n.ludoMoving)
+                        : (isMe ? appL10n.ludoYourTurn : appL10n.ludoRolling))
                     : null;
 
     final reaction = reactions[userId];
@@ -236,73 +237,80 @@ class MatchPresenter {
 
   TurnBannerData get banner {
     LudoMatchParticipant? find(String? id) => participants.where((p) => p.userId == id).firstOrNull;
-    String name(String? id) => (find(id)?.displayLabel() ?? 'Player').toUpperCase();
+    String name(String? id) => (find(id)?.displayLabel() ?? appL10n.commonPlayer).toUpperCase();
+    final l = appL10n;
     const gold = Color(0xFFFFC83D);
 
-    if (timeline.isCatchingUp) return const TurnBannerData('CATCHING UP…', gold);
+    if (timeline.isCatchingUp) return TurnBannerData(l.bannerCatchingUp, gold);
 
     if (game.phase == LudoMatchPhase.finished) {
       final winner = game.winnerOrder.firstOrNull;
-      return TurnBannerData(winner == me ? 'YOU WON!' : '${name(winner)} WON', find(winner)?.color?.color ?? gold,
+      return TurnBannerData(winner == me ? l.bannerYouWon : l.bannerNameWon(name(winner)), find(winner)?.color?.color ?? gold,
           mine: winner == me);
     }
     if (game.phase == LudoMatchPhase.preGame) {
       final start = snapshot.startingRoll;
       final mine = me != null && start.candidatePlayerIds.contains(me) && !start.rolls.containsKey(me);
       if (mine) {
-        return TurnBannerData(start.round > 1 ? 'TIE! ROLL AGAIN' : 'ROLL TO START', find(me)?.color?.color ?? gold,
+        return TurnBannerData(start.round > 1 ? l.bannerTieRollAgain : l.bannerRollToStart, find(me)?.color?.color ?? gold,
             mine: true);
       }
-      return const TurnBannerData('WHO STARTS?', gold);
+      return TurnBannerData(l.bannerWhoStarts, gold);
     }
 
     final current = game.currentPlayerId;
     final color = find(current)?.color?.color ?? gold;
     switch (timeline.current) {
       case LudoNoticeScene(:final kind, :final playerId):
-        final who = playerId == me ? 'YOU' : name(playerId);
+        final who = name(playerId);
         final mine = playerId == me;
         return TurnBannerData(
           switch (kind) {
-            LudoNoticeKind.thirdSix => 'THREE SIXES — $who LOSE${mine ? '' : 'S'} THE TURN',
-            LudoNoticeKind.missedCapture => '$who SKIPPED A CAPTURE — OUT',
-            LudoNoticeKind.out => mine ? 'YOU ARE OUT' : '$who IS OUT',
-            LudoNoticeKind.noLegalMove => 'NO MOVE FOR $who',
+            LudoNoticeKind.thirdSix => mine ? l.bannerThreeSixesYou : l.bannerThreeSixes(who),
+            LudoNoticeKind.missedCapture => mine ? l.bannerSkippedYou : l.bannerSkipped(who),
+            LudoNoticeKind.out => mine ? l.bannerYouAreOut : l.bannerNameOut(who),
+            LudoNoticeKind.noLegalMove => mine ? l.bannerNoMoveYou : l.bannerNoMove(who),
           },
           find(playerId)?.color?.color ?? gold,
           mine: playerId == me,
         );
-      case LudoExtraRollScene(:final playerId):
-        return TurnBannerData(playerId == me ? 'EXTRA ROLL!' : '${name(playerId)} ROLLS AGAIN',
-            find(playerId)?.color?.color ?? gold, mine: playerId == me);
+      case LudoExtraRollScene(:final playerId, :final isYardTry, :final tryNumber, :final tries):
+        final mine = playerId == me;
+        return TurnBannerData(
+          isYardTry
+              ? (mine ? l.bannerYardTry(tryNumber, tries) : l.bannerYardTryOther(name(playerId), tryNumber, tries))
+              : (mine ? l.bannerExtraRoll : l.bannerRollsAgain(name(playerId))),
+          find(playerId)?.color?.color ?? gold,
+          mine: mine,
+        );
       default:
         break;
     }
-    return current == me ? TurnBannerData('YOUR TURN', color, mine: true) : TurnBannerData("${name(current)}'S TURN", color);
+    return current == me ? TurnBannerData(l.bannerYourTurn, color, mine: true) : TurnBannerData(l.bannerNameTurn(name(current)), color);
   }
 
   /// Standing hint under the board (empty while animations play).
   String get hint {
-    if (timeline.isCatchingUp) return 'Catching up…';
+    if (timeline.isCatchingUp) return appL10n.hintCatchingUp;
     // Why the match ended, when someone skipped a possible capture.
     if (game.phase == LudoMatchPhase.finished && snapshot.missedCapturePlayerIds.isNotEmpty) {
       final missed = snapshot.missedCapturePlayerIds.first;
-      if (missed == me) return 'You could send a token home but moved another: the match is lost.';
-      final who = participants.where((p) => p.userId == missed).firstOrNull?.displayLabel() ?? 'A player';
-      return '$who could send a token home but moved another: they lose.';
+      if (missed == me) return appL10n.hintYouMissed;
+      final who = participants.where((p) => p.userId == missed).firstOrNull?.displayLabel() ?? appL10n.aPlayer;
+      return appL10n.hintTheyMissed(who);
     }
     if (timeline.blocking || !drained || game.currentPlayerId != me || game.phase != LudoMatchPhase.playing) return '';
-    return game.turnPhase == LudoTurnPhase.waitingForMove ? 'Tap a glowing token to move' : 'Tap your dice to roll';
+    return game.turnPhase == LudoTurnPhase.waitingForMove ? appL10n.hintTapToken : appL10n.hintTapDice;
   }
 
   /// Why a tap on the board did nothing; null when nothing needs saying.
   String? get tapExplanation {
-    if (!online) return 'Reconnecting…';
+    if (!online) return appL10n.reconnecting;
     if (timeline.blocking || timeline.isCatchingUp || game.phase == LudoMatchPhase.finished) return null; // the hint returns right after
-    if (game.phase == LudoMatchPhase.preGame) return 'Tap your dice to roll';
-    if (game.currentPlayerId != me) return 'Wait for your turn';
-    if (game.turnPhase == LudoTurnPhase.waitingForRoll) return 'Roll your dice first';
-    return 'Tap a glowing token';
+    if (game.phase == LudoMatchPhase.preGame) return appL10n.hintTapDice;
+    if (game.currentPlayerId != me) return appL10n.hintWaitTurn;
+    if (game.turnPhase == LudoTurnPhase.waitingForRoll) return appL10n.hintRollFirst;
+    return appL10n.hintTapGlowing;
   }
 
   /// Participants with colors filled from the game state (any player count).
@@ -311,7 +319,7 @@ class MatchPresenter {
     if (participants.isEmpty) {
       return [
         for (final (index, player) in snapshot.game.players.indexed)
-          LudoMatchParticipant(userId: player.userId, fullName: 'Player', seat: index, color: player.color),
+          LudoMatchParticipant(userId: player.userId, fullName: appL10n.commonPlayer, seat: index, color: player.color),
       ];
     }
     return [

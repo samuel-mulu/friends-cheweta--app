@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:friends_game_app/core/audio/game_sound_service.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/match/application/match_voice_controller.dart';
@@ -42,22 +44,34 @@ class FakeVoiceRoom implements VoiceRoom {
   Future<void> dispose() async => disposed = true;
 }
 
+/// Game sounds that finish loading when the test says so.
+class FakeSounds extends GameSoundService {
+  FakeSounds() : super(null);
+  Completer<void> loaded = Completer<void>()..complete();
+
+  @override
+  Future<void> whenLoaded() => loaded.future;
+}
+
 void main() {
   late FakeSocket socket;
   late FakeVoiceRoom room;
   late ProviderContainer container;
+  late FakeSounds sounds;
   var ticket = <String, dynamic>{
     'ok': true,
     'data': {'url': 'wss://voice.test', 'token': 't', 'room': 'match-m1', 'canSpeak': true},
   };
 
   setUp(() {
+    sounds = FakeSounds();
     room = FakeVoiceRoom();
     socket = FakeSocket()..reply = (event, _) => event == 'voice:ticket' ? ticket : {'ok': true};
     container = ProviderContainer(overrides: [
       gameSocketServiceProvider.overrideWithValue(socket),
       authControllerProvider.overrideWith(SignedInAs.new),
       voiceRoomFactoryProvider.overrideWithValue(() => room),
+      gameSoundServiceProvider.overrideWithValue(sounds),
     ]);
   });
   tearDown(() => container.dispose());
@@ -95,6 +109,18 @@ void main() {
     expect(state().available, isFalse);
   });
 
+  test('asked before the server joined us to the match: it asks again and connects', () async {
+    var asks = 0;
+    socket.reply = (event, _) {
+      if (event != 'voice:ticket') return {'ok': true};
+      asks++;
+      return asks == 1 ? {'ok': false, 'code': 'PLAYER_NOT_IN_MATCH'} : ticket;
+    };
+    await voice().attach('m1');
+    expect(asks, 2);
+    expect(state().status, VoiceStatus.live);
+  });
+
   test('no voice for this match (admin off, not set up, practice): nothing shows, the game goes on', () async {
     ticket = {'ok': false, 'code': 'VOICE_OFF'};
     await voice().attach('m1');
@@ -116,6 +142,30 @@ void main() {
     room.ended$.add(null);
     await flush();
     expect(state().status, VoiceStatus.failed);
+  });
+
+  test('voice starts only after the game sounds loaded (they would switch voice to the earpiece)', () async {
+    sounds.loaded = Completer<void>();
+    final joining = voice().attach('m1');
+    await flush();
+    await flush();
+    expect(room.url, isNull, reason: 'waits while the game sounds load');
+    sounds.loaded.complete();
+    await joining;
+    expect(room.url, 'wss://voice.test');
+    expect(state().status, VoiceStatus.live);
+  });
+
+  test('sounds that never finish loading delay voice by at most a few seconds', () {
+    fakeAsync((async) {
+      sounds.loaded = Completer<void>(); // never completes
+      voice().attach('m1');
+      async.flushMicrotasks();
+      expect(room.url, isNull);
+      async.elapse(MatchVoiceController.soundsWait);
+      async.flushMicrotasks();
+      expect(room.url, 'wss://voice.test');
+    });
   });
 
   testWidgets('top-bar pill and seat marks: tap my mark to talk, tap theirs to mute', (tester) async {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 enum LudoColor { red, green, yellow, blue }
 
@@ -23,6 +24,31 @@ extension LudoColorX on LudoColor {
         LudoColor.yellow => 26,
         LudoColor.blue => 39,
       };
+
+  /// "Red", "Green"…
+  String get label => switch (this) {
+        LudoColor.red => appL10n.colorRed,
+        LudoColor.green => appL10n.colorGreen,
+        LudoColor.yellow => appL10n.colorYellow,
+        LudoColor.blue => appL10n.colorBlue,
+      };
+
+  /// As the server writes it: RED, GREEN, YELLOW, BLUE.
+  String get wire => name.toUpperCase();
+
+  /// The corner across the board: in 1v1 the other player always sits there.
+  LudoColor get opposite => switch (this) {
+        LudoColor.red => LudoColor.yellow,
+        LudoColor.yellow => LudoColor.red,
+        LudoColor.green => LudoColor.blue,
+        LudoColor.blue => LudoColor.green,
+      };
+}
+
+/// A colour from the server (RED…); null for none or anything unknown.
+LudoColor? ludoColorFromWire(Object? value) {
+  final text = value?.toString().toLowerCase();
+  return LudoColor.values.where((color) => color.name == text).firstOrNull;
 }
 
 enum LudoDiceVisualState {

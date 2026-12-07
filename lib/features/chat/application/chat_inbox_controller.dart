@@ -4,6 +4,7 @@ import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/chat/domain/direct_message.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class ChatInboxState {
   const ChatInboxState({this.conversations = const [], this.loading = false, this.error, this.openPeerId});
@@ -66,10 +67,10 @@ class ChatInboxController extends Notifier<ChatInboxState> {
             .toList(growable: false);
         state = state.copyWith(conversations: list, loading: false);
       } else {
-        state = state.copyWith(loading: false, error: ack['message']?.toString() ?? 'Could not load messages.');
+        state = state.copyWith(loading: false, error: serverText(ack['message']?.toString()) ?? appL10n.messagesLoadFailed);
       }
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'Could not load messages.');
+      state = state.copyWith(loading: false, error: appL10n.messagesLoadFailed);
     }
   }
 

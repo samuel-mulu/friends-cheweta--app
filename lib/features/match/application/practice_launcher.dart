@@ -7,31 +7,51 @@ import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/variant_picker.dart';
+import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_color_picker.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Free practice against the computer (server-run bot, no stake).
 enum PracticeLevel {
-  easy('EASY', 'Easy', 'Relaxed bot that moves at random.', Icons.sentiment_satisfied_alt_rounded),
-  normal('NORMAL', 'Normal', 'Goes for captures whenever it can.', Icons.sports_esports_rounded),
-  hard('HARD', 'Hard', 'Plays safe, hunts and escapes like a pro.', Icons.local_fire_department_rounded);
+  easy('EASY', Icons.sentiment_satisfied_alt_rounded),
+  normal('NORMAL', Icons.sports_esports_rounded),
+  hard('HARD', Icons.local_fire_department_rounded);
 
-  const PracticeLevel(this.code, this.label, this.description, this.icon);
+  const PracticeLevel(this.code, this.icon);
   final String code;
-  final String label;
-  final String description;
   final IconData icon;
 
+  String get label => switch (this) {
+        PracticeLevel.easy => appL10n.levelEasy,
+        PracticeLevel.normal => appL10n.levelNormal,
+        PracticeLevel.hard => appL10n.levelHard,
+      };
+
+  String get description => switch (this) {
+        PracticeLevel.easy => appL10n.levelEasyText,
+        PracticeLevel.normal => appL10n.levelNormalText,
+        PracticeLevel.hard => appL10n.levelHardText,
+      };
+
   /// How this bot plays in [gameCode].
-  String describe(String gameCode) => gameCode == GameCodes.dama
-      ? switch (this) {
-          PracticeLevel.easy => 'Relaxed bot that moves at random.',
-          PracticeLevel.normal => 'Looks a move ahead and punishes loose pieces.',
-          PracticeLevel.hard => 'Reads several moves deep. Bring your best.',
-        }
-      : description;
+  String describe(String gameCode) => switch (gameCode) {
+        GameCodes.dama => switch (this) {
+            PracticeLevel.easy => appL10n.levelEasyText,
+            PracticeLevel.normal => appL10n.levelDamaNormalText,
+            PracticeLevel.hard => appL10n.levelDamaHardText,
+          },
+        // Karta is pure luck: every bot calls and deals at a steady pace.
+        GameCodes.karta => appL10n.levelKartaText,
+        _ => description,
+      };
 }
 
-typedef PracticeStart = ({String matchId, String gameCode});
+/// Where practice opens: a match, or (Karta 3–4 players) a practice room.
+typedef PracticeStart = ({String matchId, String gameCode, String? tableId});
+
+/// Games whose practice can seat more than one bot (Karta: a practice room).
+const practiceMultiGameCodes = {GameCodes.ludo, GameCodes.karta};
 
 /// Last level chosen this session (for "Play again" on the result screen).
 final lastPracticeLevelProvider = StateProvider<PracticeLevel?>((ref) => null);
@@ -65,22 +85,32 @@ class PracticeLauncher {
       if (gameCode == GameCodes.ludo) 'tokensToWin': tokensToWin,
       if (gameCode != GameCodes.ludo) 'game': gameCode,
       if (variant != null && variant.gameCode == gameCode) 'rulesVersion': variant.rulesVersion,
-      if (gameCode == GameCodes.ludo && players > 2) 'players': players,
+      if (practiceMultiGameCodes.contains(gameCode) && players > 2) 'players': players,
+      // My Ludo colour (absent = random); the bots take the rest. Three
+      // players: always drawn by the server.
+      if (gameCode == GameCodes.ludo && ludoPlayersChooseColors(players) && _ref.read(playerPreferencesProvider).ludoColor != null)
+        'color': _ref.read(playerPreferencesProvider).ludoColor!.wire,
     });
     final data = ack['data'];
     final matchId = ack['ok'] == true && data is Map ? data['matchId']?.toString() : null;
-    if (matchId == null || matchId.isEmpty) {
+    final tableId = ack['ok'] == true && data is Map ? data['tableId']?.toString() : null;
+    if ((matchId == null || matchId.isEmpty) && (tableId == null || tableId.isEmpty)) {
       throw PracticeStartException(switch (ack['code']?.toString()) {
-        'LOBBY_ACTIVE_MATCH' => 'Finish your current match first.',
-        'PRACTICE_UNAVAILABLE' => 'Practice is not available right now.',
+        'LOBBY_ACTIVE_MATCH' => appL10n.errActiveMatch,
+        'TABLE_ALREADY_SEATED' => appL10n.practiceLeaveTable,
+        'PRACTICE_UNAVAILABLE' => appL10n.practiceUnavailable,
         // An older server: no tables yet.
-        _ when '${ack['message']}'.contains('players should not exist') => '3–4 player practice is not available yet. Try 1v1.',
-        _ => ack['message']?.toString() ?? 'Could not start practice.',
+        _ when '${ack['message']}'.contains('players should not exist') => appL10n.practiceGroupUnavailable,
+        _ => serverText(ack['message']?.toString()) ?? appL10n.practiceStartFailed,
       });
     }
     _ref.read(lastPracticeLevelProvider.notifier).state = level;
-    _ref.read(practiceMatchIdsProvider.notifier).update((ids) => {...ids, matchId});
-    return (matchId: matchId, gameCode: (data as Map)['gameCode']?.toString() ?? gameCode);
+    if (matchId != null && matchId.isNotEmpty) _ref.read(practiceMatchIdsProvider.notifier).update((ids) => {...ids, matchId});
+    return (
+      matchId: matchId ?? '',
+      gameCode: (data as Map)['gameCode']?.toString() ?? gameCode,
+      tableId: tableId == null || tableId.isEmpty ? null : tableId,
+    );
   }
 }
 
@@ -101,6 +131,7 @@ Future<void> showPracticeSheet(BuildContext context, WidgetRef ref, {String game
   final variants = GameVariants.of(gameCode);
   var variant = prefs.variantFor(gameCode);
   var goal = prefs.tokensToWin;
+  var color = prefs.ludoColor;
   var players = ref.read(practicePlayersProvider);
   final level = await showModalBottomSheet<PracticeLevel>(
     context: context,
@@ -113,11 +144,11 @@ Future<void> showPracticeSheet(BuildContext context, WidgetRef ref, {String game
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
-                child: SheetHeader(title: 'Practice vs computer', subtitle: 'Free. Does not count for stats or the leaderboard.'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                child: SheetHeader(title: context.l10n.practiceSheetTitle, subtitle: context.l10n.practiceSheetSubtitle),
               ),
-              if (variants.length > 1)
+              if (variants.length > 1 && !(gameCode == GameCodes.karta))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: VariantPicker(variants: variants, selected: variant, onChanged: (next) => setSheet(() => variant = next)),
@@ -127,10 +158,36 @@ Future<void> showPracticeSheet(BuildContext context, WidgetRef ref, {String game
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: GoalChips(selected: goal, onChanged: (next) => setSheet(() => goal = next)),
                 ),
+              if (practiceMultiGameCodes.contains(gameCode))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: PlayerCountChips(
+                    counts: const [2, 3, 4],
+                    selected: players,
+                    seats: gameCode == GameCodes.karta,
+                    onChanged: (next) => setSheet(() => players = next),
+                  ),
+                ),
+              if (gameCode == GameCodes.karta && players > 2)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: Text(
+                    context.l10n.practiceKartaRoom,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               if (gameCode == GameCodes.ludo)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: PlayerCountChips(counts: const [2, 3, 4], selected: players, onChanged: (next) => setSheet(() => players = next)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    LudoColorPicker(
+                      selected: ludoPlayersChooseColors(players) ? color : null,
+                      enabled: ludoPlayersChooseColors(players),
+                      onChanged: (next) => setSheet(() => color = next),
+                    ),
+                    const SizedBox(height: 6),
+                    LudoColorDeal(selected: color, room: players > 2, drawn: !ludoPlayersChooseColors(players)),
+                  ]),
                 ),
               for (final level in PracticeLevel.values)
                 ListTile(
@@ -151,6 +208,7 @@ Future<void> showPracticeSheet(BuildContext context, WidgetRef ref, {String game
   final preferences = ref.read(playerPreferencesProvider.notifier);
   if (variant != null) await preferences.setVariant(variant!);
   if (gameCode == GameCodes.ludo) await preferences.setTokensToWin(goal);
+  if (gameCode == GameCodes.ludo) await preferences.setLudoColor(color);
   ref.read(practicePlayersProvider.notifier).state = players;
   if (!context.mounted) return;
   await startPractice(context, ref, level, gameCode: gameCode);
@@ -170,8 +228,9 @@ Future<void> startPractice(BuildContext context, WidgetRef ref, PracticeLevel le
           variant: prefs.variantFor(gameCode),
           players: ref.read(practicePlayersProvider),
         );
-    if (context.mounted) context.go(GameRoutes.match(started.gameCode, started.matchId));
+    if (!context.mounted) return;
+    context.go(started.tableId != null ? GameRoutes.kartaTable : GameRoutes.match(started.gameCode, started.matchId));
   } catch (error) {
-    messenger.showSnackBar(SnackBar(content: Text(error is PracticeStartException ? error.message : 'Could not start practice.')));
+    messenger.showSnackBar(SnackBar(content: Text(error is PracticeStartException ? error.message : appL10n.practiceStartFailed)));
   }
 }

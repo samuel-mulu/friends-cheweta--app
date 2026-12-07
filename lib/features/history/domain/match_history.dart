@@ -1,3 +1,5 @@
+import 'package:friends_game_app/l10n/l10n.dart';
+
 class MatchParticipantSummary {
   const MatchParticipantSummary({required this.userId, required this.fullName, required this.seat, this.resultPosition});
   final String userId;
@@ -9,7 +11,7 @@ class MatchParticipantSummary {
     final user = json['user'] is Map ? Map<String, dynamic>.from(json['user'] as Map) : const <String, dynamic>{};
     return MatchParticipantSummary(
       userId: json['userId']?.toString() ?? user['id']?.toString() ?? '',
-      fullName: user['fullName']?.toString() ?? 'Player',
+      fullName: user['fullName']?.toString() ?? appL10n.commonPlayer,
       seat: int.tryParse(json['seat']?.toString() ?? '') ?? 0,
       resultPosition: int.tryParse(json['resultPosition']?.toString() ?? ''),
     );
@@ -80,7 +82,7 @@ class MatchHistoryItem {
     return MatchHistoryItem(
       id: json['id']?.toString() ?? '',
       status: json['status']?.toString() ?? 'UNKNOWN',
-      gameName: game['name']?.toString() ?? game['code']?.toString() ?? 'Game',
+      gameName: game['name']?.toString() ?? game['code']?.toString() ?? appL10n.reqGame,
       modeName: mode['name']?.toString() ?? mode['code']?.toString() ?? '',
       stakeAmountMinor: int.tryParse(json['stakeAmountMinor']?.toString() ?? '') ?? 0,
       participants: (json['participants'] as List? ?? const [])
@@ -138,3 +140,13 @@ class MatchReplay {
             .toList(),
       );
 }
+
+/// A match status in the app's language (unknown ones prettified).
+String matchStatusText(String status) => switch (status.toUpperCase()) {
+      'PENDING' => appL10n.statusWaiting,
+      'READY' => appL10n.statusReady,
+      'ACTIVE' || 'IN_PROGRESS' || 'PLAYING' => appL10n.statusInProgress,
+      'FINISHED' => appL10n.statusFinished,
+      'CANCELLED' => appL10n.statusCancelled,
+      _ => status.toLowerCase().replaceAll('_', ' ').split(' ').map((e) => e.isEmpty ? e : '${e[0].toUpperCase()}${e.substring(1)}').join(' '),
+    };

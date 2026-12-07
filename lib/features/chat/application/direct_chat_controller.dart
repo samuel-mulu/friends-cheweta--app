@@ -6,6 +6,7 @@ import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/chat/application/chat_inbox_controller.dart';
 import 'package:friends_game_app/features/chat/domain/direct_message.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class DirectChatState {
   const DirectChatState({
@@ -80,10 +81,10 @@ class DirectChatController extends AutoDisposeFamilyNotifier<DirectChatState, St
         state = state.copyWith(messages: _merge(messages), loading: false, hasMore: messages.length >= _page, clearError: true);
         unawaited(_markRead());
       } else {
-        state = state.copyWith(loading: false, error: ack['message']?.toString() ?? 'Could not load messages.');
+        state = state.copyWith(loading: false, error: serverText(ack['message']?.toString()) ?? appL10n.messagesLoadFailed);
       }
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'Could not load messages.');
+      state = state.copyWith(loading: false, error: appL10n.messagesLoadFailed);
     }
   }
 
@@ -118,9 +119,9 @@ class DirectChatController extends AutoDisposeFamilyNotifier<DirectChatState, St
         state = state.copyWith(sending: false, messages: _merge([DirectMessage.fromJson(Map<String, dynamic>.from(data))]));
         return true;
       }
-      state = state.copyWith(sending: false, error: ack['message']?.toString() ?? 'Message not sent.');
+      state = state.copyWith(sending: false, error: serverText(ack['message']?.toString()) ?? appL10n.messageNotSent);
     } catch (_) {
-      state = state.copyWith(sending: false, error: 'Message not sent. Check your connection.');
+      state = state.copyWith(sending: false, error: appL10n.messageNotSentConnection);
     }
     return false;
   }

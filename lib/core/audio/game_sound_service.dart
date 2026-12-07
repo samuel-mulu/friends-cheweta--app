@@ -19,7 +19,10 @@ enum GameSound {
   matchStart('match_start', 1),
 
   /// A card thrown onto the felt (Karta): "shhht".
-  cardThrow('card_throw', 3);
+  cardThrow('card_throw', 3),
+
+  /// The dealer riffles the deck (Karta shuffle) and squares it up.
+  cardShuffle('card_shuffle', 1);
 
   const GameSound(this.file, this.voices);
   final String file;
@@ -56,6 +59,13 @@ class GameSoundService {
     for (final sound in GameSound.values) {
       unawaited(_load(sound));
     }
+  }
+
+  /// Every sound is loaded (loading them sets the phone's audio mode and
+  /// speaker, so voice chat waits for this before it sets its own).
+  Future<void> whenLoaded() async {
+    preload();
+    await Future.wait(_voices.values);
   }
 
   void play(GameSound sound, {double volume = 1.0}) {

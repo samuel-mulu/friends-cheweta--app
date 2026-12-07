@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/chat/application/match_chat_controller.dart';
 import 'package:friends_game_app/features/chat/presentation/widgets/chat_thread.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Match chat in a bottom sheet.
 class MatchChatSheet extends ConsumerWidget {
@@ -21,7 +22,7 @@ class MatchChatSheet extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
               child: Row(children: [
-                Expanded(child: Text('Match chat', style: Theme.of(context).textTheme.titleMedium)),
+                Expanded(child: Text(context.l10n.matchChat, style: Theme.of(context).textTheme.titleMedium)),
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
               ]),
             ),
@@ -41,7 +42,7 @@ class MatchChatSheet extends ConsumerWidget {
                       ],
                       sending: chat.sending,
                       error: chat.error,
-                      emptyText: 'Say good luck 👋',
+                      emptyText: context.l10n.sayGoodLuck,
                       onSend: ref.read(matchChatControllerProvider.notifier).send,
                     ),
             ),

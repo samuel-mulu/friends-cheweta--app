@@ -6,6 +6,7 @@ import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/dama/application/dama_event_reducer.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
 import 'package:friends_game_app/features/game_hub/data/game_hub_repository.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// "The server played for X" notice (seq increases so the UI shows it once).
 class DamaAutoPlayNotice {
@@ -126,7 +127,7 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
       _applySnapshot(await socket.emitWithAck('dama:join', {'matchId': matchId}));
       unawaited(_loadMatchInfo(matchId));
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'Could not join this match. Check your connection and try again.');
+      state = state.copyWith(loading: false, error: appL10n.matchJoinFailed);
     }
   }
 
@@ -140,7 +141,7 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
       if (!socket.isConnected) await socket.connect();
       _applySnapshot(await socket.emitWithAck('dama:join', {'matchId': matchId}));
     } catch (_) {
-      state = state.copyWith(recovering: false, error: 'Connection restored, but match recovery is still pending.');
+      state = state.copyWith(recovering: false, error: appL10n.matchRecoveryPending);
     }
   }
 
@@ -171,7 +172,7 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
     return false;
   }
 
-  static const _recoverOn = {'ACK_TIMEOUT', 'MATCH_VERSION_CONFLICT', 'SEND_FAILED', 'MATCH_ROOM_NOT_JOINED', 'ILLEGAL_DAMA_MOVE'};
+  static const _recoverOn = {'ACK_TIMEOUT', 'MATCH_VERSION_CONFLICT', 'MATCH_SAVE_PENDING', 'SEND_FAILED', 'MATCH_ROOM_NOT_JOINED', 'ILLEGAL_DAMA_MOVE'};
 
   void _onEvent(RealtimeEvent event) {
     final game = state.game;
@@ -181,7 +182,7 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
       state = state.copyWith(
         cancelledReason: event.data['reason']?.toString() ?? 'MATCH_CANCELLED',
         clearPending: true,
-        error: 'Match cancelled. Reserved entry funds are handled by the server.',
+        error: appL10n.ludoMatchCancelled,
       );
       return;
     }
@@ -279,15 +280,15 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
 }
 
 String damaErrorMessage(Map<String, dynamic> ack) => switch (ack['code']?.toString()) {
-      'NOT_PLAYER_TURN' => 'It is not your turn.',
-      'ILLEGAL_DAMA_MOVE' => 'That move is not allowed. Syncing the board…',
-      'MATCH_VERSION_CONFLICT' => 'The board changed. Syncing…',
-      'MATCH_ROOM_NOT_JOINED' => 'Rejoining the match room…',
-      'MATCH_NOT_PLAYING' => 'This match has ended.',
-      'MATCH_NOT_ACTIVE' => 'This match is no longer active.',
-      'SOCKET_DISCONNECTED' => 'Reconnecting… your move was not sent.',
-      'ACK_TIMEOUT' || 'SEND_FAILED' => 'Slow connection. Syncing the board…',
-      _ => ack['message']?.toString() ?? 'The game request failed.',
+      'NOT_PLAYER_TURN' => appL10n.matchNotYourTurn,
+      'ILLEGAL_DAMA_MOVE' => appL10n.damaIllegalMove,
+      'MATCH_VERSION_CONFLICT' => appL10n.damaBoardChanged,
+      'MATCH_ROOM_NOT_JOINED' => appL10n.matchRejoining,
+      'MATCH_NOT_PLAYING' => appL10n.matchEnded,
+      'MATCH_NOT_ACTIVE' => appL10n.ludoMatchNotActive,
+      'SOCKET_DISCONNECTED' => appL10n.matchMoveNotSent,
+      'ACK_TIMEOUT' || 'SEND_FAILED' => appL10n.ludoSlowSyncing,
+      _ => serverText(ack['message']?.toString()) ?? appL10n.matchRequestFailed,
     };
 
 final damaMatchControllerProvider = NotifierProvider<DamaMatchController, DamaMatchViewState>(DamaMatchController.new);

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:friends_game_app/core/l10n/app_language.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_mode.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
@@ -27,6 +28,11 @@ const _egr = 'DAMA_ET_FORWARD_V1';
 void main() {
   group('GameVariants', () {
     test('each game lists its types; one is the classic default', () {
+      expect(GameVariants.of('DAMA').map((v) => v.name), ['Forward captures', 'All-way captures']);
+      expect(GameVariants.of('LUDO').map((v) => v.name), ['Send home', 'No send home', 'Miss a hit, lose']);
+      // In Amharic the types keep the names players know them by.
+      AppLanguage.current = AppLanguage.am;
+      addTearDown(() => AppLanguage.current = AppLanguage.en);
       expect(GameVariants.of('DAMA').map((v) => v.name), ['እግረኛ', 'ታንከኛ']);
       expect(GameVariants.of('LUDO').map((v) => v.name), ['መመለስ ያለበት', 'መመለስ የሌለበት', 'መመለስ የረሳ ይሸነፋል']);
       expect(GameVariants.of('KARTA').map((v) => v.rulesVersion), ['KARTA_LATLAT_V1', 'KARTA_TABLE_V1']);

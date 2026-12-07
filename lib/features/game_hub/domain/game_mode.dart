@@ -1,14 +1,8 @@
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 
-/// Karta queue table: the winner keeps dealing, every round pays at once.
-const kartaTableRules = 'KARTA_TABLE_V1';
-
 /// Rooms players make themselves (3–4 player Ludo): the sizes each game
 /// offers. The admin only makes 1v1 stakes; a room's stake is made from them.
 const roomSizesByGame = <String, List<int>>{'LUDO': [3, 4]};
-
-/// Old Ludo board versions (the home-square bug): never offered.
-const retiredRules = {'LUDO_CLASSIC_V1', 'LUDO_CLASSIC_V2'};
 
 class GameMode {
   const GameMode({
@@ -58,9 +52,6 @@ class GameMode {
         custom: custom,
       );
 
-  /// Rules that are no longer played (stored matches only).
-  bool get isRetired => retiredRules.contains(rulesVersion);
-
   /// This stake as a room of [players] at [amountMinor] (preview: what a room
   /// made from this 1v1 stake costs and pays).
   GameMode asRoom({required int players, required int amountMinor}) => GameMode(
@@ -78,17 +69,14 @@ class GameMode {
         custom: true,
       );
 
-  /// A Karta queue table: [playerCount] is its seats; every round is 1v1.
-  bool get isKartaTable => rulesVersion == kartaTableRules;
-
-  /// Players in one match (a Karta table round is always two).
-  int get matchPlayers => isKartaTable ? 2 : playerCount;
+  /// Players in one match.
+  int get matchPlayers => playerCount;
 
   /// A 3–4 player match that fills by itself from ready players (Ludo).
-  bool get isAutoTable => matchPlayers > 2;
+  bool get isAutoTable => playerCount > 2;
 
-  /// Where several play (a 3–4 player match, or a Karta table): no 1v1 requests.
-  bool get isMultiplayer => isAutoTable || isKartaTable;
+  /// Where several play (a 3–4 player Ludo room): no 1v1 requests.
+  bool get isMultiplayer => isAutoTable;
 
   int get totalPotMinor => stakeAmountMinor * matchPlayers;
 

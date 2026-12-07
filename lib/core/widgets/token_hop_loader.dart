@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// The app's loader: a gold token hops square to square along five cells, the
 /// way a piece moves on a board. Respects "remove animations" (a still token).
@@ -38,7 +39,7 @@ class _TokenHopLoaderState extends State<TokenHopLoader> with SingleTickerProvid
     const gap = 6.0;
     final width = _cells * cell + (_cells - 1) * gap;
     return Semantics(
-      label: 'Loading',
+      label: context.l10n.commonLoading,
       child: SizedBox(
         width: width,
         height: cell * 2.2,

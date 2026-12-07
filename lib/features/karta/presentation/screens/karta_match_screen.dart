@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/features/match/domain/table_scene.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/heritage_backdrop.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/signal_bars.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +24,7 @@ import 'package:friends_game_app/features/match/presentation/widgets/match_back_
 import 'package:friends_game_app/features/match/presentation/widgets/celebration.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_chrome.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Karta Lat Lat table. The server shuffles, deals and decides; this screen
 /// lets the chooser pick a rank, lets the starter turn ("lat") the cards,
@@ -116,6 +119,10 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     }
     if (before == null || game == null) return;
 
+    if (next.shuffleSeq != previous?.shuffleSeq) {
+      _play(GameSound.cardShuffle, volume: 0.9);
+      if (next.shuffledBy == me) _haptic(HapticFeedback.lightImpact);
+    }
     if (game.dealt.length > before.dealt.length) {
       setState(() => _thrownIndex = game.dealt.length - 1);
       _play(GameSound.cardThrow, volume: 0.85);
@@ -143,8 +150,8 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     }
     if (next.autoPlayedSeq != previous?.autoPlayedSeq && next.autoPlayedBy != null) {
       final text = next.autoPlayedBy == me
-          ? 'Time ran out, so we played for you (${next.timing.strikes[me] ?? 0}/${next.timing.maxStrikes}).'
-          : '${next.nameOf(next.autoPlayedBy)} is away, auto-played.';
+          ? context.l10n.autoPlayedMe(next.timing.strikes[me] ?? 0, next.timing.maxStrikes)
+          : context.l10n.autoPlayedOther(next.nameOf(next.autoPlayedBy));
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 3)));
@@ -167,6 +174,11 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     if (rank == null) return;
     _haptic(HapticFeedback.lightImpact);
     if (await ref.read(kartaMatchControllerProvider.notifier).call(rank) && mounted) setState(() => _pickedRank = null);
+  }
+
+  void _shuffle() {
+    _haptic(HapticFeedback.selectionClick);
+    ref.read(kartaMatchControllerProvider.notifier).shuffle();
   }
 
   void _flip() {
@@ -199,7 +211,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
 
     if (match.loading || game == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Karta Lat Lat')),
+        appBar: AppBar(title: Text(context.l10n.gameKartaLatLat)),
         body: Center(
           child: match.error == null
               ? const CircularProgressIndicator()
@@ -207,7 +219,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                   Padding(padding: const EdgeInsets.all(24), child: Text(match.error!, textAlign: TextAlign.center)),
                   FilledButton(
                       onPressed: () => ref.read(kartaMatchControllerProvider.notifier).join(widget.matchId),
-                      child: const Text('Try again')),
+                      child: Text(context.l10n.commonTryAgain)),
                 ]),
         ),
       );
@@ -226,14 +238,14 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     Widget seat(String? userId) => _Seat(
           userId: userId,
           isMe: userId == me,
-          name: userId == me ? 'You' : match.nameOf(userId),
+          name: userId == me ? context.l10n.commonYou : match.nameOf(userId),
           score: game.scoreOf(userId),
           target: game.targetScore,
           role: shown != null || game.finished
               ? null
               : game.starterId == userId
-                  ? 'STARTER'
-                  : (widget.tableMode ? 'RECEIVER' : 'CHOOSER'),
+                  ? context.l10n.seatStarter
+                  : (widget.tableMode ? context.l10n.seatReceiver : context.l10n.seatChooser),
           active: shown == null && !game.finished && game.currentPlayerId == userId,
           turnEndsAt: game.currentPlayerId == userId ? match.timing.turnEndsAt : null,
           turnSeconds: match.turnSeconds,
@@ -247,8 +259,12 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
       child: Scaffold(
         backgroundColor: KartaPalette.feltBottom,
         body: Stack(fit: StackFit.expand, children: [
-          // Flat felt: the cards carry the art.
-          const ColoredBox(color: KartaPalette.feltBottom),
+          // The felt, with the Ethiopian heritage scene in the free space.
+          HeritageBackdrop(
+            scene: ref.watch(playerPreferencesProvider.select((p) => p.tableScene)),
+            base: KartaPalette.feltBottom,
+            game: TableGame.karta,
+          ),
           SafeArea(
             child: Column(children: [
               MatchConnectionBanner(status: socket, recovering: match.recovering),
@@ -276,14 +292,33 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                         winning: shown?.result.winnerId == opponent ? shown!.result.card : null),
                     Expanded(
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        _Deck(key: _deckKey, cardsLeft: 52 - dealt.length, enabled: canAct && !game.calling, onTap: _flip),
+                        // Both shrink to the height left (a room's strip takes some).
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _Deck(
+                            key: _deckKey,
+                            cardsLeft: 52 - dealt.length,
+                            enabled: canAct && !game.calling,
+                            onTap: _flip,
+                            towardTop: game.receiverId != bottom,
+                            shuffleSeq: match.shuffleSeq,
+                            onShuffle: shown == null && connected && match.pendingCommandId == null && game.canShuffle(me) ? _shuffle : null,
+                            shufflesLeft: game.shufflesLeft,
+                          ),
+                        ),
                         const SizedBox(width: 22),
                         Flexible(
-                          child: _CalledRank(
-                            rank: calledRank,
-                            caller: calledRank == null ? null : (game.callerId == me ? 'You' : match.nameOf(game.callerId)),
-                            left: shown == null ? game.calledLeft : null,
-                            round: shown?.result.round ?? game.round,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 170),
+                              child: _CalledRank(
+                                rank: calledRank,
+                                caller: calledRank == null ? null : (game.callerId == me ? context.l10n.commonYou : match.nameOf(game.callerId)),
+                                left: shown == null ? game.calledLeft : null,
+                                round: shown?.result.round ?? game.round,
+                              ),
+                            ),
                           ),
                         ),
                       ]),
@@ -305,12 +340,12 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                   if (shown != null)
                     _RoundBanner(round: shown, mine: shown.result.winnerId == me, winner: match.nameOf(shown.result.winnerId))
                   else if (game.finished && widget.tableMode)
-                    Text('Next round starting…', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w600))
+                    Text(context.l10n.nextRoundStarting, style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w600))
                   else if (game.finished)
                     FilledButton.icon(
                       onPressed: () => context.pushReplacement(GameRoutes.result(GameCodes.karta, widget.matchId)),
                       icon: const Icon(Icons.emoji_events_outlined),
-                      label: const Text('View result'),
+                      label: Text(context.l10n.viewResult),
                     )
                   else if (myTurn && game.calling)
                     _RankPicker(picked: _pickedRank, enabled: canAct, onPick: (rank) => setState(() => _pickedRank = rank), onCall: _call)
@@ -319,10 +354,12 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                   else
                     Text(
                       !connected
-                          ? 'Reconnecting…'
+                          ? context.l10n.reconnecting
                           : game.calling
-                              ? '${match.nameOf(game.currentPlayerId)} is choosing a rank…'
-                              : '${match.nameOf(game.starterId)} deals · next card ${game.receiverId == me ? 'for you' : 'for ${match.nameOf(game.receiverId)}'}',
+                              ? context.l10n.kartaChoosingRank(match.nameOf(game.currentPlayerId))
+                              : game.receiverId == me
+                                  ? context.l10n.kartaDealsForYou(match.nameOf(game.starterId))
+                                  : context.l10n.kartaDealsFor(match.nameOf(game.starterId), match.nameOf(game.receiverId)),
                       style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w600),
                     ),
                 ]),
@@ -335,9 +372,9 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
           if (_celebrating)
             Positioned.fill(
               child: WinCelebration(
-                title: game.winnerId == me ? 'YOU WON!' : '${match.nameOf(game.winnerId).toUpperCase()} WON',
+                title: game.winnerId == me ? context.l10n.youWonBig : context.l10n.nameWonBig(match.nameOf(game.winnerId).toUpperCase()),
                 subtitle: game.finishReason == 'RESIGN'
-                    ? 'By resignation'
+                    ? context.l10n.byResignation
                     : '${game.scoreOf(game.winnerId)} – ${game.scoreOf(game.otherThan(game.winnerId))}',
                 onDismiss: () => setState(() => _celebrating = false),
               ),
@@ -368,9 +405,9 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ListTile(
               leading: const Icon(Icons.verified_user_outlined),
-              title: const Text('Fair deck'),
-              subtitle: Text(
-                  'Sealed before the call: ${game.deckCommitment.length >= 12 ? game.deckCommitment.substring(0, 12) : game.deckCommitment}…'),
+              title: Text(context.l10n.fairDeck),
+              subtitle: Text(context.l10n.fairDeckSealed(
+                  game.deckCommitment.length >= 12 ? game.deckCommitment.substring(0, 12) : game.deckCommitment)),
               onTap: () {
                 Navigator.pop(sheet);
                 showKartaRules(context);
@@ -378,7 +415,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
             ),
             ListTile(
               leading: const Icon(Icons.menu_book_outlined),
-              title: const Text('How to play'),
+              title: Text(context.l10n.lobbyHowToPlay),
               onTap: () {
                 Navigator.pop(sheet);
                 showKartaRules(context);
@@ -386,7 +423,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
             ),
             ListTile(
               leading: const Icon(Icons.sync_rounded),
-              title: const Text('Sync game'),
+              title: Text(context.l10n.syncGame),
               onTap: () {
                 Navigator.pop(sheet);
                 ref.read(kartaMatchControllerProvider.notifier).recover();
@@ -395,7 +432,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
             if (!game.finished && !widget.tableMode)
               ListTile(
                 leading: Icon(Icons.flag_outlined, color: Theme.of(context).colorScheme.error),
-                title: Text('Resign', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                title: Text(context.l10n.resign, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 onTap: () async {
                   Navigator.pop(sheet);
                   if (await confirmLeaveMatch(context, widget.matchId)) await ref.read(kartaMatchControllerProvider.notifier).resign();
@@ -410,20 +447,18 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
 Future<void> showKartaRules(BuildContext context) => showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => const SafeArea(
+      builder: (context) => SafeArea(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ካርታ ላጥ ላጥ · Karta Lat Lat', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            SizedBox(height: 12),
-            _Rule(Icons.record_voice_over_outlined, 'Choose a rank', 'The chooser names a rank (A to K). Suits do not matter.'),
-            _Rule(Icons.style_outlined, 'Lat lat!', 'The starter turns every card: one for the chooser, one for themselves, and so on.'),
-            _Rule(Icons.emoji_events_outlined, 'Catch it', 'Whoever gets the first card of that rank wins the round and starts the next one.'),
-            _Rule(Icons.workspace_premium_outlined, 'First to 3', 'The first player to win 3 rounds wins the match. You can resign at any time.'),
-            _Rule(Icons.table_restaurant_outlined, 'ጠረጴዛ · Table',
-                'Up to 4 sit at a table. Each round is one of these, paid at once: the winner keeps dealing, the loser waits at the back, the next in line plays.'),
-            _Rule(Icons.verified_user_outlined, 'Fair deck',
-                'Each deck is sealed (a secure fingerprint) before the call and revealed after the round. The app checks it.'),
+            Text(context.l10n.kartaRulesTitle, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            _Rule(Icons.record_voice_over_outlined, context.l10n.kartaRuleChoose, context.l10n.kartaRuleChooseText),
+            _Rule(Icons.style_outlined, context.l10n.kartaRuleLat, context.l10n.kartaRuleLatText),
+            _Rule(Icons.emoji_events_outlined, context.l10n.kartaRuleCatch, context.l10n.kartaRuleCatchText),
+            _Rule(Icons.workspace_premium_outlined, context.l10n.kartaRuleFirstTo3, context.l10n.kartaRuleFirstTo3Text),
+            _Rule(Icons.table_restaurant_outlined, context.l10n.kartaRuleTable, context.l10n.kartaRuleTableText),
+            _Rule(Icons.verified_user_outlined, context.l10n.fairDeck, context.l10n.kartaRuleFairText),
           ]),
         ),
       ),
@@ -510,14 +545,14 @@ class _Seat extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: role == 'STARTER' ? KartaPalette.gold : Colors.transparent,
+                    color: role == context.l10n.seatStarter ? KartaPalette.gold : Colors.transparent,
                     border: Border.all(color: KartaPalette.gold),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     role!,
                     style: TextStyle(
-                      color: role == 'STARTER' ? KartaPalette.ink : KartaPalette.gold,
+                      color: role == context.l10n.seatStarter ? KartaPalette.ink : KartaPalette.gold,
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.6,
@@ -557,7 +592,7 @@ class _Seat extends StatelessWidget {
         if (strikes > 0)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('Away $strikes×', style: const TextStyle(color: Color(0xFFFF8A65), fontSize: 11, fontWeight: FontWeight.w700)),
+            child: Text(context.l10n.awayStrikes(strikes), style: const TextStyle(color: Color(0xFFFF8A65), fontSize: 11, fontWeight: FontWeight.w700)),
           ),
         // Move clock: empties smoothly until the deadline.
         if (active && remaining != null && fraction > 0)
@@ -628,37 +663,219 @@ class _Lane extends StatelessWidget {
       );
 }
 
-class _Deck extends StatelessWidget {
-  const _Deck({super.key, required this.cardsLeft, required this.enabled, required this.onTap});
+/// The deck in the dealer's hand. When it is my turn to deal it glows and
+/// invites the throw: press and the top card slides off under the thumb,
+/// release (or flick it toward a lane) to lat it. While the chooser picks a
+/// rank, the dealer gets a small Shuffle button; a shuffle (mine or the
+/// dealer's) riffles the deck on both phones.
+class _Deck extends StatefulWidget {
+  const _Deck({
+    super.key,
+    required this.cardsLeft,
+    required this.enabled,
+    required this.onTap,
+    required this.shuffleSeq,
+    this.towardTop = true,
+    this.onShuffle,
+    this.shufflesLeft = 0,
+  });
   final int cardsLeft;
   final bool enabled;
   final VoidCallback onTap;
 
+  /// The next card goes to the top lane (the opponent); else to mine.
+  final bool towardTop;
+  final int shuffleSeq;
+
+  /// Set while I may shuffle (I deal and the rank is not called yet).
+  final VoidCallback? onShuffle;
+  final int shufflesLeft;
+
+  @override
+  State<_Deck> createState() => _DeckState();
+}
+
+class _DeckState extends State<_Deck> with SingleTickerProviderStateMixin {
+  late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  bool _pressed = false;
+  bool _shuffling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncGlow();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Deck oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled != widget.enabled) _syncGlow();
+    if (oldWidget.shuffleSeq != widget.shuffleSeq) _shuffling = true;
+    if (!widget.enabled) _pressed = false;
+  }
+
+  void _syncGlow() {
+    if (widget.enabled) {
+      _glow.repeat(reverse: true);
+    } else {
+      _glow
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _glow.dispose();
+    super.dispose();
+  }
+
+  void _throw() {
+    if (!widget.enabled) return;
+    setState(() => _pressed = false);
+    widget.onTap();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cardsLeft = widget.cardsLeft;
+    final enabled = widget.enabled;
     // A few edges show while the deck is thick; one card at the end.
     final layers = cardsLeft <= 0 ? 0 : (cardsLeft / 10).ceil().clamp(1, 5);
+    // The top card under the thumb: pushed a little toward its lane.
+    final push = _pressed ? Offset(3, widget.towardTop ? -12 : 10) : Offset.zero;
+
+    final deck = SizedBox(
+      width: 84,
+      height: kartaCardSize(70).height + 12,
+      child: KartaShuffle(
+        seq: widget.shuffleSeq,
+        onDone: () {
+          if (mounted) setState(() => _shuffling = false);
+        },
+        // Held in the hand: tilted a little, edges fanned.
+        child: Transform.rotate(
+          angle: -0.1,
+          child: AnimatedBuilder(
+            animation: _glow,
+            builder: (context, _) => Stack(clipBehavior: Clip.none, children: [
+              for (var i = 0; i < layers; i++)
+                Positioned(
+                  left: 2 + i * 1.6,
+                  top: 10 - i * 2.4,
+                  child: i == layers - 1
+                      ? AnimatedSlide(
+                          offset: Offset(push.dx / 70, push.dy / 98),
+                          duration: const Duration(milliseconds: 110),
+                          curve: Curves.easeOut,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(7),
+                              boxShadow: enabled
+                                  ? [
+                                      BoxShadow(
+                                        color: KartaPalette.gold.withValues(alpha: 0.35 + 0.35 * _glow.value),
+                                        blurRadius: 10 + 10 * _glow.value,
+                                        spreadRadius: 1 + 2 * _glow.value,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: const KartaCardBack(width: 70),
+                          ),
+                        )
+                      : const KartaCardBack(width: 70),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+
+    final Widget label;
+    if (_shuffling) {
+      label = _DeckLabel(text: context.l10n.shuffling, color: Colors.white.withValues(alpha: 0.8));
+    } else if (enabled) {
+      label = _DeckChip(icon: Icons.touch_app_rounded, text: context.l10n.tapToLat, filled: true);
+    } else if (widget.onShuffle != null) {
+      label = Tooltip(
+        message: context.l10n.shuffleTooltip(widget.shufflesLeft),
+        child: _DeckChip(icon: Icons.shuffle_rounded, text: context.l10n.shuffleChip(widget.shufflesLeft), onTap: widget.onShuffle),
+      );
+    } else {
+      label = _DeckLabel(text: context.l10n.cardsLeft(cardsLeft), color: Colors.white.withValues(alpha: 0.7));
+    }
+
     return Semantics(
       button: enabled,
-      label: 'Deck, $cardsLeft cards. ${enabled ? 'Tap to throw the next card.' : ''}',
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(
-            width: 84,
-            height: kartaCardSize(70).height + 12,
-            // Held in the hand: tilted a little, edges fanned.
-            child: Transform.rotate(
-              angle: -0.1,
-              child: Stack(clipBehavior: Clip.none, children: [
-                for (var i = 0; i < layers; i++)
-                  Positioned(left: 2 + i * 1.6, top: 10 - i * 2.4, child: const KartaCardBack(width: 70)),
-              ]),
-            ),
+      label: [context.l10n.deckLabel(cardsLeft), if (enabled) context.l10n.deckTapToThrow].join(' '),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+          onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+          onTap: enabled ? _throw : null,
+          // A flick up or down throws as well (the server decides who receives).
+          onVerticalDragStart: enabled ? (_) => setState(() => _pressed = true) : null,
+          onVerticalDragEnd: enabled
+              ? (details) {
+                  if ((details.primaryVelocity ?? 0).abs() > 250) {
+                    _throw();
+                  } else {
+                    setState(() => _pressed = false);
+                  }
+                }
+              : null,
+          onVerticalDragCancel: enabled ? () => setState(() => _pressed = false) : null,
+          child: deck,
+        ),
+        const SizedBox(height: 6),
+        label,
+      ]),
+    );
+  }
+}
+
+class _DeckLabel extends StatelessWidget {
+  const _DeckLabel({required this.text, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 30,
+        child: Center(child: Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600))),
+      );
+}
+
+/// A small pill under the deck: "Tap to LAT" (gold) or the Shuffle button.
+class _DeckChip extends StatelessWidget {
+  const _DeckChip({required this.icon, required this.text, this.filled = false, this.onTap});
+  final IconData icon;
+  final String text;
+  final bool filled;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = filled ? KartaPalette.ink : KartaPalette.gold;
+    return Material(
+      color: filled ? KartaPalette.gold : Colors.black.withValues(alpha: 0.25),
+      shape: StadiumBorder(side: BorderSide(color: KartaPalette.gold.withValues(alpha: filled ? 1 : 0.8), width: 1.2)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          height: 30,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 5),
+              Text(text, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+            ]),
           ),
-          const SizedBox(height: 6),
-          Text('$cardsLeft left', style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12, fontWeight: FontWeight.w600)),
-        ]),
+        ),
       ),
     );
   }
@@ -675,7 +892,7 @@ class _CalledRank extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
         Text(
-          'ROUND $round',
+          context.l10n.roundUpper(round),
           style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.5),
         ),
         const SizedBox(height: 8),
@@ -689,7 +906,7 @@ class _CalledRank extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          caller == null ? 'Waiting for the call' : '$caller called${left != null ? ' · $left left' : ''}',
+          caller == null ? context.l10n.waitingForCall : [context.l10n.nameCalled(caller!), if (left != null) context.l10n.cardsLeft(left!)].join(' · '),
           maxLines: 2,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
@@ -708,7 +925,7 @@ class _RankPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('Choose a rank', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+        Text(context.l10n.kartaRuleChoose, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         LayoutBuilder(builder: (context, constraints) {
           // Two rows (7 + 6) that always fit the screen width.
@@ -735,7 +952,7 @@ class _RankPicker extends StatelessWidget {
               minimumSize: const Size.fromHeight(48),
             ),
             onPressed: enabled && picked != null ? onCall : null,
-            child: Text(picked == null ? 'Pick a card' : 'Call $picked', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            child: Text(picked == null ? context.l10n.pickACard : context.l10n.callRank(picked!), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           ),
         ),
       ]);
@@ -761,7 +978,7 @@ class _LatButton extends StatelessWidget {
           onPressed: enabled ? onTap : null,
           icon: const Icon(Icons.style_rounded),
           label: Text(
-            forMe ? 'LAT!  For me' : 'LAT!  For $receiver',
+            forMe ? context.l10n.latForMe : context.l10n.latFor(receiver),
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: 0.5),
           ),
         ),
@@ -782,12 +999,12 @@ class _RoundBanner extends StatelessWidget {
         builder: (context, s, child) => Transform.scale(scale: s, child: child),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(
-            mine ? 'YOU TAKE ROUND ${round.result.round}!' : '${winner.toUpperCase()} TAKES ROUND ${round.result.round}',
+            mine ? context.l10n.youTakeRound(round.result.round) : context.l10n.nameTakesRound(winner.toUpperCase(), round.result.round),
             style: const TextStyle(color: KartaPalette.gold, fontSize: 20, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 4),
           Text(
-            '${round.result.card.label} on card ${round.result.flips}  ·  ${round.verified ? '✓ Fair deck verified' : 'Deck check unavailable'}',
+            '${context.l10n.cardOnFlip(round.result.card.label, round.result.flips)}  ·  ${round.verified ? context.l10n.fairDeckVerified : context.l10n.deckCheckUnavailable}',
             style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ]),

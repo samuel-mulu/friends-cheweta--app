@@ -9,6 +9,7 @@ import 'package:friends_game_app/features/match/presentation/widgets/celebration
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_geometry.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_painter.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_token.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// A token walking its path, one hop per square.
 class LudoWalkPresentation {
@@ -266,7 +267,7 @@ class _Ghost extends StatelessWidget {
       height: tokenSize,
       child: Semantics(
         button: ghost.onTap != null,
-        label: 'Move ${ghost.tokenId} here${ghost.captures ? ', captures' : ''}${ghost.safe ? ', safe square' : ''}',
+        label: [context.l10n.boardMoveHere(ghost.tokenId), if (ghost.captures) context.l10n.boardCaptures, if (ghost.safe) context.l10n.boardSafeSquare].join(', '),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: ghost.onTap,

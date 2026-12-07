@@ -8,6 +8,7 @@ import 'package:friends_game_app/core/widgets/app_text_field.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:friends_game_app/features/auth/presentation/widgets/sms_verification_fields.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Create an account: name, phone (SMS code), password — on the card table.
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -55,12 +56,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final auth = ref.watch(authControllerProvider);
     final error = _submitted ? auth.error : null;
     return AuthLayout(
-      title: 'Create account',
-      subtitle: 'Verify your phone, then choose a password.',
+      title: context.l10n.authCreateAccount,
+      subtitle: context.l10n.authCreateAccountSubtitle,
       onBack: () => context.go('/login'),
       footer: TextButton(
         onPressed: () => context.go('/login'),
-        child: const Text('Already have an account? Sign in'),
+        child: Text(context.l10n.authHaveAccount),
       ),
       child: AutofillGroup(
         child: Form(
@@ -68,11 +69,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             AppTextField(
               controller: _name,
-              label: 'Full name',
+              label: context.l10n.authFullName,
               prefixIcon: Icons.person_outline_rounded,
               autofillHints: const [AutofillHints.name],
               textInputAction: TextInputAction.next,
-              validator: (value) => Validators.required(value, label: 'Full name'),
+              validator: (value) => Validators.required(value, label: context.l10n.authFullName),
             ),
             const SizedBox(height: 14),
             SmsVerificationFields(
@@ -95,18 +96,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             const SizedBox(height: 14),
             AppPasswordField(
               controller: _confirm,
-              label: 'Confirm password',
+              label: context.l10n.authConfirmPassword,
               prefixIcon: null,
               autofillHints: const [AutofillHints.newPassword],
               textInputAction: TextInputAction.done,
-              validator: (value) => value != _password.text ? 'Passwords do not match.' : Validators.password(value),
+              validator: (value) => value != _password.text ? context.l10n.authPasswordsDoNotMatch : Validators.password(value),
             ),
             const SizedBox(height: 18),
             if (error != null) ...[
               AuthError(error),
               const SizedBox(height: 14),
             ],
-            AppButton(label: 'Create account', loading: auth.loading, onPressed: _requested ? _register : null),
+            AppButton(label: context.l10n.authCreateAccount, loading: auth.loading, onPressed: _requested ? _register : null),
           ]),
         ),
       ),

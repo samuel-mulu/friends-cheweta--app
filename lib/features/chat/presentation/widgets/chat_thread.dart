@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// What one bubble shows; every chat (lobby, match, private) maps to this.
 class ChatLine {
@@ -26,7 +27,7 @@ class ChatThread extends StatefulWidget {
     required this.onSend,
     this.sending = false,
     this.showSenderNames = true,
-    this.emptyText = 'No messages yet. Say hi 👋',
+    this.emptyText,
     this.error,
     this.onLoadOlder,
   });
@@ -38,7 +39,7 @@ class ChatThread extends StatefulWidget {
   final Future<bool> Function(String text) onSend;
   final bool sending;
   final bool showSenderNames;
-  final String emptyText;
+  final String? emptyText;
   final String? error;
 
   /// Called when the user scrolls to the oldest loaded message.
@@ -108,7 +109,7 @@ class _ChatThreadState extends State<ChatThread> {
       children: [
         Expanded(
           child: lines.isEmpty
-              ? Center(child: Text(widget.emptyText, style: TextStyle(color: scheme.onSurfaceVariant)))
+              ? Center(child: Text(widget.emptyText ?? context.l10n.chatEmptyHi, style: TextStyle(color: scheme.onSurfaceVariant)))
               : ListView.builder(
                   controller: _scroll,
                   reverse: true,
@@ -147,7 +148,7 @@ class _ChatThreadState extends State<ChatThread> {
                     maxLines: 4,
                     textInputAction: TextInputAction.send,
                     decoration: InputDecoration(
-                      hintText: 'Message…',
+                      hintText: context.l10n.messageHint,
                       counterText: '',
                       isDense: true,
                       filled: true,
@@ -160,7 +161,7 @@ class _ChatThreadState extends State<ChatThread> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  tooltip: 'Send',
+                  tooltip: context.l10n.send,
                   onPressed: _hasText && !widget.sending ? _send : null,
                   icon: widget.sending
                       ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))

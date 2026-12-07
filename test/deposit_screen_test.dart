@@ -7,6 +7,8 @@ import 'package:friends_game_app/features/payments/data/payment_repository.dart'
 import 'package:friends_game_app/features/payments/domain/payment.dart';
 import 'package:friends_game_app/features/payments/presentation/screens/deposit_screen.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
+import 'package:friends_game_app/core/l10n/app_language.dart';
 
 class _Payments implements PaymentRepository {
   _Payments(this.providers);
@@ -36,7 +38,9 @@ const _boa = DepositProvider(channel: 'BOA', approvalMode: 'LOCAL', account: '',
 
 String? _clipboard;
 
-Future<void> _show(WidgetTester tester, List<DepositProvider> providers, {Size size = const Size(412, 900), double textScale = 1}) async {
+Future<void> _show(WidgetTester tester, List<DepositProvider> providers, {Size size = const Size(412, 900), double textScale = 1, AppLanguage language = AppLanguage.en}) async {
+  AppLanguage.current = language;
+  addTearDown(() => AppLanguage.current = AppLanguage.en);
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.resetPhysicalSize);
@@ -55,6 +59,9 @@ Future<void> _show(WidgetTester tester, List<DepositProvider> providers, {Size s
     ],
     child: MaterialApp(
       theme: AppTheme.dark(),
+      locale: language.locale,
+      supportedLocales: AppL10n.supportedLocales,
+      localizationsDelegates: AppL10n.delegates,
       builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)), child: child!),
       home: const DepositScreen(),
     ),
@@ -63,6 +70,19 @@ Future<void> _show(WidgetTester tester, List<DepositProvider> providers, {Size s
 }
 
 void main() {
+  for (final language in [AppLanguage.am, AppLanguage.ti, AppLanguage.om]) {
+    testWidgets('${language.englishName}: both deposit steps fit a 320×640 phone', (tester) async {
+      await _show(tester, [_telebirr, _cbe], size: const Size(320, 640), language: language);
+      expect(tester.takeException(), isNull, reason: 'step 1');
+      final l = lookupAppLocalizations(language.locale);
+      expect(find.text(l.depositChooseHow), findsOneWidget);
+      await tester.tap(find.text(l.channelTelebirr));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'step 2');
+      expect(find.text(l.depositSendConfirm), findsOneWidget);
+    });
+  }
+
   testWidgets('step 1 lists the providers; one without an account cannot be chosen', (tester) async {
     await _show(tester, [_telebirr, _cbe, _boa]);
     expect(find.text('Choose how you pay'), findsOneWidget);
@@ -77,31 +97,22 @@ void main() {
     expect(find.text('Choose how you pay'), findsOneWidget); // still on step 1
   });
 
-  testWidgets('step 2: copy the number, quick amount, paste the reference; Change goes back', (tester) async {
+  testWidgets('step 2: the number with one copy icon and the name under it; no helper steps or quick amounts', (tester) async {
     await _show(tester, [_telebirr, _cbe]);
     await tester.tap(find.text('Telebirr'));
     await tester.pumpAndSettle();
 
     expect(find.text('Send and confirm'), findsOneWidget);
     expect(find.text('0911223344'), findsOneWidget);
-    expect(find.text('Copy the phone number.'), findsOneWidget);
+    expect(find.text('Friends Chewata'), findsOneWidget);
+    expect(find.text('Copy the phone number.'), findsNothing);
+    expect(find.bySemanticsLabel('500 ETB'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Copy phone number'));
     await tester.pump();
     expect(_clipboard, '0911223344');
-    expect(find.text('Copied'), findsOneWidget);
+    expect(find.bySemanticsLabel('phone number copied'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
-
-    await tester.tap(find.bySemanticsLabel('500 ETB'));
-    await tester.pump();
-    expect(find.widgetWithText(TextFormField, '500'), findsOneWidget);
-
-    _clipboard = 'CHK8A1B2C3';
-    await tester.ensureVisible(find.text('Paste'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Paste'));
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextFormField, 'CHK8A1B2C3'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Change'));
     await tester.pumpAndSettle();
@@ -110,12 +121,37 @@ void main() {
     expect(find.text('Choose how you pay'), findsOneWidget);
   });
 
-  testWidgets('a single provider skips straight to step 2 (no Change)', (tester) async {
-    await _show(tester, [_cbe]);
-    expect(find.text('Send and confirm'), findsOneWidget);
-    expect(find.text('Change'), findsNothing);
-    expect(find.text('Copy the account number.'), findsOneWidget);
-    expect(find.text('Note (optional)'), findsOneWidget); // team review: a note helps
+  testWidgets('telebirr SMS: paste the whole message, the app reads the number and amount', (tester) async {
+    await _show(tester, [_telebirr]);
+    expect(find.text('Paste SMS'), findsOneWidget);
+    expect(find.text('Regular'), findsOneWidget);
+    final submit = find.widgetWithText(FilledButton, 'Submit deposit');
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull); // nothing read yet
+
+    _clipboard = 'Dear Customer, You have transferred ETB 1,250.00 to Friends Chewata (2519****3344) on 03/12/2026. '
+        'Your transaction number is DJA1B2C3D4. Receipt: https://transactioninfo.ethiotelecom.et/receipt/DJA1B2C3D4. Thank you for using telebirr';
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+    expect(find.text('DJA1B2C3D4'), findsOneWidget);
+    expect(find.text('1,250.00 ETB'), findsOneWidget);
+    expect(find.text('Amount you sent (ETB)'), findsNothing); // read from the SMS
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+  });
+
+  testWidgets('telebirr SMS without an amount asks for it; a bank message is refused; Regular has the typed fields', (tester) async {
+    await _show(tester, [_telebirr]);
+    await tester.enterText(find.widgetWithText(TextFormField, 'telebirr SMS'), 'DJA1B2C3D4');
+    await tester.pumpAndSettle();
+    expect(find.text('Amount you sent (ETB)'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'telebirr SMS'), 'Commercial Bank of Ethiopia FT26123ABC');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('bank message'), findsOneWidget);
+
+    await tester.tap(find.text('Regular'));
+    await tester.pumpAndSettle();
+    expect(find.text('Amount you sent (ETB)'), findsOneWidget);
+    expect(find.text('Receipt reference'), findsOneWidget);
   });
 
   for (final (size, scale) in [(const Size(320, 640), 1.3), (const Size(360, 740), 1.5)]) {

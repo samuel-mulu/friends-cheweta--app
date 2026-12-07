@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/core/networking/api_client.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 enum BroadcastMode { dismissible, persistent, forced }
 
@@ -84,13 +85,17 @@ class BroadcastInbox {
 }
 
 enum FeedbackCategory {
-  feedback('Feedback'),
-  complaint('Complaint'),
-  advice('Advice'),
-  other('Other');
+  feedback,
+  complaint,
+  advice,
+  other;
 
-  const FeedbackCategory(this.label);
-  final String label;
+  String get label => switch (this) {
+        FeedbackCategory.feedback => appL10n.fbFeedback,
+        FeedbackCategory.complaint => appL10n.fbComplaint,
+        FeedbackCategory.advice => appL10n.fbAdvice,
+        FeedbackCategory.other => appL10n.fbOther,
+      };
 }
 
 class PlayerFeedback {
@@ -109,10 +114,10 @@ class PlayerFeedback {
         category: FeedbackCategory.values
             .byName((json['category'] as String).toLowerCase()),
         status: switch (json['status']) {
-          'OPEN' => 'Open',
-          'REPLIED' => 'Replied',
-          'CLOSED' => 'Closed',
-          _ => 'Unknown'
+          'OPEN' => appL10n.fbOpen,
+          'REPLIED' => appL10n.fbReplied,
+          'CLOSED' => appL10n.fbClosed,
+          _ => appL10n.fbUnknown
         },
         createdAt: DateTime.parse(json['createdAt'] as String),
         message: json['message'] as String?,

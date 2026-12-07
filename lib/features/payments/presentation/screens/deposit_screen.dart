@@ -14,11 +14,14 @@ import 'package:friends_game_app/core/widgets/app_error_view.dart';
 import 'package:friends_game_app/core/widgets/app_text_field.dart';
 import 'package:friends_game_app/features/payments/data/payment_repository.dart';
 import 'package:friends_game_app/features/payments/domain/payment.dart';
+import 'package:friends_game_app/features/payments/domain/telebirr_sms.dart';
 import 'package:friends_game_app/features/payments/presentation/controllers/payment_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Deposit in two steps: choose how you pay, then send and confirm. Step two
-/// puts everything to copy first (the number to send to, the receiver), then
-/// the amount and the receipt reference (with Paste), then one gold action.
+/// shows the number to send to (one copy icon, the receiver's name under it),
+/// then, for telebirr, two ways to confirm: paste the whole SMS (the app reads
+/// the transaction number and amount) or type them (Regular).
 class DepositScreen extends ConsumerStatefulWidget {
   const DepositScreen({super.key});
 
@@ -31,7 +34,12 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
   final _amount = TextEditingController();
   final _reference = TextEditingController();
   final _note = TextEditingController();
+  final _sms = TextEditingController();
   String? _selectedChannel;
+
+  /// Telebirr: paste the whole SMS (default) or type amount and reference.
+  bool _smsMode = true;
+  TelebirrSms _parsed = TelebirrSms.parse('');
   String? _preview;
   bool _previewing = false;
 
@@ -40,6 +48,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     _amount.dispose();
     _reference.dispose();
     _note.dispose();
+    _sms.dispose();
     super.dispose();
   }
 
@@ -59,27 +68,50 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     }
   }
 
-  Future<void> _submit(String channel) async {
+  /// Telebirr's SMS way is on for this provider.
+  bool _usesSms(DepositProvider provider) => provider.channel == 'TELEBIRR' && _smsMode;
+
+  Future<void> _submit(DepositProvider provider) async {
     if (!_form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     HapticFeedback.mediumImpact();
+    final sms = _usesSms(provider);
     final sent = await ref.read(paymentControllerProvider.notifier).submitDeposit(
-          amountMinor: paymentAmountMinor(_amount.text)!,
-          channel: channel,
-          reference: _reference.text,
+          amountMinor: sms ? (_parsed.amountMinor ?? paymentAmountMinor(_amount.text)!) : paymentAmountMinor(_amount.text)!,
+          channel: provider.channel,
+          reference: sms ? _parsed.reference! : _reference.text,
           note: _note.text,
         );
     if (!sent || !mounted) return;
     _amount.clear();
     _reference.clear();
     _note.clear();
-    setState(() => _preview = null);
+    _sms.clear();
+    setState(() {
+      _preview = null;
+      _parsed = TelebirrSms.parse('');
+    });
   }
 
   void _choose(String? channel) => setState(() {
         _selectedChannel = channel;
         _preview = null;
       });
+
+  void _readSms(String text) => setState(() => _parsed = TelebirrSms.parse(text));
+
+  Future<void> _pasteSms() async {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+    if (!mounted) return;
+    if (text == null || text.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(context.l10n.depositNothingToPasteSms)));
+      return;
+    }
+    _sms.text = text;
+    _readSms(text);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,8 +127,8 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     if (latest != null && !latest.canCheck) pending.remove(latest.id);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Deposit'), actions: [
-        IconButton(tooltip: 'Deposit history', icon: const Icon(Icons.history_rounded), onPressed: () => context.push('/deposit-history')),
+      appBar: AppBar(title: Text(context.l10n.depositTitle), actions: [
+        IconButton(tooltip: context.l10n.depositHistory, icon: const Icon(Icons.history_rounded), onPressed: () => context.push('/deposit-history')),
       ]),
       body: SafeArea(
         child: ListView(
@@ -106,7 +138,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
               TextButton.icon(
                 onPressed: () => ref.invalidate(activeDepositAttemptsProvider),
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Reload pending verification'),
+                label: Text(context.l10n.depositReloadPending),
               ),
             for (final attempt in pending.values) ...[
               _AttemptCard(
@@ -127,9 +159,9 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
             ],
             providers.when(
               loading: () => const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
-              error: (_, __) => AppErrorView(message: 'Deposit providers are unavailable.', onRetry: () => ref.invalidate(depositConfigProvider)),
+              error: (_, __) => AppErrorView(message: context.l10n.depositProvidersUnavailable, onRetry: () => ref.invalidate(depositConfigProvider)),
               data: (available) {
-                if (available.isEmpty) return const _Banner(message: 'Deposits are temporarily unavailable.', icon: Icons.info_outline_rounded);
+                if (available.isEmpty) return _Banner(message: context.l10n.depositsUnavailable, icon: Icons.info_outline_rounded);
                 // One provider: nothing to choose.
                 final chosen = available.length == 1 ? available.first : available.where((p) => p.channel == _selectedChannel).firstOrNull;
                 if (chosen == null) {
@@ -150,60 +182,127 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     return Form(
       key: _form,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _StepHeader(step: 2, title: 'Send and confirm'),
+        _StepHeader(step: 2, title: context.l10n.depositSendConfirm),
         const SizedBox(height: 12),
         // The chosen provider, and the way back to the list.
         Row(children: [
           _ProviderMark(provider: provider, size: 36),
           const SizedBox(width: 10),
           Expanded(child: Text(paymentChannelLabel(provider.channel), style: theme.textTheme.titleMedium)),
-          if (canChange) TextButton(onPressed: busy ? null : () => _choose(null), child: const Text('Change')),
+          if (canChange) TextButton(onPressed: busy ? null : () => _choose(null), child: Text(context.l10n.commonChange)),
         ]),
         const SizedBox(height: 12),
         _SendToCard(provider: provider),
-        const SizedBox(height: 18),
+        if (provider.channel == 'TELEBIRR') ...[
+          const SizedBox(height: 16),
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: true, label: Text(context.l10n.depositPasteSms), icon: const Icon(Icons.sms_outlined, size: 18)),
+              ButtonSegment(value: false, label: Text(context.l10n.depositRegular), icon: const Icon(Icons.edit_outlined, size: 18)),
+            ],
+            selected: {_smsMode},
+            onSelectionChanged: busy
+                ? null
+                : (value) => setState(() {
+                      _smsMode = value.first;
+                      _preview = null;
+                    }),
+          ),
+        ],
+        const SizedBox(height: 16),
+        if (_usesSms(provider)) ..._smsFields(busy) else ..._regularFields(provider, busy),
+        const SizedBox(height: 20),
+        AppButton(
+          label: context.l10n.depositSubmit,
+          loading: loading,
+          onPressed: busy || provider.account.isEmpty || (_usesSms(provider) && !_parsed.ok) ? null : () => _submit(provider),
+        ),
+      ]),
+    );
+  }
+
+  /// Paste the whole telebirr SMS; the app shows what it read.
+  List<Widget> _smsFields(bool busy) {
+    final palette = AppPalette.of(context);
+    final issue = _sms.text.trim().isEmpty ? null : _parsed.issue;
+    return [
+      AppTextField(
+        controller: _sms,
+        label: context.l10n.depositSmsLabel,
+        hint: context.l10n.depositSmsHint,
+        maxLines: 4,
+        minLines: 3,
+        readOnly: busy,
+        onChanged: _readSms,
+        validator: (_) => _parsed.ok ? null : context.l10n.depositSmsRequired,
+        suffix: TextButton(onPressed: busy ? null : _pasteSms, child: Text(context.l10n.commonPaste)),
+      ),
+      if (issue != null) ...[
+        const SizedBox(height: 10),
+        _Banner(
+          message: issue == TelebirrSmsIssue.otherProvider
+              ? context.l10n.depositSmsBank
+              : context.l10n.depositSmsNoTx,
+        ),
+      ],
+      if (_parsed.ok) ...[
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: palette.liveTint,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.live.withValues(alpha: 0.5)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _ReadRow(label: context.l10n.depositTransaction, value: _parsed.reference!),
+            if (_parsed.amountMinor != null) ...[
+              const SizedBox(height: 6),
+              _ReadRow(label: context.l10n.fieldAmount, value: MoneyFormatter.minorToEtb(BigInt.parse(_parsed.amountMinor!)), money: true),
+            ],
+          ]),
+        ),
+        if (_parsed.amountMinor == null) ...[
+          const SizedBox(height: 12),
+          AppTextField(
+            controller: _amount,
+            label: context.l10n.depositAmountSent,
+            prefixIcon: Icons.payments_outlined,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            readOnly: busy,
+            validator: (value) => paymentAmountMinor(value) == null ? context.l10n.depositAmountInvalid : null,
+          ),
+        ],
+      ],
+    ];
+  }
+
+  /// Type the amount and the receipt reference.
+  List<Widget> _regularFields(DepositProvider provider, bool busy) => [
         AppTextField(
           onChanged: (_) => _clearPreview(),
           controller: _amount,
-          label: 'Amount you sent (ETB)',
+          label: context.l10n.depositAmountSent,
           prefixIcon: Icons.payments_outlined,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           readOnly: busy,
-          validator: (value) => paymentAmountMinor(value) == null ? 'Enter a positive amount with up to two decimals.' : null,
+          validator: (value) => paymentAmountMinor(value) == null ? context.l10n.depositAmountInvalid : null,
         ),
-        const SizedBox(height: 10),
-        // Quick amounts: four equal tiles on one line (ETB is in the label).
-        Row(children: [
-          for (final (index, etb) in const [100, 200, 500, 1000].indexed) ...[
-            if (index > 0) const SizedBox(width: 8),
-            Expanded(
-              child: _AmountTile(
-                etb: etb,
-                onTap: busy
-                    ? null
-                    : () {
-                        HapticFeedback.selectionClick();
-                        _amount.text = '$etb';
-                        _clearPreview();
-                      },
-              ),
-            ),
-          ],
-        ]),
         const SizedBox(height: 16),
         AppTextField(
           onChanged: (_) => _clearPreview(),
           controller: _reference,
-          label: 'Receipt reference',
-          hint: provider.channel == 'CBE' ? 'Reference or CBE receipt link' : 'Transaction ID from the SMS',
+          label: context.l10n.depositReceiptRef,
+          hint: provider.channel == 'CBE' ? context.l10n.depositRefHintCbe : context.l10n.depositRefHintSms,
           prefixIcon: Icons.receipt_long_outlined,
           readOnly: busy,
-          validator: (value) => Validators.required(value, label: 'Receipt reference'),
-          suffix: TextButton(onPressed: busy ? null : _paste, child: const Text('Paste')),
+          validator: (value) => Validators.required(value, label: context.l10n.depositReceiptRef),
+          suffix: TextButton(onPressed: busy ? null : _paste, child: Text(context.l10n.commonPaste)),
         ),
         if (provider.approvalMode == 'MANUAL') ...[
           const SizedBox(height: 16),
-          AppTextField(controller: _note, label: 'Note (optional)', readOnly: busy),
+          AppTextField(controller: _note, label: context.l10n.depositNote, readOnly: busy),
         ],
         if (provider.approvalMode == 'LOCAL') ...[
           const SizedBox(height: 4),
@@ -212,7 +311,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
             child: TextButton.icon(
               onPressed: busy || provider.account.isEmpty ? null : () => _previewReceipt(provider.channel),
               icon: const Icon(Icons.fact_check_outlined, size: 18),
-              label: Text(_previewing ? 'Checking receipt…' : 'Preview receipt'),
+              label: Text(_previewing ? context.l10n.depositCheckingReceipt : context.l10n.depositPreviewReceipt),
             ),
           ),
         ],
@@ -220,23 +319,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
           const SizedBox(height: 4),
           _Banner(message: _preview!, icon: Icons.receipt_long_outlined, neutral: true),
         ],
-        const SizedBox(height: 20),
-        AppButton(
-          label: 'Submit deposit',
-          loading: loading,
-          onPressed: busy || provider.account.isEmpty ? null : () => _submit(provider.channel),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          provider.approvalMode == 'MANUAL'
-              ? 'Our team checks the receipt, then credits your wallet.'
-              : 'We check the receipt with ${paymentChannelLabel(provider.channel)}, then credit your wallet.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall,
-        ),
-      ]),
-    );
-  }
+      ];
 
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
@@ -245,7 +328,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('Nothing to paste. Copy the reference from the SMS first.')));
+          ..showSnackBar(SnackBar(content: Text(context.l10n.depositNothingToPasteRef)));
       }
       return;
     }
@@ -261,50 +344,17 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel verification?'),
-        content: const Text('You can submit the receipt again after cancellation.'),
+        title: Text(context.l10n.depositCancelVerifyQ),
+        content: Text(context.l10n.depositCancelVerifyText),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep checking')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Cancel verification')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(context.l10n.depositKeepChecking)),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(context.l10n.depositCancelVerify)),
         ],
       ),
     );
     if (confirmed == true && mounted) {
       await ref.read(paymentControllerProvider.notifier).updateAttempt(id, cancel: true);
     }
-  }
-}
-
-/// One quick amount.
-class _AmountTile extends StatelessWidget {
-  const _AmountTile({required this.etb, required this.onTap});
-  final int etb;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return Semantics(
-      button: true,
-      label: '$etb ETB',
-      excludeSemantics: true,
-      child: Material(
-        color: palette.surfaceAlt,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: palette.border)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Container(
-            height: 42,
-            alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(MoneyFormatter.compactEtb(etb * 100).replaceAll(' ETB', ''), style: AppType.money(size: 17, color: Theme.of(context).colorScheme.onSurface)),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -320,7 +370,7 @@ class _StepHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Semantics(
       header: true,
-      label: 'Step $step of 2, $title',
+      label: context.l10n.stepOfLabel(step, title),
       excludeSemantics: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -328,14 +378,14 @@ class _StepHeader extends StatelessWidget {
             Expanded(
               child: Container(
                 height: 4,
-                decoration: BoxDecoration(color: i <= step ? AppColors.gold : palette.border, borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: i <= step ? palette.gold : palette.border, borderRadius: BorderRadius.circular(4)),
               ),
             ),
             if (i == 1) const SizedBox(width: 6),
           ],
         ]),
         const SizedBox(height: 10),
-        Text('STEP $step OF 2', style: AppType.ui(size: 12, weight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant).copyWith(letterSpacing: 1.2)),
+        Text(context.l10n.stepOfUpper(step), style: AppType.ui(size: 12, weight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant).copyWith(letterSpacing: 1.2)),
         const SizedBox(height: 2),
         Text(title, style: AppType.display(size: 24, color: theme.colorScheme.onSurface)),
       ]),
@@ -352,7 +402,7 @@ class _ProviderPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _StepHeader(step: 1, title: 'Choose how you pay'),
+      _StepHeader(step: 1, title: context.l10n.depositChooseHow),
       const SizedBox(height: 14),
       for (final provider in providers) ...[
         _ProviderTile(provider: provider, onTap: provider.account.isEmpty ? null : () => onPick(provider)),
@@ -399,11 +449,11 @@ class _ProviderTile extends StatelessWidget {
                   Text(paymentChannelLabel(provider.channel), style: theme.textTheme.titleMedium),
                   const SizedBox(height: 4),
                   Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    Text(mobile ? 'Mobile money' : 'Bank transfer', style: theme.textTheme.bodySmall),
+                    Text(mobile ? context.l10n.depositMobileMoney : context.l10n.depositBankTransfer, style: theme.textTheme.bodySmall),
                     if (!available)
-                      const _Tag(label: 'Unavailable', color: AppColors.muted)
+                      _Tag(label: context.l10n.commonUnavailable, color: AppColors.muted)
                     else
-                      _Tag(label: manual ? 'Team review' : 'Instant check', color: manual ? AppColors.muted : palette.live),
+                      _Tag(label: manual ? context.l10n.depositTeamReview : context.l10n.depositInstantCheck, color: manual ? AppColors.muted : palette.live),
                   ]),
                 ]),
               ),
@@ -451,7 +501,8 @@ class _ProviderMark extends StatelessWidget {
   }
 }
 
-/// Where to send the money, ready to copy, and the three steps.
+/// Where to send the money: the number (one copy icon) with the receiver's
+/// name just under it.
 class _SendToCard extends StatelessWidget {
   const _SendToCard({required this.provider});
   final DepositProvider provider;
@@ -461,48 +512,46 @@ class _SendToCard extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
     if (provider.account.isEmpty) {
-      return const _Banner(message: 'Settlement instructions are unavailable for this provider.', icon: Icons.info_outline_rounded);
+      return _Banner(message: context.l10n.depositNoInstructions, icon: Icons.info_outline_rounded);
     }
-    final mobile = provider.channel == 'TELEBIRR';
-    final app = mobile ? 'your Telebirr app' : 'your ${paymentChannelLabel(provider.channel)} app or branch';
+    final what = provider.channel == 'TELEBIRR' ? context.l10n.depositPhoneNumber : context.l10n.depositAccountNumber;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
       decoration: BoxDecoration(color: palette.surfaceAlt, borderRadius: BorderRadius.circular(18), border: Border.all(color: palette.border)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('SEND MONEY TO', style: AppType.ui(size: 12, weight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant).copyWith(letterSpacing: 1.2)),
-        const SizedBox(height: 8),
-        _CopyRow(
-          label: mobile ? 'Phone number' : 'Account number',
-          value: provider.account,
-          big: true,
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SelectableText(
+                provider.account,
+                semanticsLabel: '${what[0].toUpperCase()}${what.substring(1)} ${provider.account}',
+                style: AppType.money(size: 28, color: theme.colorScheme.onSurface).copyWith(letterSpacing: 1),
+              ),
+            ),
+            if (provider.receiver.isNotEmpty)
+              Text(provider.receiver, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ]),
         ),
-        if (provider.receiver.isNotEmpty) ...[
-          Divider(height: 22, color: palette.border),
-          _CopyRow(label: 'Receiver name', value: provider.receiver),
-        ],
-        const SizedBox(height: 14),
-        _Steps(steps: [
-          'Copy the ${mobile ? 'phone' : 'account'} number.',
-          'Send the amount in $app.',
-          'Paste the receipt reference below.',
-        ]),
+        const SizedBox(width: 8),
+        _CopyIcon(value: provider.account, what: what),
       ]),
     );
   }
 }
 
-/// A value with its own Copy button (turns into "Copied" for a moment).
-class _CopyRow extends StatefulWidget {
-  const _CopyRow({required this.label, required this.value, this.big = false});
-  final String label;
+/// One copy icon (a check for a moment once copied).
+class _CopyIcon extends StatefulWidget {
+  const _CopyIcon({required this.value, required this.what});
   final String value;
-  final bool big;
+  final String what;
 
   @override
-  State<_CopyRow> createState() => _CopyRowState();
+  State<_CopyIcon> createState() => _CopyIconState();
 }
 
-class _CopyRowState extends State<_CopyRow> {
+class _CopyIconState extends State<_CopyIcon> {
   bool _copied = false;
   Timer? _reset;
 
@@ -525,63 +574,47 @@ class _CopyRowState extends State<_CopyRow> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final palette = AppPalette.of(context);
-    return Row(children: [
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(widget.label, style: theme.textTheme.bodySmall),
-          const SizedBox(height: 2),
-          SelectableText(
-            widget.value,
-            style: widget.big
-                ? AppType.money(size: 26, color: theme.colorScheme.onSurface).copyWith(letterSpacing: 1)
-                : theme.textTheme.titleMedium,
-          ),
-        ]),
-      ),
-      const SizedBox(width: 10),
-      OutlinedButton.icon(
+    final color = _copied ? palette.live : palette.money;
+    return Semantics(
+      button: true,
+      label: _copied ? context.l10n.copiedWhat(widget.what) : context.l10n.copyWhat(widget.what),
+      excludeSemantics: true,
+      child: IconButton(
         onPressed: _copy,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          foregroundColor: _copied ? palette.live : palette.money,
-          side: BorderSide(color: _copied ? palette.live : palette.money, width: 1.2),
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          side: BorderSide(color: color.withValues(alpha: 0.7), width: 1.2),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-        icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 18),
-        label: Text(_copied ? 'Copied' : 'Copy', semanticsLabel: _copied ? '${widget.label} copied' : 'Copy ${widget.label.toLowerCase()}'),
+        icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 20, color: color),
       ),
-    ]);
+    );
   }
 }
 
-/// 1 · 2 · 3: what to do, in order.
-class _Steps extends StatelessWidget {
-  const _Steps({required this.steps});
-  final List<String> steps;
+/// "Transaction  DJA1B2C3D4" in the read-back from the SMS.
+class _ReadRow extends StatelessWidget {
+  const _ReadRow({required this.label, required this.value, this.money = false});
+  final String label;
+  final String value;
+  final bool money;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final gold = AppPalette.of(context).money;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final (index, step) in steps.indexed)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: gold.withValues(alpha: 0.16), shape: BoxShape.circle),
-              child: Text('${index + 1}', style: AppType.ui(size: 12, weight: FontWeight.w700, color: gold)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(step, style: theme.textTheme.bodyMedium))),
-          ]),
+    return Row(children: [
+      Text(label, style: theme.textTheme.bodySmall),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+          value,
+          textAlign: TextAlign.end,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: money ? AppType.money(size: 18, color: AppPalette.of(context).money) : theme.textTheme.titleSmall,
         ),
+      ),
     ]);
   }
 }
@@ -610,7 +643,7 @@ class _AttemptCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.hourglass_top_rounded, size: 20, color: palette.money),
           const SizedBox(width: 10),
-          Expanded(child: Text('${paymentChannelLabel(attempt.channel ?? '')} verification', style: theme.textTheme.titleMedium)),
+          Expanded(child: Text(context.l10n.channelVerification(paymentChannelLabel(attempt.channel ?? '')), style: theme.textTheme.titleMedium)),
           if (amount != null) Text(MoneyFormatter.minorToEtb(amount), style: AppType.money(size: 18, color: palette.money)),
         ]),
         if (attempt.reference != null) ...[
@@ -621,8 +654,8 @@ class _AttemptCard extends StatelessWidget {
         Text(depositIssueLabel(attempt.verificationCode), style: theme.textTheme.bodyMedium),
         const SizedBox(height: 8),
         Wrap(spacing: 8, children: [
-          FilledButton.tonal(onPressed: busy ? null : onCheck, child: const Text('Check again')),
-          TextButton(onPressed: busy ? null : onCancel, child: const Text('Cancel verification')),
+          FilledButton.tonal(onPressed: busy ? null : onCheck, child: Text(context.l10n.checkAgain)),
+          TextButton(onPressed: busy ? null : onCancel, child: Text(context.l10n.depositCancelVerify)),
         ]),
       ]),
     );
@@ -658,8 +691,8 @@ class _ResultCard extends StatelessWidget {
               submission.verificationCode != null
                   ? depositIssueLabel(submission.verificationCode)
                   : ok
-                      ? 'Your wallet has been credited.'
-                      : 'See deposit history for details.',
+                      ? context.l10n.depositCredited
+                      : context.l10n.depositSeeHistory,
               style: theme.textTheme.bodyMedium,
             ),
           ]),

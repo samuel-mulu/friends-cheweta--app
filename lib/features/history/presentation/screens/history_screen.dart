@@ -11,6 +11,7 @@ import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/history/domain/match_history.dart';
 import 'package:friends_game_app/features/history/presentation/controllers/match_history_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
@@ -30,13 +31,13 @@ class HistoryScreen extends ConsumerWidget {
           else if (state.error != null && state.items.isEmpty)
             SliverFillRemaining(child: AppErrorView(message: state.error!, onRetry: () => ref.read(matchHistoryControllerProvider.notifier).load()))
           else if (state.items.isEmpty)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
                 child: EmptyState(
                   icon: Icons.history_rounded,
-                  title: 'No matches yet',
-                  message: 'Your completed and active matches will appear here.',
+                  title: context.l10n.noMatchesYet,
+                  message: context.l10n.noMatchesText,
                 ),
               ),
             )
@@ -51,7 +52,7 @@ class HistoryScreen extends ConsumerWidget {
                     return Center(
                       child: TextButton(
                         onPressed: state.loadingMore ? null : () => ref.read(matchHistoryControllerProvider.notifier).loadMore(),
-                        child: state.loadingMore ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Load more'),
+                        child: state.loadingMore ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(context.l10n.loadMore),
                       ),
                     );
                   }
@@ -92,14 +93,14 @@ class _MatchCard extends StatelessWidget {
         if (p.userId != myUserId) p.fullName.split(' ').first,
     ];
     final result = switch (outcome) {
-      _Outcome.won => 'Won',
-      _Outcome.lost => 'Lost',
-      _Outcome.draw => 'Draw',
-      _Outcome.refunded => 'Cancelled, refunded',
+      _Outcome.won => context.l10n.outcomeWon,
+      _Outcome.lost => context.l10n.outcomeLost,
+      _Outcome.draw => context.l10n.outcomeDraw,
+      _Outcome.refunded => context.l10n.outcomeRefunded,
       _Outcome.other => _prettyStatus(match.status),
     };
     // Practice is free: name it as such, never with the stake of the mode it borrowed.
-    final title = practice ? '${match.gameName} practice' : (match.modeName.isEmpty ? match.gameName : match.modeName);
+    final title = practice ? context.l10n.gamePractice(match.gameName) : (match.modeName.isEmpty ? match.gameName : match.modeName);
 
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
@@ -115,7 +116,7 @@ class _MatchCard extends StatelessWidget {
     // What it did to my money: the prize won, the stake lost, nothing otherwise.
     final payout = match.settlement?.payoutAmountMinor;
     final Widget money = practice
-        ? Text('Free', style: AppType.ui(size: 14, weight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant))
+        ? Text(context.l10n.free, style: AppType.ui(size: 14, weight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant))
         : switch (outcome) {
             _Outcome.won => Text('+${MoneyFormatter.compactEtb(payout != null && payout > 0 ? payout : match.stakeAmountMinor)}',
                 style: AppType.money(size: 17, color: palette.live)),
@@ -151,7 +152,7 @@ class _MatchCard extends StatelessWidget {
                             : null,
                   ),
                 ),
-                if (others.isNotEmpty) TextSpan(text: ' · vs ${others.join(', ')}'),
+                if (others.isNotEmpty) TextSpan(text: ' · ${context.l10n.versus(others.join(', '))}'),
               ]),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -168,6 +169,6 @@ class _MatchCard extends StatelessWidget {
     );
   }
 
-  String _prettyStatus(String value) => value.toLowerCase().replaceAll('_', ' ').split(' ').map((e) => e.isEmpty ? e : '${e[0].toUpperCase()}${e.substring(1)}').join(' ');
+  String _prettyStatus(String value) => matchStatusText(value);
 }
 

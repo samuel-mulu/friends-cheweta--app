@@ -1,5 +1,6 @@
 import 'package:friends_game_app/features/dama/application/dama_match_controller.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Pure view model for the Dama screen: who moves, what can be tapped, and
 /// the words on the banner. No widgets, so it is unit tested directly.
@@ -16,7 +17,7 @@ class DamaPresenter {
   bool get flipped => myColor == DamaColor.dark;
 
   String? get opponentId => game.playerOf(myColor.opponent);
-  String opponentName() => match.participant(opponentId)?.shortName ?? 'Opponent';
+  String opponentName() => match.participant(opponentId)?.shortName ?? appL10n.opponent;
 
   bool get isMyTurn => !game.finished && game.currentPlayerId == me;
 
@@ -33,41 +34,41 @@ class DamaPresenter {
 
   String get banner {
     if (game.finished) {
-      if (game.isDraw) return 'DRAW';
-      return iWon ? 'YOU WON!' : '${opponentName().toUpperCase()} WON';
+      if (game.isDraw) return appL10n.bannerDraw;
+      return iWon ? appL10n.bannerYouWon : appL10n.bannerNameWon(opponentName().toUpperCase());
     }
-    if (isMyTurn) return mustCapture ? (captureCount > 1 ? 'CAPTURE $captureCount!' : 'CAPTURE!') : 'YOUR MOVE';
-    return "${opponentName().toUpperCase()}'S MOVE";
+    if (isMyTurn) return mustCapture ? (captureCount > 1 ? appL10n.bannerCaptureCount(captureCount) : appL10n.bannerCapture) : appL10n.bannerYourMove;
+    return appL10n.bannerNameMove(opponentName().toUpperCase());
   }
 
   String get hint {
     if (game.finished) {
       return switch (game.finishReason) {
-        'NO_PIECES' => iWon ? 'You took every piece.' : 'All your pieces were taken.',
-        'NO_MOVES' => iWon ? '${opponentName()} has no move left.' : 'You have no move left.',
-        'RESIGN' => iWon ? '${opponentName()} resigned.' : 'You resigned.',
-        'DRAW_RULE' => 'Draw: 20 moves each without a capture. Stakes are returned.',
-        _ => 'Match finished.',
+        'NO_PIECES' => iWon ? appL10n.damaYouTookAll : appL10n.damaAllTaken,
+        'NO_MOVES' => iWon ? appL10n.damaNoMoveThem(opponentName()) : appL10n.damaNoMoveYou,
+        'RESIGN' => iWon ? appL10n.damaResignedThem(opponentName()) : appL10n.damaResignedYou,
+        'DRAW_RULE' => appL10n.damaDrawRule,
+        _ => appL10n.matchFinished,
       };
     }
-    if (!connected) return 'Reconnecting…';
-    if (match.recovering) return 'Syncing the board…';
-    if (!isMyTurn) return 'Waiting for ${opponentName()}…';
-    if (match.pendingCommandId != null) return 'Sending your move…';
+    if (!connected) return appL10n.reconnecting;
+    if (match.recovering) return appL10n.syncingBoard;
+    if (!isMyTurn) return appL10n.waitingForName(opponentName());
+    if (match.pendingCommandId != null) return appL10n.sendingMove;
     if (mustCapture) {
-      return captureCount > 1 ? 'Capture is compulsory: take the most pieces.' : 'Capture is compulsory.';
+      return captureCount > 1 ? appL10n.damaCaptureMost : appL10n.damaCaptureCompulsory;
     }
-    return 'Tap a piece, then where it goes.';
+    return appL10n.damaTapPiece;
   }
 
   /// Why a tap did nothing (never fail silently). The board shows no move
   /// hints, so this names the rule, not the square.
   String? get tapExplanation {
     if (game.finished) return null;
-    if (!connected) return 'Reconnecting… try again in a moment.';
-    if (!isMyTurn) return 'Wait for your turn.';
-    if (mustCapture) return 'You must capture: find the piece that can take.';
-    return 'That piece can’t move now.';
+    if (!connected) return appL10n.damaReconnectTry;
+    if (!isMyTurn) return appL10n.damaWaitTurn;
+    if (mustCapture) return appL10n.damaMustCapture;
+    return appL10n.damaPieceCantMove;
   }
 
   /// Draw-rule progress: plies left without a capture or man move (shown late).

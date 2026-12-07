@@ -2,14 +2,15 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/socket/realtime_event.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Quick phrases and emojis (ids match the server whitelist).
 enum MatchReaction {
-  goodLuck('good_luck', 'Good luck!'),
-  niceMove('nice_move', 'Nice move!'),
-  hurryUp('hurry_up', 'Hurry up 😅'),
-  oops('oops', 'Oops!'),
-  thanks('thanks', 'Thanks!'),
+  goodLuck('good_luck', ''),
+  niceMove('nice_move', ''),
+  hurryUp('hurry_up', ''),
+  oops('oops', ''),
+  thanks('thanks', ''),
   gg('gg', 'GG'),
   thumbsUp('thumbs_up', '👍'),
   laugh('laugh', '😂'),
@@ -18,9 +19,19 @@ enum MatchReaction {
   party('party', '🎉'),
   pray('pray', '🙏');
 
-  const MatchReaction(this.id, this.display);
+  const MatchReaction(this.id, this._display);
   final String id;
-  final String display;
+  final String _display;
+
+  /// What it shows: phrases in the app's language, emojis as they are.
+  String get display => switch (this) {
+        MatchReaction.goodLuck => appL10n.reactGoodLuck,
+        MatchReaction.niceMove => appL10n.reactNiceMove,
+        MatchReaction.hurryUp => appL10n.reactHurryUp,
+        MatchReaction.oops => appL10n.reactOops,
+        MatchReaction.thanks => appL10n.reactThanks,
+        _ => _display,
+      };
 
   bool get isEmoji => index >= MatchReaction.thumbsUp.index;
 

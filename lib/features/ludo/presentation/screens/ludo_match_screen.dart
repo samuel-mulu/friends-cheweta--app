@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:friends_game_app/features/match/domain/table_scene.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/heritage_backdrop.dart';
 import 'package:friends_game_app/core/audio/game_sound_service.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/theme/app_theme.dart';
@@ -28,9 +30,9 @@ import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_seat.da
 import 'package:friends_game_app/features/match/presentation/match_sheets.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_back_guard.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_chrome.dart';
-import 'package:friends_game_app/features/match/presentation/widgets/table_backdrop.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/turn_banner.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// In-match screen. Layout works for 2, 3 or 4 players: the board is rotated
 /// so the viewer's color sits bottom-left, and every player has a corner seat
@@ -226,11 +228,12 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
               .where((p) => p.userId == next.playerId)
               .firstOrNull
               ?.displayLabel() ??
-          'A player';
+          context.l10n.aPlayer;
       final text = next.playerId == me
-          ? 'Time ran out, so we played for you (${next.strikes}/${next.maxStrikes}).'
-              '${left > 0 ? ' $left more and you forfeit.' : ''}'
-          : '$name is away, auto-played (${next.strikes}/${next.maxStrikes}).';
+          ? (left > 0
+              ? context.l10n.autoPlayedMeLeft(next.strikes, next.maxStrikes, left)
+              : context.l10n.autoPlayedMe(next.strikes, next.maxStrikes))
+          : context.l10n.autoPlayedOtherCount(name, next.strikes, next.maxStrikes);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 3)));
@@ -256,7 +259,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
 
     if (match.loading || snapshot == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Ludo')),
+        appBar: AppBar(title: Text(context.l10n.gameLudo)),
         body: Center(
           child: match.error == null
               ? const CircularProgressIndicator()
@@ -267,7 +270,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () => ref.read(ludoMatchControllerProvider.notifier).join(widget.matchId),
-                      child: const Text('Try again'),
+                      child: Text(context.l10n.commonTryAgain),
                     ),
                   ]),
                 ),
@@ -307,7 +310,14 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
         backgroundColor: const Color(0xFF0B1530),
         body: Stack(
           children: [
-            const Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: TableBackdrop()))),
+            // The table: Ethiopian heritage scene in the free space (Settings).
+            Positioned.fill(
+              child: HeritageBackdrop(
+                scene: ref.watch(playerPreferencesProvider.select((p) => p.tableScene)),
+                base: const Color(0xFF0B1120),
+                game: TableGame.ludo,
+              ),
+            ),
             SafeArea(
               child: Column(
                 children: [
@@ -325,7 +335,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                     // The match's type (መመለስ ያለበት / የሌለበት / የረሳ ይሸነፋል); tap for what each means.
                     badge: switch (GameVariants.find(game.rulesVersion)) {
                       final variant? => GestureDetector(
-                          onTap: () => showGameTypes(context, GameCodes.ludo),
+                          onTap: () => showGameTypes(context, GameCodes.ludo, yardTries: game.yardTries),
                           child: VariantTag(variant: variant, emphasized: true),
                         ),
                       null => null,
@@ -411,7 +421,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                         FilledButton.icon(
                           onPressed: () => context.pushReplacement(GameRoutes.result(GameCodes.ludo, widget.matchId)),
                           icon: const Icon(Icons.emoji_events_outlined),
-                          label: const Text('View result'),
+                          label: Text(context.l10n.viewResult),
                         ),
                       ],
                     ]),
@@ -423,7 +433,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
               Positioned.fill(
                 child: WinCelebration(
                   title: view.banner.text,
-                  subtitle: game.tokensToWin < 4 ? 'First to ${game.tokensToWin} home' : 'All 4 tokens home',
+                  subtitle: game.tokensToWin < 4 ? context.l10n.goalFirstTo(game.tokensToWin) : context.l10n.allTokensHome,
                   onDismiss: _endCelebration,
                 ),
               ),
@@ -448,11 +458,11 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Resign match?'),
-        content: const Text('Resigning ends your participation; the other players carry on, and your stake is lost.'),
+        title: Text(context.l10n.resignMatchQ),
+        content: Text(context.l10n.resignMatchText),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep playing')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Resign')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.keepPlaying)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.resign)),
         ],
       ),
     );
@@ -469,12 +479,12 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
           mainAxisSize: MainAxisSize.min,
           children: [
             if (match.sessionCode != null && match.sessionCode!.isNotEmpty)
-              ListTile(leading: const Icon(Icons.tag_rounded), title: Text('Game ${match.sessionCode}'), subtitle: const Text('Session code')),
+              ListTile(leading: const Icon(Icons.tag_rounded), title: Text(context.l10n.gameSession(match.sessionCode!)), subtitle: Text(context.l10n.sessionCode)),
             ListTile(
               leading: match.recovering
                   ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.sync_rounded),
-              title: const Text('Sync game'),
+              title: Text(context.l10n.syncGame),
               onTap: match.recovering
                   ? null
                   : () {
@@ -485,7 +495,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
             if (game?.phase != LudoMatchPhase.finished)
               ListTile(
                 leading: Icon(Icons.flag_outlined, color: Theme.of(context).colorScheme.error),
-                title: Text('Resign', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                title: Text(context.l10n.resign, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 onTap: () {
                   Navigator.pop(context);
                   _confirmResign(context);
@@ -494,12 +504,12 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
             Consumer(
               builder: (context, ref, _) => SwitchListTile(
                 secondary: const Icon(Icons.speed_rounded),
-                title: const Text('Fast animations'),
+                title: Text(context.l10n.fastAnimationsTitle),
                 value: ref.watch(playerPreferencesProvider.select((p) => p.fastAnimations)),
                 onChanged: (value) => ref.read(playerPreferencesProvider.notifier).setFastAnimations(value),
               ),
             ),
-            ListTile(leading: const Icon(Icons.close_rounded), title: const Text('Close'), onTap: () => Navigator.pop(context)),
+            ListTile(leading: const Icon(Icons.close_rounded), title: Text(context.l10n.commonClose), onTap: () => Navigator.pop(context)),
           ],
         ),
       ),

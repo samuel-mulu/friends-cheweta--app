@@ -4,6 +4,7 @@ import 'package:friends_game_app/features/auth/presentation/controllers/auth_con
 import 'package:friends_game_app/features/chat/application/chat_inbox_controller.dart';
 import 'package:friends_game_app/features/chat/application/direct_chat_controller.dart';
 import 'package:friends_game_app/features/chat/presentation/widgets/chat_thread.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// A private conversation with one player.
 class DirectChatScreen extends ConsumerWidget {
@@ -19,7 +20,7 @@ class DirectChatScreen extends ConsumerWidget {
     final me = ref.watch(authControllerProvider.select((auth) => auth.user?.id));
     final name = peerName ??
         ref.watch(chatInboxControllerProvider.select((s) => s.conversations.where((c) => c.peerId == peerId).firstOrNull?.peerName)) ??
-        'Player';
+        context.l10n.commonPlayer;
 
     return Scaffold(
       appBar: AppBar(
@@ -40,7 +41,7 @@ class DirectChatScreen extends ConsumerWidget {
               sending: chat.sending,
               error: chat.error,
               showSenderNames: false,
-              emptyText: 'Start a conversation with $name',
+              emptyText: context.l10n.startConversation(name),
               onSend: controller.send,
               onLoadOlder: chat.hasMore ? controller.loadOlder : null,
             ),

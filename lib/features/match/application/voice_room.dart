@@ -46,7 +46,13 @@ class LiveKitVoiceRoom implements VoiceRoom {
       ..on<lk.RoomDisconnectedEvent>((_) => _ended.add(null));
     _room = room;
     await room.connect(url, token);
-    // Out loud, like the game sounds (a headset still wins).
+    await _loudspeaker();
+  }
+
+  /// Voice plays out loud on the phone's loudspeaker by default, like the
+  /// game sounds, never on the earpiece. Connected earphones or Bluetooth
+  /// still take over (not forced).
+  static Future<void> _loudspeaker() async {
     try {
       await lk.AudioManager.instance.setSpeakerOutputPreferred(true);
     } catch (_) {}
@@ -55,6 +61,8 @@ class LiveKitVoiceRoom implements VoiceRoom {
   @override
   Future<void> setMicrophone(bool on) async {
     await _room?.localParticipant?.setMicrophoneEnabled(on);
+    // Publishing the mic can restart the phone's audio session.
+    if (on) await _loudspeaker();
   }
 
   @override

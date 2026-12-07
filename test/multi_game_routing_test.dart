@@ -41,6 +41,6 @@ void main() {
     final started = await container.read(practiceLauncherProvider).start(PracticeLevel.hard, gameCode: GameCodes.dama);
     expect(sent?['game'], 'DAMA');
     expect(sent?.containsKey('tokensToWin'), isFalse);
-    expect(started, (matchId: 'pm-9', gameCode: 'LUDO'));
+    expect(started, (matchId: 'pm-9', gameCode: 'LUDO', tableId: null));
   });
 }

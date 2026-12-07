@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   flutter_riverpod: ^2.6.1
   go_router: ^14.8.1
   dio: ^5.8.0+1
@@ -32,6 +34,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
   assets:
     - .env
     - assets/sfx/
+    - assets/tables/gondar.png
+    - assets/tables/lalibela.jpg
+    - assets/tables/axum.jpg
+    - assets/tables/orbit.jpg
+    - assets/tables/aurora.jpg
+    - assets/tables/reef.jpg
+    - assets/tables/neon.jpg
+    - assets/tables/relic.jpg

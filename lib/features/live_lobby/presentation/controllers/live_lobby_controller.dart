@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:friends_game_app/core/l10n/app_language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
@@ -12,6 +13,9 @@ import 'package:friends_game_app/features/karta/domain/karta_table.dart';
 import 'package:friends_game_app/features/live_lobby/domain/lobby_challenge.dart';
 import 'package:friends_game_app/features/live_lobby/domain/lobby_player.dart';
 import 'package:friends_game_app/features/live_lobby/domain/lobby_room.dart';
+import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 export 'package:friends_game_app/features/live_lobby/domain/lobby_room.dart';
 
@@ -38,6 +42,7 @@ class LiveLobbyState {
     this.chatUnread = 0,
     this.tables = const [],
     this.activeTableId,
+    this.ludoYardTries,
   });
 
   /// Set while the lobby screen is open.
@@ -72,6 +77,10 @@ class LiveLobbyState {
 
   /// The Karta table I sit at: the screen opens it.
   final String? activeTableId;
+
+  /// Ludo: rolls per turn while all tokens are in the yard for matches
+  /// starting now (from the server; null = not told).
+  final int? ludoYardTries;
 
   bool get isOpen => gameCode != null;
   bool get isReady => myState == LobbyPlayerState.ready;
@@ -135,7 +144,7 @@ class LiveLobbyState {
   /// The amounts a room can be made at: my type's 1v1 catalog stakes, smallest first.
   List<GameMode> get roomTemplates => [
         for (final stake in stakes)
-          if (!stake.custom && stake.playerCount == 2 && !stake.isKartaTable && (myRules == null || stake.rulesVersion == myRules)) stake,
+          if (!stake.custom && stake.playerCount == 2 && (myRules == null || stake.rulesVersion == myRules)) stake,
       ];
 
   /// The open room at these terms (my type), if anyone is in it.
@@ -187,8 +196,8 @@ class LiveLobbyState {
       players.where((p) => p.isReady && p.gameModeId == myStakeId && !isMe(p.userId) && (tokensToWin == null || (p.tokensToWin ?? 4) == tokensToWin)).length +
       (isReady ? 1 : 0);
 
-  /// Open Karta tables at my stake.
-  List<KartaTable> get tablesHere => tables.where((table) => table.gameModeId == myStakeId && table.freeSeats > 0).toList();
+  /// Karta rooms with a free seat: every live room of the game, whatever my stake.
+  List<KartaTable> get tablesHere => tables.where((table) => !table.isClosed && table.freeSeats > 0).toList();
 
   /// 3–4 player rooms: everyone ready at one such stake and goal (me
   /// included), mine first, then the closest to starting.
@@ -342,6 +351,7 @@ class LiveLobbyState {
     List<KartaTable>? tables,
     String? activeTableId,
     bool clearActiveTable = false,
+    int? ludoYardTries,
   }) {
     return LiveLobbyState(
       gameCode: gameCode ?? this.gameCode,
@@ -363,6 +373,7 @@ class LiveLobbyState {
       chatUnread: chatUnread ?? this.chatUnread,
       tables: tables ?? this.tables,
       activeTableId: clearActiveTable ? null : activeTableId ?? this.activeTableId,
+      ludoYardTries: ludoYardTries ?? this.ludoYardTries,
     );
   }
 
@@ -374,6 +385,9 @@ class LiveLobbyState {
 }
 
 class LiveLobbyController extends Notifier<LiveLobbyState> {
+  /// The lobby could not be opened because the server did not answer.
+  static String get connectionError => appL10n.lobbyOpenFailed;
+
   final _uuid = const Uuid();
   StreamSubscription<RealtimeEvent>? _events;
   StreamSubscription<GameSocketStatus>? _statuses;
@@ -402,7 +416,9 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
 
   /// Open [gameCode]'s lobby, sitting at [stakeId] (or where the server keeps us).
   /// [rulesVersion] (with [customStakeMinor]) picks the custom stake's game type.
-  Future<void> open(
+  /// False when the server did not answer (no connection); true otherwise,
+  /// even if it refused (that is shown as the lobby's error).
+  Future<bool> open(
     String gameCode, {
     required List<GameMode> stakes,
     String? stakeId,
@@ -428,10 +444,10 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         if (customStakeMinor != null && rulesVersion != null) 'rulesVersion': rulesVersion,
         if (customStakeMinor != null && playerCount != null && playerCount > 2) 'playerCount': playerCount,
       });
-      if (state.gameCode != gameCode) return; // left while waiting
+      if (state.gameCode != gameCode) return true; // left while waiting
       if (ack['ok'] != true) {
         state = state.copyWith(loading: false, error: _message(ack));
-        return;
+        return true;
       }
       final data = Map<String, dynamic>.from(ack['data'] as Map? ?? const {});
       final activeChallenge =
@@ -452,10 +468,13 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         messages: _parseMessages(data['recentMessages']),
         tables: _parseTables(data['tables']),
         activeTableId: activeTable,
+        ludoYardTries: int.tryParse(data['ludoYardTries']?.toString() ?? '') ?? state.ludoYardTries,
       );
       state = base.withNormalizedPlayers(_parsePlayers(data['players']));
+      return true;
     } catch (_) {
-      if (state.gameCode == gameCode) state = state.copyWith(loading: false, error: 'Could not open the lobby. Check your connection.');
+      if (state.gameCode == gameCode) state = state.copyWith(loading: false, error: connectionError);
+      return false;
     }
   }
 
@@ -517,7 +536,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
       }
       state = state.copyWith(busy: false, error: _message(ack));
     } catch (_) {
-      state = state.copyWith(busy: false, error: 'Could not join the table.');
+      state = state.copyWith(busy: false, error: appL10n.lobbyJoinTableFailed);
     }
     return false;
   }
@@ -580,22 +599,45 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
     final rejectedTerms = await _simpleCommand('lobby:ready', {
       if (_readyPrefs.tokensToWin != null) 'tokensToWin': _readyPrefs.tokensToWin,
       'autoMatch': _readyPrefs.autoMatch,
+      ..._colorTerms,
     });
     // A server from before ready terms existed rejects the unknown fields:
     // get ready the old way (no goal, no auto-match) rather than not at all.
     if (rejectedTerms) await _simpleCommand('lobby:ready');
   }
 
+  /// Ludo: the colour I ask for (absent = random). Saved on this phone; the
+  /// room sheets set it before joining.
+  Map<String, Object> get _colorTerms {
+    if (state.gameCode != GameCodes.ludo) return const {};
+    // Three players never choose: the server draws every colour.
+    if (state.myStake?.playerCount == 3) return const {};
+    final color = ref.read(playerPreferencesProvider).ludoColor;
+    return color == null ? const {} : {'color': color.wire};
+  }
+
   Future<void> unready() async => _simpleCommand('lobby:unready');
 
   /// Leave the lobby. Local state is reset first so a reconnect racing this
   /// call cannot rejoin.
-  Future<void> leave() async {
-    if (!state.isOpen) return;
+  /// Leave the lobby. With [gameCode], only if that is still the open lobby
+  /// (a closing screen must not leave the game the player switched to).
+  Future<void> leave({String? gameCode}) async {
+    if (!state.isOpen || (gameCode != null && state.gameCode != gameCode)) return;
     state = LiveLobbyState(currentUserId: state.currentUserId);
     try {
       await ref.read(gameSocketServiceProvider).emitWithAck('lobby:leave', {'commandId': _uuid.v4()});
     } catch (_) {}
+  }
+
+  /// Leave on purpose, to play another game: withdraw my request (or decline
+  /// one made to me) first, then leave; being ready or in a room ends with it.
+  Future<void> leaveToSwitch() async {
+    final challenge = state.activeChallenge;
+    if (challenge != null) {
+      await (challenge.challengerId == state.currentUserId ? cancel() : reject());
+    }
+    await leave();
   }
 
   /// Ask a ready player to play, at their stake (switching ours first if
@@ -616,12 +658,13 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         'commandId': _uuid.v4(),
         'opponentUserId': player.userId,
         'tokensToWin': tokensToWin,
+        ..._colorTerms,
       });
       if (ack['ok'] != true) {
         state = state.copyWith(busy: false, clearPendingChallenge: true, error: _message(ack));
       }
     } catch (_) {
-      state = state.copyWith(busy: false, clearPendingChallenge: true, error: 'Could not send the request.');
+      state = state.copyWith(busy: false, clearPendingChallenge: true, error: appL10n.lobbyRequestFailed);
     }
   }
 
@@ -639,13 +682,14 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         'commandId': _uuid.v4(),
         'gameModeId': stakeId,
         'tokensToWin': tokensToWin,
+        ..._colorTerms,
       });
       final data = ack['data'];
       state = ack['ok'] == true && data is Map
           ? state.copyWith(busy: false, activeChallenge: LobbyChallenge.fromJson(Map<String, dynamic>.from(data)))
           : state.copyWith(busy: false, error: _message(ack));
     } catch (_) {
-      state = state.copyWith(busy: false, error: 'Could not create an invite.');
+      state = state.copyWith(busy: false, error: appL10n.lobbyInviteFailed);
     }
   }
 
@@ -661,10 +705,10 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
     final matchId = joined?.matchId;
     if (matchId != null) return (matchId: matchId, gameCode: joined!.matchGameCode);
     throw InviteJoinException(switch (ack['code']?.toString()) {
-      'INVITE_NOT_FOUND' => 'That code does not exist or has expired.',
-      'CHALLENGE_NOT_PENDING' || 'CHALLENGE_EXPIRED' => 'That invite is no longer available.',
-      'INVITE_SELF' => 'This is your own invite code.',
-      'INSUFFICIENT_BALANCE_FOR_MATCH' => 'Your balance is below the stake for this game.',
+      'INVITE_NOT_FOUND' => appL10n.inviteNotFound,
+      'CHALLENGE_NOT_PENDING' || 'CHALLENGE_EXPIRED' => appL10n.inviteGone,
+      'INVITE_SELF' => appL10n.inviteSelf,
+      'INSUFFICIENT_BALANCE_FOR_MATCH' => appL10n.inviteLowBalance,
       _ => _message(ack),
     });
   }
@@ -686,7 +730,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
       );
       return ack['ok'] == true;
     } catch (_) {
-      state = state.copyWith(sendingMessage: false, error: 'Could not send message.');
+      state = state.copyWith(sendingMessage: false, error: appL10n.chatSendFailed);
       return false;
     }
   }
@@ -723,7 +767,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
       );
       return unknownFields;
     } catch (_) {
-      state = state.copyWith(busy: false, error: 'Something went wrong. Try again.');
+      state = state.copyWith(busy: false, error: appL10n.errorTryAgain);
       return false;
     }
   }
@@ -748,11 +792,13 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         acceptedMatchId: accepted?.matchId,
       );
     } catch (_) {
-      state = state.copyWith(busy: false, error: 'Something went wrong. Try again.');
+      state = state.copyWith(busy: false, error: appL10n.errorTryAgain);
     }
   }
 
   bool _isThisGame(Object? stakeId) => stakeId == null || state.stakes.any((stake) => stake.id == stakeId.toString());
+
+  bool _isThisGameId(Object? gameId) => gameId != null && state.stakes.any((stake) => stake.gameId == gameId.toString());
 
   /// A player sat at a stake this phone has not seen (a new custom stake):
   /// add it, modelled on the game's stakes, so its chip appears at once.
@@ -784,7 +830,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
     if (raw is! List || raw.isEmpty || raw.first is! Map || (raw.first as Map)['code'] == null) return null;
     final stakes = [
       for (final item in raw.whereType<Map>()) GameMode.fromJson(Map<String, dynamic>.from(item)).withGameCode(gameCode),
-    ]..removeWhere((stake) => stake.isRetired)..sort((a, b) => a.stakeAmountMinor.compareTo(b.stakeAmountMinor));
+    ]..sort((a, b) => a.stakeAmountMinor.compareTo(b.stakeAmountMinor));
     return stakes;
   }
 
@@ -794,7 +840,9 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
     final data = event.data;
     if (event.name.startsWith('challenge:') && data['kind'] == 'REMATCH') return;
     if (event.name == 'lobby:player_joined' || event.name == 'lobby:player_available') _learnStake(data);
-    if (event.name.startsWith('lobby:') && !_isThisGame(data['gameModeId'] ?? data['scopeId'])) return;
+    // Karta rooms run on a mode the stake list does not show: match them by game.
+    final tableOfThisGame = event.name == 'lobby:table' && _isThisGameId(data['gameId']);
+    if (event.name.startsWith('lobby:') && !tableOfThisGame && !_isThisGame(data['gameModeId'] ?? data['scopeId'])) return;
     switch (event.name) {
       case 'lobby:player_joined':
       case 'lobby:player_ready':
@@ -834,7 +882,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         }
         break;
       case 'karta:table:state':
-        // "I'm ready" seated me at a table: open it.
+        // I sit at a Karta room (made or joined from another screen): open it.
         final id = data['id']?.toString();
         if (id != null && state.activeTableId != id) state = state.copyWith(activeTableId: id, busy: false);
         break;
@@ -933,20 +981,21 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
 
 /// Server error codes in words a player understands.
 String lobbyErrorText(String? code, String? fallback) => switch (code) {
-      'INSUFFICIENT_BALANCE_FOR_MATCH' => 'Your balance is below this stake. Add funds to play.',
-      'LOBBY_ACTIVE_MATCH' => 'Finish your current match first.',
-      'CHALLENGE_TARGET_NOT_READY' => 'That player is no longer ready.',
-      'LOBBY_USER_BUSY' => 'That player is already in another request.',
-      'LOBBY_NOT_JOINED' => 'Reconnecting to the lobby…',
-      'CHALLENGE_EXPIRED' => 'The request expired.',
-      'CHALLENGE_NOT_PENDING' => 'That request is no longer open.',
-      'TABLE_AUTO_ONLY' => "This table fills by itself: tap I'm ready.",
-      'TABLE_FULL' => 'That table just filled up.',
-      'TABLE_NOT_FOUND' => 'That table has closed.',
-      'TABLE_ALREADY_SEATED' => 'You are already at a table.',
-      'RATE_LIMITED' => 'Slow down a little and try again.',
-      'ACK_TIMEOUT' || 'SOCKET_DISCONNECTED' => 'Connection is slow. Try again in a moment.',
-      _ => fallback ?? 'Something went wrong. Try again.',
+      'INSUFFICIENT_BALANCE_FOR_MATCH' => appL10n.errLowBalance,
+      'LOBBY_ACTIVE_MATCH' => appL10n.errActiveMatch,
+      'CHALLENGE_TARGET_NOT_READY' => appL10n.errTargetNotReady,
+      'LOBBY_USER_BUSY' => appL10n.errUserBusy,
+      'LOBBY_NOT_JOINED' => appL10n.errLobbyRejoin,
+      'CHALLENGE_EXPIRED' => appL10n.errRequestExpired,
+      'CHALLENGE_NOT_PENDING' => appL10n.errRequestClosed,
+      'TABLE_AUTO_ONLY' => appL10n.errTableAutoOnly,
+      'TABLE_FULL' => appL10n.errTableFull,
+      'TABLE_NOT_FOUND' => appL10n.errTableClosed,
+      'TABLE_ALREADY_SEATED' => appL10n.errAlreadySeated,
+      'RATE_LIMITED' => appL10n.errRateLimited,
+      'ACK_TIMEOUT' || 'SOCKET_DISCONNECTED' => appL10n.errSlowConnection,
+      // Server texts are English: other languages get our own words.
+      _ => (AppLanguage.current == AppLanguage.en ? fallback : null) ?? appL10n.errorTryAgain,
     };
 
 final liveLobbyControllerProvider = NotifierProvider<LiveLobbyController, LiveLobbyState>(LiveLobbyController.new);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/features/match/application/match_net_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Four small bars: how good a player's connection is. Green when good,
 /// amber when slow, red when poor; all dim when offline.
@@ -13,12 +14,12 @@ class SignalBars extends StatelessWidget {
   static const _amber = Color(0xFFF5A524);
 
   static String describe(NetSignal signal) => !signal.online
-      ? 'Offline'
+      ? appL10n.signalOffline
       : switch (signal.bars) {
-          4 => 'Connection strong',
-          3 => 'Connection good',
-          2 => 'Connection slow',
-          _ => 'Connection poor',
+          4 => appL10n.signalStrong,
+          3 => appL10n.signalGood,
+          2 => appL10n.signalSlow,
+          _ => appL10n.signalPoor,
         };
 
   @override

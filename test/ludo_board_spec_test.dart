@@ -8,29 +8,14 @@ import 'support/ludo_fixtures.dart';
 
 void main() {
   group('LudoBoardSpec', () {
-    test('V3 is the standard board: 51 shared squares, home 51..55, finish 56', () {
-      final board = LudoBoardSpec.fromRulesVersion('LUDO_CLASSIC_V3');
-      expect(board, LudoBoardSpec.standard);
+    test('the board: 51 shared squares, home 51..55, finish 56', () {
+      const board = LudoBoardSpec.standard;
       expect((board.trackLast, board.homeStart, board.homeLast, board.finish), (50, 51, 55, 56));
       expect(board.isTrack(50), isTrue);
       expect(board.isTrack(51), isFalse);
       expect(board.isHome(51), isTrue);
       expect(board.isFinished(56), isTrue);
       expect(board.globalSquare(LudoColor.red, 51), isNull);
-    });
-
-    test('V1/V2 keep the legacy 52-square lap for matches already stored', () {
-      for (final version in ['LUDO_CLASSIC_V1', 'LUDO_CLASSIC_V2']) {
-        final board = LudoBoardSpec.fromRulesVersion(version);
-        expect(board, LudoBoardSpec.legacy);
-        expect((board.trackLast, board.homeStart, board.finish), (51, 52, 57));
-        expect(board.globalSquare(LudoColor.red, 51), 51);
-      }
-    });
-
-    test('unknown or missing versions default to the standard board', () {
-      expect(LudoBoardSpec.fromRulesVersion(null), LudoBoardSpec.standard);
-      expect(LudoBoardSpec.fromRulesVersion('LUDO_CLASSIC_V9'), LudoBoardSpec.standard);
     });
 
     test('parses the server spec and rejects garbage', () {
@@ -54,16 +39,12 @@ void main() {
     Offset at(LudoColor color, int progress, LudoBoardSpec board) =>
         LudoBoardGeometry.tokenCenter(color: color, progress: progress, baseIndex: 0, boardSize: size, board: board);
 
-    test('RED progress 50 is the door square (7,0) on every board', () {
-      for (final board in [LudoBoardSpec.standard, LudoBoardSpec.legacy]) {
-        expect(at(LudoColor.red, 50, board), const Offset(5, 75)); // column 0, row 7
-      }
+    test('RED progress 50 is the door square (7,0)', () {
+      expect(at(LudoColor.red, 50, LudoBoardSpec.standard), const Offset(5, 75)); // column 0, row 7
     });
 
-    test('V3: progress 51 is the first home cell (7,1); V2: the square before RED\'s start (6,0)', () {
+    test('progress 51 is the first home cell (7,1)', () {
       expect(at(LudoColor.red, 51, LudoBoardSpec.standard), const Offset(15, 75)); // column 1, row 7
-      expect(at(LudoColor.red, 51, LudoBoardSpec.legacy), const Offset(5, 65)); // column 0, row 6
-      expect(at(LudoColor.red, 52, LudoBoardSpec.legacy), const Offset(15, 75)); // legacy first home cell
     });
 
     test('the walk from the door never touches (6,0) on the standard board', () {
@@ -81,9 +62,7 @@ void main() {
     });
   });
 
-  test('a snapshot carries its board; the server spec wins over the rules version', () {
-    final v2 = snapshotWith(rulesVersion: 'LUDO_CLASSIC_V2');
-    expect(v2.board, LudoBoardSpec.legacy);
+  test('a snapshot carries the standard board', () {
     expect(snapshotWith().board, LudoBoardSpec.standard);
     expect(snapshotWith(red: [51, -1]).copyWith().board, LudoBoardSpec.standard);
   });

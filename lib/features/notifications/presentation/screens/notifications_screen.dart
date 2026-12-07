@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:friends_game_app/core/widgets/app_error_view.dart';
 import 'package:friends_game_app/features/notifications/presentation/controllers/notifications_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -17,8 +18,8 @@ class NotificationsScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 24, 12, 12),
           sliver: SliverToBoxAdapter(
             child: Row(children: [
-              Expanded(child: Text('Notifications', style: Theme.of(context).textTheme.headlineSmall)),
-              if (state.unreadCount > 0) TextButton(onPressed: () => ref.read(notificationsControllerProvider.notifier).markAllRead(), child: const Text('Mark all read')),
+              Expanded(child: Text(context.l10n.notifications, style: Theme.of(context).textTheme.headlineSmall)),
+              if (state.unreadCount > 0) TextButton(onPressed: () => ref.read(notificationsControllerProvider.notifier).markAllRead(), child: Text(context.l10n.markAllRead)),
             ]),
           ),
         ),
@@ -27,7 +28,7 @@ class NotificationsScreen extends ConsumerWidget {
         else if (state.error != null && state.items.isEmpty)
           SliverFillRemaining(child: AppErrorView(message: state.error!, onRetry: () => ref.read(notificationsControllerProvider.notifier).load()))
         else if (state.items.isEmpty)
-          const SliverFillRemaining(hasScrollBody: false, child: Center(child: Text('No notifications yet.')))
+          SliverFillRemaining(hasScrollBody: false, child: Center(child: Text(context.l10n.noNotifications)))
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),

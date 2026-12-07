@@ -10,6 +10,7 @@ import 'package:friends_game_app/features/auth/data/auth_repository.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:friends_game_app/features/auth/presentation/widgets/sms_verification_fields.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class PasswordScreen extends ConsumerStatefulWidget {
   const PasswordScreen.reset({super.key, this.initialPhone}) : reset = true;
@@ -57,8 +58,8 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
             .read(authRepositoryProvider)
             .resetPassword(_phone.text, _code.text, _password.text);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Password reset. Sign in with your new password.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(context.l10n.authResetDone)));
         context.go('/login');
       } else {
         await ref
@@ -74,7 +75,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.reset ? 'Reset password' : 'Change password';
+    final title = widget.reset ? context.l10n.authResetPassword : context.l10n.changePassword;
     final form = Form(
       key: _form,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -92,7 +93,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
         else
           AppPasswordField(
             controller: _current,
-            label: 'Current password',
+            label: context.l10n.authCurrentPassword,
             validator: Validators.password,
             textInputAction: TextInputAction.next,
           ),
@@ -100,7 +101,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
           const SizedBox(height: 14),
           AppPasswordField(
             controller: _password,
-            label: 'New password',
+            label: context.l10n.authNewPassword,
             autofillHints: const [AutofillHints.newPassword],
             validator: Validators.password,
             textInputAction: TextInputAction.next,
@@ -108,10 +109,10 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
           const SizedBox(height: 14),
           AppPasswordField(
             controller: _confirm,
-            label: 'Confirm new password',
+            label: context.l10n.authConfirmNewPassword,
             prefixIcon: null,
             autofillHints: const [AutofillHints.newPassword],
-            validator: (value) => value != _password.text ? 'Passwords do not match.' : Validators.password(value),
+            validator: (value) => value != _password.text ? context.l10n.authPasswordsDoNotMatch : Validators.password(value),
             textInputAction: TextInputAction.done,
           ),
           const SizedBox(height: 18),
@@ -128,7 +129,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
     if (widget.reset) {
       return AuthLayout(
         title: title,
-        subtitle: 'We send a code to your phone, then you choose a new password.',
+        subtitle: context.l10n.authResetSubtitle,
         onBack: () => context.go('/login'),
         child: AutofillGroup(child: form),
       );

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/core/networking/api_client.dart';
 import 'package:friends_game_app/features/payments/domain/payment.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class PaymentRepository {
   PaymentRepository(this._api);
@@ -34,7 +35,7 @@ class PaymentRepository {
           'amountMinor': amountMinor
         });
     if (response.data?['available'] == true) {
-      return 'Receipt amount and recipient match.';
+      return appL10n.receiptMatches;
     }
     return depositIssueLabel(
         response.data?['code']?.toString() ?? 'VERIFICATION_UNAVAILABLE');

@@ -19,18 +19,10 @@ class LudoBoardSpec {
   int get homeLast => homeStart + homeColumnLength - 1;
   int get finish => homeLast + 1;
 
-  /// Matches created under V1/V2 walked one square past the home door.
-  static const legacy = LudoBoardSpec(trackLength: 52, lapSquares: 52, homeColumnLength: 5);
-
-  /// Standard board (V3+): 51 shared squares per colour, finish at 56.
+  /// The board every Ludo type plays on: 51 shared squares per colour, finish at 56.
   static const standard = LudoBoardSpec(trackLength: 52, lapSquares: 51, homeColumnLength: 5);
 
   static const safeGlobalSquares = <int>{0, 8, 13, 21, 26, 34, 39, 47};
-
-  factory LudoBoardSpec.fromRulesVersion(String? rulesVersion) => switch (rulesVersion) {
-        'LUDO_CLASSIC_V1' || 'LUDO_CLASSIC_V2' => legacy,
-        _ => standard,
-      };
 
   /// The `board` object of a join/sync ack, or null when the server did not send one.
   static LudoBoardSpec? tryParse(Object? raw) {

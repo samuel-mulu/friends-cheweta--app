@@ -40,6 +40,7 @@ class MatchNetController extends Notifier<Map<String, NetSignal>> {
   StreamSubscription<RealtimeEvent>? _events;
   StreamSubscription<GameSocketStatus>? _statuses;
   Timer? _timer;
+  Timer? _reload;
   String? _matchId;
   int? _lastRtt;
   bool _pinging = false;
@@ -71,6 +72,9 @@ class MatchNetController extends Notifier<Map<String, NetSignal>> {
     });
     unawaited(_load());
     unawaited(_ping());
+    // The first load can run before the server put us in the match room
+    // (it then answers nobody): load again once the match has joined.
+    _reload = Timer(const Duration(milliseconds: 2500), () => unawaited(_load()));
     _timer = Timer.periodic(interval, (_) => _ping());
   }
 
@@ -83,6 +87,8 @@ class MatchNetController extends Notifier<Map<String, NetSignal>> {
   }
 
   void _stop() {
+    _reload?.cancel();
+    _reload = null;
     _timer?.cancel();
     _events?.cancel();
     _statuses?.cancel();

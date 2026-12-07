@@ -1,3 +1,5 @@
+import 'package:friends_game_app/l10n/l10n.dart';
+
 /// A private 1:1 message (durable on the server).
 class DirectMessage {
   const DirectMessage({
@@ -29,7 +31,7 @@ class DirectMessage {
       id: json['id']?.toString() ?? '',
       conversationId: json['conversationId']?.toString() ?? '',
       senderId: sender['userId']?.toString() ?? '',
-      senderName: sender['displayName']?.toString() ?? 'Player',
+      senderName: sender['displayName']?.toString() ?? appL10n.commonPlayer,
       recipientId: json['recipientId']?.toString() ?? '',
       text: json['text']?.toString() ?? '',
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now().toUtc(),
@@ -54,7 +56,7 @@ class Conversation {
     final peer = json['peer'] is Map ? Map<String, dynamic>.from(json['peer'] as Map) : const <String, dynamic>{};
     return Conversation(
       peerId: peer['userId']?.toString() ?? '',
-      peerName: peer['displayName']?.toString() ?? 'Player',
+      peerName: peer['displayName']?.toString() ?? appL10n.commonPlayer,
       lastMessage: DirectMessage.fromJson(Map<String, dynamic>.from(json['lastMessage'] as Map)),
       unread: int.tryParse(json['unread']?.toString() ?? '') ?? 0,
     );

@@ -30,7 +30,9 @@ LudoFeedback sceneStartFeedback(
       // The owner's die already clicked when they tapped it.
       if (mine && fromOptimisticTap) return LudoFeedback.none;
       return LudoFeedback(sound: GameSound.diceRoll, volume: mine ? 1.0 : 0.55);
-    case LudoExtraRollScene():
+    case LudoExtraRollScene(:final isYardTry):
+      // A try in the yard is not a reward: no fanfare, a light tap for me.
+      if (isYardTry) return mine ? const LudoFeedback(haptic: LudoHaptic.light) : LudoFeedback.none;
       return LudoFeedback(sound: GameSound.extraRoll, volume: mine ? 1.0 : 0.5);
     case LudoNoticeScene():
       return mine ? const LudoFeedback(haptic: LudoHaptic.medium) : LudoFeedback.none;

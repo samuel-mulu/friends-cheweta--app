@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/core/l10n/language_sheet.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/widgets/app_logo.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// The sign-in family of screens (sign in, create account, reset password):
 /// the brand on a quiet card table of game pieces, then one raised panel
@@ -58,15 +60,18 @@ class AuthLayout extends StatelessWidget {
                   child: _Entrance(
                     enabled: !reduceMotion,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (onBack != null)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: IconButton(
-                            tooltip: 'Back',
+                      // Back (screens reached from sign in) and the language,
+                      // so people who don't read English can switch first.
+                      Row(children: [
+                        if (onBack != null)
+                          IconButton(
+                            tooltip: context.l10n.commonBack,
                             onPressed: onBack,
                             icon: const Icon(Icons.arrow_back_rounded),
                           ),
-                        ),
+                        const Spacer(),
+                        const LanguageButton(),
+                      ]),
                       Center(child: AppLogo(size: logo, vertical: true)),
                       SizedBox(height: compact ? 10 : 14),
                       const _GamesLine(),
@@ -150,17 +155,17 @@ class _GamesLine extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         );
     return Semantics(
-      label: 'Ludo, Dama and Karta',
+      label: context.l10n.authGamesLine,
       excludeSemantics: true,
       // Large text on a small phone: shrink to fit rather than overflow.
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text('LUDO', style: style),
+          Text(context.l10n.gameLudo.toUpperCase(), style: style),
           dot(BrandColors.red),
-          Text('DAMA', style: style),
+          Text(context.l10n.gameDama.toUpperCase(), style: style),
           dot(BrandColors.green),
-          Text('KARTA', style: style),
+          Text(context.l10n.gameKarta.toUpperCase(), style: style),
         ]),
       ),
     );
@@ -183,7 +188,7 @@ class _ResponsiblePlay extends StatelessWidget {
             child: Text('18+', style: AppType.ui(size: 11, weight: FontWeight.w700, color: muted)),
           ),
           const SizedBox(width: 8),
-          Text('Play responsibly', style: AppType.ui(size: 12.5, color: muted)),
+          Text(context.l10n.authPlayResponsibly, style: AppType.ui(size: 12.5, color: muted)),
         ]));
   }
 }

@@ -9,6 +9,7 @@ import 'package:friends_game_app/core/widgets/app_text_field.dart';
 import 'package:friends_game_app/features/payments/domain/payment.dart';
 import 'package:friends_game_app/features/payments/presentation/controllers/payment_controller.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class WithdrawalScreen extends ConsumerStatefulWidget {
   const WithdrawalScreen({super.key});
@@ -46,9 +47,7 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
     _amount.clear();
     _destination.clear();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content:
-              Text('Withdrawal requested. The amount is reserved for review.')),
+      SnackBar(content: Text(context.l10n.withdrawalRequested)),
     );
     context.pushReplacement('/withdrawal-history');
   }
@@ -60,9 +59,9 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
     final telebirr = _channel == 'TELEBIRR';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Withdraw'), actions: [
+      appBar: AppBar(title: Text(context.l10n.withdrawTitle), actions: [
         IconButton(
-            tooltip: 'Withdrawal history',
+            tooltip: context.l10n.withdrawalHistory,
             icon: const Icon(Icons.history_rounded),
             onPressed: () => context.push('/withdrawal-history')),
       ]),
@@ -76,16 +75,15 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
                 children: [
                   if (wallet != null)
                     Text(
-                        'Available ${MoneyFormatter.minorToEtb(wallet.availableBalance)}',
+                        context.l10n.availableAmount(MoneyFormatter.minorToEtb(wallet.availableBalance)),
                         style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     initialValue: _channel,
-                    decoration: const InputDecoration(labelText: 'Provider'),
-                    items: const [
-                      DropdownMenuItem(
-                          value: 'TELEBIRR', child: Text('Telebirr')),
-                      DropdownMenuItem(value: 'CBE', child: Text('CBE')),
+                    decoration: InputDecoration(labelText: context.l10n.withdrawProvider),
+                    items: [
+                      DropdownMenuItem(value: 'TELEBIRR', child: Text(context.l10n.channelTelebirr)),
+                      DropdownMenuItem(value: 'CBE', child: Text(context.l10n.channelCbe)),
                     ],
                     onChanged: action.loading
                         ? null
@@ -101,18 +99,18 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _amount,
-                    label: 'Amount (ETB)',
+                    label: context.l10n.withdrawAmountEtb,
                     readOnly: action.loading,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     validator: (value) {
                       final minor = paymentAmountMinor(value);
                       if (minor == null) {
-                        return 'Enter a positive amount with up to two decimals.';
+                        return context.l10n.depositAmountInvalid;
                       }
                       if (wallet != null &&
                           BigInt.parse(minor) > wallet.availableBalance) {
-                        return 'Insufficient available balance.';
+                        return context.l10n.withdrawInsufficient;
                       }
                       return null;
                     },
@@ -121,8 +119,8 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
                   AppTextField(
                     controller: _destination,
                     label: telebirr
-                        ? 'Telebirr phone number'
-                        : 'CBE account number',
+                        ? context.l10n.withdrawTelebirrPhone
+                        : context.l10n.withdrawCbeAccount,
                     readOnly: action.loading,
                     keyboardType:
                         telebirr ? TextInputType.phone : TextInputType.number,
@@ -131,12 +129,12 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
                         : (value) =>
                             RegExp(r'^\d{6,32}$').hasMatch(value?.trim() ?? '')
                                 ? null
-                                : 'Enter a valid CBE account number.',
+                                : context.l10n.withdrawCbeInvalid,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _password,
-                    label: 'Confirm account password',
+                    label: context.l10n.withdrawConfirmPassword,
                     obscureText: true,
                     readOnly: action.loading,
                     prefixIcon: Icons.lock_outline_rounded,
@@ -150,7 +148,7 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
                   ],
                   const SizedBox(height: 24),
                   AppButton(
-                      label: 'Request withdrawal',
+                      label: context.l10n.withdrawRequest,
                       loading: action.loading,
                       onPressed: _submit),
                 ]),

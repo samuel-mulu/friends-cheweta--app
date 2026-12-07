@@ -9,7 +9,13 @@ import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/history/presentation/controllers/match_history_controller.dart';
 import 'package:friends_game_app/features/match/application/practice_launcher.dart';
 import 'package:friends_game_app/features/match/application/rematch_controller.dart';
+import 'package:friends_game_app/core/theme/app_colors.dart';
+import 'package:friends_game_app/core/theme/app_type.dart';
+import 'package:friends_game_app/core/widgets/ui.dart';
+import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_color_picker.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Result of any game: outcome, settlement, rematch or play again.
 class MatchResultScreen extends ConsumerStatefulWidget {
@@ -65,24 +71,24 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
         if (!didPop) context.go(GameRoutes.lobby(widget.gameCode));
       },
       child: Scaffold(
-        appBar: AppBar(automaticallyImplyLeading: false, title: const Text('Match result')),
+        appBar: AppBar(automaticallyImplyLeading: false, title: Text(context.l10n.matchResultTitle)),
         body: detail.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) {
             if (_polls < 15) {
-              return const Center(
+              return Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('Loading settlement details…'),
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text(context.l10n.loadingSettlement),
                   ],
                 ),
               );
             }
             return AppErrorView(
-              message: 'The result is confirmed, but settlement details could not be loaded yet.',
+              message: context.l10n.settlementLoadFailed,
               onRetry: () => ref.invalidate(matchDetailProvider(widget.matchId)),
             );
           },
@@ -113,31 +119,31 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
                   const SizedBox(height: 18),
                   Text(
                       draw
-                          ? 'Draw'
+                          ? context.l10n.resultDraw
                           : won
-                              ? 'Victory'
+                              ? context.l10n.resultVictory
                               : players > 2 && place > 1
-                                  ? '${_ordinal(place)} of $players'
-                                  : 'Match complete',
+                                  ? context.l10n.resultPlaceOf(_ordinal(place), players)
+                                  : context.l10n.resultComplete,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 6),
                   Text(
                     draw
-                        ? 'No winner this time. Stakes are returned to both players.'
+                        ? context.l10n.resultDrawText
                         : won
-                            ? 'Your result is confirmed by the server.'
-                            : 'The server has confirmed the final result.',
+                            ? context.l10n.resultConfirmedYours
+                            : context.l10n.resultConfirmed,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 28),
                   if (match.isPractice)
-                    const Card(
+                    Card(
                       child: ListTile(
-                        leading: Icon(Icons.smart_toy_outlined),
-                        title: Text('Practice game'),
-                        subtitle: Text('Free game against the computer. No stake, no stats.'),
+                        leading: const Icon(Icons.smart_toy_outlined),
+                        title: Text(context.l10n.practiceGame),
+                        subtitle: Text(context.l10n.practiceGameText),
                       ),
                     )
                   else ...[
@@ -145,15 +151,15 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Column(children: [
-                          _ResultRow(label: 'Stake', value: MoneyFormatter.minorToEtb(BigInt.from(match.stakeAmountMinor))),
+                          _ResultRow(label: context.l10n.stakeLabel, value: MoneyFormatter.minorToEtb(BigInt.from(match.stakeAmountMinor))),
                           if (settlement != null) ...[
-                            _ResultRow(label: 'Pot', value: MoneyFormatter.minorToEtb(BigInt.from(settlement.potAmountMinor))),
+                            _ResultRow(label: context.l10n.resultPot, value: MoneyFormatter.minorToEtb(BigInt.from(settlement.potAmountMinor))),
                             if (draw)
-                              const _ResultRow(label: 'Stakes', value: 'Returned')
+                              _ResultRow(label: context.l10n.resultStakes, value: context.l10n.resultReturned)
                             else ...[
-                              _ResultRow(label: 'Platform fee', value: MoneyFormatter.minorToEtb(BigInt.from(settlement.platformFeeMinor))),
+                              _ResultRow(label: context.l10n.resultPlatformFee, value: MoneyFormatter.minorToEtb(BigInt.from(settlement.platformFeeMinor))),
                               _ResultRow(
-                                  label: 'Winner payout', value: MoneyFormatter.minorToEtb(BigInt.from(settlement.payoutAmountMinor))),
+                                  label: context.l10n.resultWinnerPayout, value: MoneyFormatter.minorToEtb(BigInt.from(settlement.payoutAmountMinor))),
                             ],
                           ],
                         ]),
@@ -168,17 +174,17 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
                             const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                             const SizedBox(width: 12),
                             Expanded(
-                                child: Text('Result confirmed. Prize settlement is processing…',
+                                child: Text(context.l10n.resultSettling,
                                     style: Theme.of(context).textTheme.bodyMedium)),
                           ]),
                         ),
                       )
                     else
-                      const Card(
+                      Card(
                         child: ListTile(
-                          leading: Icon(Icons.verified_rounded),
-                          title: Text('Settlement complete'),
-                          subtitle: Text('Wallet and ledger were updated by the backend.'),
+                          leading: const Icon(Icons.verified_rounded),
+                          title: Text(context.l10n.settlementComplete),
+                          subtitle: Text(context.l10n.settlementCompleteText),
                         ),
                       ),
                   ],
@@ -186,19 +192,20 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
                   if (match.isPractice) ...[
                     _PlayAgainCard(gameCode: widget.gameCode),
                     const SizedBox(height: 16),
-                  ] else if (match.status == 'FINISHED' && me != null && players == 2) ...[
-                    _RematchCard(me: me),
+                  ] else if (match.status == 'FINISHED' && me != null && (players == 2 || widget.gameCode == GameCodes.ludo)) ...[
+                    // 1v1, or a Ludo room of 3–4: everyone of this match, again.
+                    _RematchCard(me: me, players: players, ludo: widget.gameCode == GameCodes.ludo),
                     const SizedBox(height: 16),
                   ],
                   FilledButton.tonalIcon(
                     onPressed: () => context.go(GameRoutes.lobby(widget.gameCode)),
                     icon: const Icon(Icons.groups_rounded),
-                    label: const Text('Find another player'),
+                    label: Text(context.l10n.findAnotherPlayer),
                   ),
                   const SizedBox(height: 10),
-                  OutlinedButton(onPressed: () => context.go('/home'), child: const Text('Back to home')),
+                  OutlinedButton(onPressed: () => context.go('/home'), child: Text(context.l10n.backToHome)),
                   const SizedBox(height: 10),
-                  TextButton(onPressed: () => context.push('/history/${widget.matchId}'), child: const Text('View match details')),
+                  TextButton(onPressed: () => context.push('/history/${widget.matchId}'), child: Text(context.l10n.viewMatchDetails)),
                 ],
               ),
             );
@@ -209,11 +216,7 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
   }
 }
 
-String _ordinal(int n) => switch (n) {
-      2 => '2nd',
-      3 => '3rd',
-      _ => '${n}th',
-    };
+String _ordinal(int n) => ordinalOf(n);
 
 class _ResultRow extends StatelessWidget {
   const _ResultRow({required this.label, required this.value});
@@ -226,57 +229,151 @@ class _ResultRow extends StatelessWidget {
       );
 }
 
-/// Offer / answer a rematch with the same opponent and stake.
+/// The same table again, for 1v1 and 3–4 players. Everyone must say yes;
+/// the last yes starts it, one no ends it for all. In Ludo every player moves
+/// one corner clockwise, so each game is played from another corner.
 class _RematchCard extends ConsumerWidget {
-  const _RematchCard({required this.me});
+  const _RematchCard({required this.me, required this.players, required this.ludo});
   final String me;
+  final int players;
+  final bool ludo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
     final state = ref.watch(rematchControllerProvider);
     final controller = ref.read(rematchControllerProvider.notifier);
     final offer = state.offer;
-    final incoming = offer != null && offer.opponentId == me;
-    final opponent = offer == null ? null : (incoming ? offer.challengerName : offer.opponentName) ?? 'Your opponent';
 
-    final Widget body;
+    final List<Widget> body;
     if (offer == null) {
-      body = FilledButton.icon(
-        onPressed: state.busy ? null : controller.request,
-        icon: const Icon(Icons.replay_rounded),
-        label: const Text('Rematch'),
-      );
-    } else if (incoming) {
-      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('$opponent wants a rematch.', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: OutlinedButton(onPressed: state.busy ? null : controller.decline, child: const Text('Decline'))),
-          const SizedBox(width: 8),
-          Expanded(child: FilledButton(onPressed: state.busy ? null : controller.accept, child: const Text('Accept'))),
-        ]),
-      ]);
+      body = [
+        FilledButton.icon(
+          onPressed: state.busy ? null : controller.request,
+          icon: const Icon(Icons.replay_rounded),
+          label: Text(players > 2 ? context.l10n.rematchAll(players) : context.l10n.rematch),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          ludo
+              ? context.l10n.rematchLudoText
+              : (players > 2 ? context.l10n.rematchSamePlayers : context.l10n.rematchSameOpponent),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall,
+        ),
+      ];
     } else {
-      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      final answered = offer.hasAccepted(me);
+      final asked = offer.challengerId == me;
+      final next = ludo ? offer.colorOf(me) : null;
+      final waiting = offer.waitingFor;
+      body = [
         Row(children: [
-          const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-          const SizedBox(width: 12),
-          Expanded(child: Text('Waiting for $opponent to accept…')),
+          Icon(Icons.replay_rounded, color: palette.money),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              asked ? context.l10n.rematchYouAsked : context.l10n.rematchWants(offer.nameOf(offer.challengerId).split(' ').first),
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
         ]),
+        if (next != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: palette.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Expanded(child: Text(context.l10n.rematchNextGame, style: theme.textTheme.bodyMedium)),
+              LudoColorDot(color: next, size: 18),
+              const SizedBox(width: 6),
+              Text(next.label, style: theme.textTheme.titleSmall),
+            ]),
+          ),
+        ],
         const SizedBox(height: 10),
-        OutlinedButton(onPressed: state.busy ? null : controller.cancel, child: const Text('Cancel rematch')),
-      ]);
+        // Everyone at the table and their answer.
+        for (final id in offer.seats)
+          _Answer(
+            name: id == me ? context.l10n.commonYou : offer.nameOf(id),
+            color: ludo ? offer.colorOf(id) : null,
+            accepted: offer.hasAccepted(id),
+          ),
+        const SizedBox(height: 12),
+        if (!answered)
+          Row(children: [
+            Expanded(child: OutlinedButton(onPressed: state.busy ? null : controller.decline, child: Text(context.l10n.commonDecline))),
+            const SizedBox(width: 8),
+            Expanded(flex: 2, child: FilledButton(onPressed: state.busy ? null : controller.accept, child: Text(context.l10n.acceptPlayAgain))),
+          ])
+        else ...[
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                context.l10n.rematchWaitingMore(waiting <= 1 ? 1 : waiting),
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: state.busy ? null : (asked ? controller.cancel : controller.decline),
+            child: Text(asked ? context.l10n.cancelRematch : context.l10n.backOut),
+          ),
+        ],
+      ];
     }
 
-    return Card(
+    return AppPanel(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ...body,
+        if (state.message != null) ...[
+          const SizedBox(height: 8),
+          Text(state.message!, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+        ],
+      ]),
+    );
+  }
+}
+
+/// One player of a rematch: their next colour (Ludo), name, and answer.
+class _Answer extends StatelessWidget {
+  const _Answer({required this.name, required this.color, required this.accepted});
+  final String name;
+  final LudoColor? color;
+  final bool accepted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    return Semantics(
+      label: [context.l10n.rematchSeatLabel(name, accepted ? context.l10n.rematchStateIn : context.l10n.rematchStateWaiting), if (color != null) context.l10n.playerPlaysColor(color!.label)].join(', '),
+      excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          body,
-          if (state.message != null) ...[
-            const SizedBox(height: 8),
-            Text(state.message!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
-          ],
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          if (color != null) LudoColorDot(color: color!, size: 20) else PlayerAvatar(name: name, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: accepted ? palette.liveTint : palette.surfaceAlt,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(accepted ? Icons.check_rounded : Icons.schedule_rounded, size: 14, color: accepted ? palette.live : theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 4),
+              Text(
+                accepted ? context.l10n.rematchIn : context.l10n.rematchWaiting,
+                style: AppType.ui(size: 12, weight: FontWeight.w700, color: accepted ? palette.live : theme.colorScheme.onSurfaceVariant),
+              ),
+            ]),
+          ),
         ]),
       ),
     );
@@ -300,10 +397,10 @@ class _PlayAgainCard extends ConsumerWidget {
                 ? showPracticeSheet(context, ref, gameCode: gameCode)
                 : startPractice(context, ref, level, gameCode: gameCode),
             icon: const Icon(Icons.replay_rounded),
-            label: Text(level == null ? 'Play again' : 'Play again (${level.label})'),
+            label: Text(level == null ? context.l10n.playAgain : context.l10n.playAgainLevel(level.label)),
           ),
           if (level != null)
-            TextButton(onPressed: () => showPracticeSheet(context, ref, gameCode: gameCode), child: const Text('Change level')),
+            TextButton(onPressed: () => showPracticeSheet(context, ref, gameCode: gameCode), child: Text(context.l10n.changeLevel)),
         ]),
       ),
     );

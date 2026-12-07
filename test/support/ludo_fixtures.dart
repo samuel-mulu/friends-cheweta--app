@@ -31,7 +31,7 @@ LudoRuntimeSnapshot snapshotWith({
   String rulesVersion = 'LUDO_CLASSIC_V3',
   int tokensToWin = 4,
 }) {
-  final board = LudoBoardSpec.fromRulesVersion(rulesVersion);
+  const board = LudoBoardSpec.standard;
   return LudoRuntimeSnapshot.fromJson({
     'game': {
       'rulesVersion': rulesVersion,

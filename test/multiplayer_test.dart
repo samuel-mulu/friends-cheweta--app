@@ -46,7 +46,6 @@ final _table = KartaTable.fromJson({
     {'userId': 'me', 'fullName': 'Me Myself'},
     {'userId': 'd', 'fullName': 'Dawit Gebremariam'},
   ],
-  'raise': {'amountMinor': '10000', 'byUserId': 'a'},
 });
 
 void main() {
@@ -80,11 +79,6 @@ void main() {
       final ludo4 = _mode('l4', 1000, players: 4);
       expect(ludo4.isAutoTable, isTrue);
       expect(ludo4.estimatedWinnerPayoutMinor, 3600);
-      final kartaTable = _mode('kt', 1000, players: 4, rules: kartaTableRules);
-      expect(kartaTable.isKartaTable, isTrue);
-      expect(kartaTable.isAutoTable, isFalse);
-      expect(kartaTable.isMultiplayer, isTrue);
-      expect(kartaTable.estimatedWinnerPayoutMinor, 1800);
       expect(_mode('l2', 1000).isMultiplayer, isFalse);
     });
   });
@@ -99,7 +93,6 @@ void main() {
       expect(_table.inRound('b'), isTrue);
       expect(_table.inRound('me'), isFalse);
       expect(_table.stakeMinor, 5000);
-      expect(_table.raise?.amountMinor, 10000);
     });
 
     Future<void> showStrip(WidgetTester tester, String me) async {
@@ -110,28 +103,23 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         theme: AppTheme.dark(),
         home: Scaffold(
-          body: TableStrip(table: _table, me: me, busy: false, onRaise: () {}, onAnswer: (_) {}),
+          body: TableStrip(table: _table, me: me, busy: false, onCall: () {}, onCallAnswer: (_) {}, onSitOut: () {}, onSitIn: () {}),
         ),
       ));
     }
 
-    testWidgets('a waiting player sees the seats, their place, and the raise (no answer)', (tester) async {
+    testWidgets('a waiting player sees the seats and their place', (tester) async {
       await showStrip(tester, 'me');
       expect(find.text('STARTER'), findsOneWidget);
       expect(find.text('RECEIVER'), findsOneWidget);
       expect(find.text('You'), findsOneWidget);
       expect(find.text('You play next · watching'), findsOneWidget);
-      expect(find.textContaining('may rise'), findsOneWidget);
-      expect(find.text('Accept'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the other player of the round answers the raise', (tester) async {
+    testWidgets('the receiver sees their role', (tester) async {
       await showStrip(tester, 'b');
       expect(find.text('You receive this round'), findsOneWidget);
-      expect(find.textContaining('asks to raise'), findsOneWidget);
-      expect(find.text('Accept'), findsOneWidget);
-      expect(find.text('Decline'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

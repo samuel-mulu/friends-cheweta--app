@@ -1,3 +1,5 @@
+import 'package:friends_game_app/l10n/l10n.dart';
+
 class ChatSender {
   const ChatSender({required this.userId, required this.displayName});
 
@@ -6,7 +8,7 @@ class ChatSender {
 
   factory ChatSender.fromJson(Map<String, dynamic> json) => ChatSender(
         userId: json['userId']?.toString() ?? '',
-        displayName: json['displayName']?.toString() ?? 'Player',
+        displayName: json['displayName']?.toString() ?? appL10n.commonPlayer,
       );
 }
 
@@ -33,7 +35,7 @@ class ChatMessage {
       id: json['id']?.toString() ?? '',
       scope: json['scope']?.toString() ?? '',
       scopeId: json['scopeId']?.toString() ?? '',
-      sender: rawSender is Map ? ChatSender.fromJson(Map<String, dynamic>.from(rawSender)) : const ChatSender(userId: '', displayName: 'Player'),
+      sender: rawSender is Map ? ChatSender.fromJson(Map<String, dynamic>.from(rawSender)) : ChatSender(userId: '', displayName: appL10n.commonPlayer),
       text: json['text']?.toString() ?? '',
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now().toUtc(),
     );

@@ -7,6 +7,7 @@ import 'package:friends_game_app/core/errors/app_failure.dart';
 import 'package:friends_game_app/core/utils/validators.dart';
 import 'package:friends_game_app/core/widgets/app_text_field.dart';
 import 'package:friends_game_app/features/auth/data/auth_repository.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class SmsVerificationFields extends ConsumerStatefulWidget {
   const SmsVerificationFields({
@@ -94,7 +95,7 @@ class _SmsVerificationFieldsState extends ConsumerState<SmsVerificationFields> {
       children: [
         AppTextField(
           controller: widget.phone,
-          label: 'Phone number',
+          label: context.l10n.authPhoneNumber,
           keyboardType: TextInputType.phone,
           prefixIcon: Icons.phone_rounded,
           validator: Validators.phone,
@@ -102,9 +103,7 @@ class _SmsVerificationFieldsState extends ConsumerState<SmsVerificationFields> {
         ),
         const SizedBox(height: 8),
         if (_requested) ...[
-          Text(widget.reset
-              ? 'If this number is eligible, a reset code will arrive by SMS.'
-              : 'Enter the code sent by SMS.'),
+          Text(widget.reset ? context.l10n.smsResetHint : context.l10n.smsEnterCode),
           const SizedBox(height: 8),
           TextFormField(
             controller: widget.code,
@@ -112,10 +111,9 @@ class _SmsVerificationFieldsState extends ConsumerState<SmsVerificationFields> {
             autofillHints: const [AutofillHints.oneTimeCode],
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             maxLength: 4,
-            decoration:
-                const InputDecoration(labelText: 'SMS code', counterText: ''),
+            decoration: InputDecoration(labelText: context.l10n.smsCodeLabel, counterText: ''),
             validator: (value) =>
-                value?.length == 4 ? null : 'Enter the four-digit code.',
+                value?.length == 4 ? null : context.l10n.smsCodeInvalid,
           ),
         ],
         Wrap(
@@ -125,17 +123,17 @@ class _SmsVerificationFieldsState extends ConsumerState<SmsVerificationFields> {
             if (_requested)
               TextButton(
                   onPressed: _busy || widget.disabled ? null : _changeNumber,
-                  child: const Text('Change number')),
+                  child: Text(context.l10n.smsChangeNumber)),
             TextButton(
               onPressed:
                   _busy || _wait > 0 || widget.disabled ? null : _request,
               child: Text(_busy
-                  ? 'Sending…'
+                  ? context.l10n.smsSending
                   : _wait > 0
-                      ? 'Resend in ${_wait}s'
+                      ? context.l10n.smsResendIn(_wait)
                       : _requested
-                          ? 'Resend code'
-                          : 'Send SMS code'),
+                          ? context.l10n.smsResend
+                          : context.l10n.smsSend),
             ),
           ],
         ),

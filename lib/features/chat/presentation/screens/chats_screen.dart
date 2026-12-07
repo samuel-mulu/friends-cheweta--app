@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/chat/application/chat_inbox_controller.dart';
 import 'package:friends_game_app/features/chat/domain/direct_message.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Private conversations, newest first, with unread counts.
 class ChatsScreen extends ConsumerWidget {
@@ -14,7 +15,7 @@ class ChatsScreen extends ConsumerWidget {
     final inbox = ref.watch(chatInboxControllerProvider);
     final me = ref.watch(authControllerProvider.select((auth) => auth.user?.id));
     return Scaffold(
-      appBar: AppBar(title: const Text('Messages')),
+      appBar: AppBar(title: Text(context.l10n.navMessages)),
       body: RefreshIndicator(
         onRefresh: () => ref.read(chatInboxControllerProvider.notifier).refresh(),
         child: inbox.conversations.isEmpty
@@ -24,7 +25,7 @@ class ChatsScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Center(
                   child: Text(
-                    inbox.loading ? 'Loading…' : (inbox.error ?? 'No messages yet.\nTap the chat icon next to a player in the lobby.'),
+                    inbox.loading ? context.l10n.loadingDots : (inbox.error ?? context.l10n.chatsEmpty),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -48,7 +49,7 @@ class _ConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = conversation;
     final unread = c.unread > 0;
-    final prefix = c.lastMessage.senderId == me ? 'You: ' : '';
+    final prefix = c.lastMessage.senderId == me ? context.l10n.youPrefix : '';
     final local = c.lastMessage.createdAt.toLocal();
     final now = DateTime.now();
     final sameDay = local.year == now.year && local.month == now.month && local.day == now.day;

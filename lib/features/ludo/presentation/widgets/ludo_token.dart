@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Map-pin style token: white pin, colored core, dark outline. Readable on
 /// both colored yards and white track cells. Movable tokens bob and show a
@@ -71,16 +72,9 @@ class _LudoTokenPieceState extends State<LudoTokenPiece> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final selectable = widget.onTap != null && widget.highlighted;
-    final label = StringBuffer('${widget.color.name} token ${widget.baseIndex + 1}');
-    if (widget.finished) {
-      label.write(', finished');
-    } else if (widget.pending) {
-      label.write(', move pending');
-    } else if (selectable) {
-      label.write(', legal move');
-    } else {
-      label.write(', not selectable');
-    }
+    final l = context.l10n;
+    final label = StringBuffer(l.tokenLabel(widget.color.label, widget.baseIndex + 1));
+    label.write(', ${widget.finished ? l.tokenFinished : widget.pending ? l.tokenPending : selectable ? l.tokenLegal : l.tokenNotSelectable}');
 
     final scale = widget.emphasized
         ? 1.18

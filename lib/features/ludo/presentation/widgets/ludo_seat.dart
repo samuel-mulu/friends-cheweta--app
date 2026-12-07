@@ -9,6 +9,7 @@ import 'package:friends_game_app/features/match/presentation/widgets/crown_icon.
 import 'package:friends_game_app/features/match/presentation/widgets/signal_bars.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_dice.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Everything one corner seat shows. Built by the match screen from server state.
 class LudoSeatView {
@@ -102,7 +103,7 @@ class LudoSeat extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Flexible(
               child: Text(
-                seat.isMe ? 'You' : seat.participant.displayLabel(),
+                seat.isMe ? context.l10n.commonYou : seat.participant.displayLabel(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -121,7 +122,7 @@ class LudoSeat extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Semantics(
-            label: '${seat.tokensHome} of ${seat.tokensToWin} tokens home',
+            label: context.l10n.tokensHomeOf(seat.tokensHome, seat.tokensToWin),
             child: CrownRow(count: seat.tokensToWin, filled: seat.tokensHome, size: 11, spacing: 1),
           ),
         ),

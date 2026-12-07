@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
+import 'package:friends_game_app/core/l10n/app_language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:friends_game_app/core/config/app_config.dart';
 import 'package:friends_game_app/core/networking/api_exception.dart';
@@ -68,7 +69,11 @@ class ApiClient {
         path,
         data: data,
         queryParameters: queryParameters,
-        options: Options(method: method, headers: authenticated && token != null ? {'Authorization': 'Bearer $token'} : null),
+        options: Options(method: method, headers: {
+          if (authenticated && token != null) 'Authorization': 'Bearer $token',
+          // The app's language, so the server can answer in it.
+          'Accept-Language': AppLanguage.current.code,
+        }),
       );
     }
 

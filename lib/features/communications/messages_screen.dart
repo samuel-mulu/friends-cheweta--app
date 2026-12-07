@@ -11,6 +11,7 @@ import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/chat/application/chat_inbox_controller.dart';
 import 'package:friends_game_app/features/communications/communications_controllers.dart';
 import 'package:friends_game_app/features/communications/communications_repository.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class MessagesScreen extends ConsumerStatefulWidget {
   const MessagesScreen({super.key});
@@ -83,13 +84,13 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen>
       controller: _tabs,
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
       tabs: [
-        const Tab(text: 'Announcements'),
+        Tab(text: context.l10n.announcements),
         Tab(
           child: Wrap(
             spacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('Feedback'),
+              Text(context.l10n.fbFeedback),
               if (feedbackCount > 0) Badge(label: Text(_count(feedbackCount))),
             ],
           ),
@@ -98,7 +99,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen>
     );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Messages'),
+        title: Text(context.l10n.navMessages),
         bottom: PreferredSize(
           preferredSize: tabs.preferredSize,
           child: ConstrainedBox(
@@ -118,7 +119,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen>
                     isLabelVisible: chatCount > 0,
                     label: Text(_count(chatCount)),
                     child: const Icon(Icons.forum_outlined)),
-                title: const Text('Player chat'),
+                title: Text(context.l10n.playerChat),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => context.push('/chats'),
               ),
@@ -151,7 +152,7 @@ class _Announcements extends ConsumerWidget {
       hasMore: inbox?.hasMore == true,
       more: controller.loadMore,
       refresh: controller.refresh,
-      emptyText: 'No announcements yet.',
+      emptyText: context.l10n.noAnnouncements,
       children: [
         for (final notice in inbox?.items ?? const <BroadcastNotice>[])
           _AnnouncementCard(key: ValueKey(notice.id), notice: notice),
@@ -196,7 +197,7 @@ class _AnnouncementCardState extends ConsumerState<_AnnouncementCard> {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (notice.mode == BroadcastMode.persistent) ...[
-            const StatusPill(label: 'Pinned'),
+            StatusPill(label: context.l10n.pinned),
             const SizedBox(height: 8),
           ],
           Text(notice.title, style: text.titleMedium),
@@ -209,7 +210,7 @@ class _AnnouncementCardState extends ConsumerState<_AnnouncementCard> {
               alignment: Alignment.centerRight,
               child: TextButton(
                   onPressed: _dismissing ? null : _dismiss,
-                  child: Text(_dismissing ? 'Dismissing…' : 'Dismiss')),
+                  child: Text(_dismissing ? context.l10n.dismissing : context.l10n.dismiss)),
             ),
         ]),
       ),
@@ -234,7 +235,7 @@ class _Feedback extends ConsumerWidget {
               onPressed: () => showAppSheet<void>(context,
                   builder: (_) => const _FeedbackForm()),
               icon: const Icon(Icons.add_comment_outlined),
-              label: const Text('Send feedback'),
+              label: Text(context.l10n.sendFeedback),
             )),
       ),
       Expanded(
@@ -245,7 +246,7 @@ class _Feedback extends ConsumerWidget {
         hasMore: inbox?.hasMore == true,
         more: controller.loadMore,
         refresh: controller.refresh,
-        emptyText: 'No feedback yet.',
+        emptyText: context.l10n.noFeedback,
         children: [
           for (final item in inbox?.items ?? const <PlayerFeedback>[])
             _FeedbackCard(item: item),
@@ -273,7 +274,7 @@ class _FeedbackCard extends StatelessWidget {
               children: [
                 Text(
                     item.message == null
-                        ? 'Message from admin'
+                        ? context.l10n.messageFromAdmin
                         : item.category.label,
                     style: text.titleMedium),
                 StatusPill(label: item.status),
@@ -295,7 +296,7 @@ class _FeedbackCard extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.seen ? 'Admin reply' : 'New admin reply',
+                    Text(item.seen ? context.l10n.adminReply : context.l10n.newAdminReply,
                         style: text.titleSmall),
                     const SizedBox(height: 4),
                     SelectableText(reply),
@@ -365,7 +366,7 @@ class _InboxList extends StatelessWidget {
           if (hasMore)
             OutlinedButton(
                 onPressed: loading ? null : more,
-                child: Text(loading ? 'Loading…' : 'Load more')),
+                child: Text(loading ? context.l10n.loadingDots : context.l10n.loadMore)),
         ],
       ),
     );
@@ -404,7 +405,7 @@ class _FeedbackFormState extends ConsumerState<_FeedbackForm> {
           .send(_category, _text.text.trim(), _request);
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(const SnackBar(content: Text('Feedback sent.')));
+          ?.showSnackBar(SnackBar(content: Text(context.l10n.feedbackSent)));
       final sheet = ModalRoute.of(context);
       if (sheet?.isActive == true) sheet!.navigator?.removeRoute(sheet);
     } on AppFailure catch (error) {
@@ -426,12 +427,12 @@ class _FeedbackFormState extends ConsumerState<_FeedbackForm> {
           key: _form,
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Send feedback', style: theme.textTheme.titleLarge),
+            Text(context.l10n.sendFeedback, style: theme.textTheme.titleLarge),
             const SizedBox(height: 16),
             DropdownButtonFormField<FeedbackCategory>(
               initialValue: _category,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Category'),
+              decoration: InputDecoration(labelText: context.l10n.category),
               items: FeedbackCategory.values
                   .map((value) =>
                       DropdownMenuItem(value: value, child: Text(value.label)))
@@ -453,10 +454,10 @@ class _FeedbackFormState extends ConsumerState<_FeedbackForm> {
               minLines: 3,
               maxLines: 6,
               maxLength: 1000,
-              decoration: const InputDecoration(
-                  labelText: 'Message', alignLabelWithHint: true),
+              decoration: InputDecoration(
+                  labelText: context.l10n.messageLabel, alignLabelWithHint: true),
               validator: (value) =>
-                  value?.trim().isNotEmpty == true ? null : 'Enter a message.',
+                  value?.trim().isNotEmpty == true ? null : context.l10n.enterMessage,
               onChanged: (_) => _request = const Uuid().v4(),
             ),
             if (_error != null)
@@ -464,7 +465,7 @@ class _FeedbackFormState extends ConsumerState<_FeedbackForm> {
             const SizedBox(height: 8),
             FilledButton(
                 onPressed: _sending ? null : _send,
-                child: Text(_sending ? 'Sending…' : 'Send feedback')),
+                child: Text(_sending ? context.l10n.sending : context.l10n.sendFeedback)),
           ])),
     );
   }

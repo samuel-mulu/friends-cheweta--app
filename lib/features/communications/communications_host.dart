@@ -10,6 +10,7 @@ import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/communications/communications_controllers.dart';
 import 'package:friends_game_app/features/communications/communications_repository.dart';
 import 'package:friends_game_app/features/requests/request_sheet.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class CommunicationsHost extends ConsumerStatefulWidget {
   const CommunicationsHost({super.key, required this.child});
@@ -233,12 +234,12 @@ class _ForcedNoticeDialog extends ConsumerWidget {
           if (state.error != null)
             TextButton(
               onPressed: ref.read(broadcastControllerProvider.notifier).refresh,
-              child: const Text('Retry connection'),
+              child: Text(context.l10n.retryConnection),
             ),
           if (matchPath != null)
             FilledButton(
               onPressed: () => onResume(matchPath),
-              child: const Text('Resume match'),
+              child: Text(context.l10n.resumeMatch),
             ),
         ],
       ),
@@ -296,7 +297,7 @@ class _BroadcastBanner extends ConsumerWidget {
           ),
         )),
         IconButton(
-          tooltip: notice.canDismiss ? 'Dismiss announcement' : 'Close banner',
+          tooltip: notice.canDismiss ? context.l10n.dismissAnnouncement : context.l10n.closeBanner,
           icon: Icon(Icons.close_rounded, color: colors.onSurfaceVariant),
           onPressed: () async {
             final controller = ref.read(broadcastControllerProvider.notifier);

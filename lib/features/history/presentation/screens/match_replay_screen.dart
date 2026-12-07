@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:friends_game_app/core/widgets/app_error_view.dart';
 import 'package:friends_game_app/features/history/presentation/controllers/match_history_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class MatchReplayScreen extends ConsumerWidget {
   const MatchReplayScreen({super.key, required this.matchId});
@@ -12,12 +13,12 @@ class MatchReplayScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final replay = ref.watch(matchReplayProvider(matchId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Match timeline')),
+      appBar: AppBar(title: Text(context.l10n.matchTimeline)),
       body: replay.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => AppErrorView(message: 'Could not load the match timeline.', onRetry: () => ref.invalidate(matchReplayProvider(matchId))),
+        error: (_, __) => AppErrorView(message: context.l10n.timelineLoadFailed, onRetry: () => ref.invalidate(matchReplayProvider(matchId))),
         data: (value) => value.events.isEmpty
-            ? const Center(child: Text('No replay events were recorded for this match.'))
+            ? Center(child: Text(context.l10n.timelineEmpty))
             : ListView.separated(
                 padding: const EdgeInsets.all(20),
                 itemCount: value.events.length,

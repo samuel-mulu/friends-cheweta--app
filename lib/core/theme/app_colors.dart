@@ -23,15 +23,19 @@ abstract final class AppColors {
   static const onGold = Color(0xFF1A1205);
 
   /// Gold that stays readable as text on a light surface.
-  static const goldInk = Color(0xFF8A5A00);
+  static const goldInk = Color(0xFF7F5700);
 
   /// Selected gold tint on the dark table.
   static const goldWash = Color(0xFF2A2312);
-  static const goldTint = Color(0xFFFFF1D2);
+  /// Selected tint on light: a soft gold container.
+  static const goldTint = Color(0xFFFFF3D6);
+
+  /// The gold fill and selected border on light.
+  static const goldOnLight = Color(0xFFE5A93C);
 
   static const live = Color(0xFF2BB673);
   static const liveSoft = Color(0xFF4FD394);
-  static const liveTint = Color(0xFFE2F5EA);
+  static const liveTint = Color(0xFFE3F5EB);
   static const liveWash = Color(0xFF12291F);
   static const danger = Color(0xFFE5484D);
   static const dangerSoft = Color(0xFFFF7A7E);
@@ -39,13 +43,15 @@ abstract final class AppColors {
   /// Behind sheets and the drawer.
   static const scrim = Color(0xB805080F);
 
-  // Light (optional; the table stays the brand).
-  static const lightBackground = Color(0xFFF2F4F8);
-  static const lightSurface = Color(0xFFFFFFFF);
-  static const lightSurfaceAlt = Color(0xFFE9EDF4);
-  static const lightText = Color(0xFF0B1120);
-  static const lightMuted = Color(0xFF55627F);
-  static const lightBorder = Color(0xFFD9DFEA);
+  // Light: warm paper; cards and panels warm ivory (never pure white) that
+  // lift off the page with a soft warm shadow. Each game adds its own
+  // colours in its lobby (GameAccent).
+  static const lightBackground = Color(0xFFECE9E1);
+  static const lightSurface = Color(0xFFFAF7F0);
+  static const lightSurfaceAlt = Color(0xFFE4E0D6);
+  static const lightText = Color(0xFF1F1F1D);
+  static const lightMuted = Color(0xFF56534D);
+  static const lightBorder = Color(0xFFDFDCD4);
 
   // Dark aliases (older call sites).
   static const darkBackground = night;
@@ -76,6 +82,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.liveTint,
     required this.background,
     required this.selected,
+    required this.gold,
+    required this.shadow,
   });
 
   /// Second surface level: chips, inset panels, skeletons.
@@ -94,6 +102,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Fill of a selected chip or card (with a gold border).
   final Color selected;
 
+  /// Gold for fills, selected borders and accents in this mode.
+  final Color gold;
+
+  /// Under cards and panels: a soft warm lift on light (still flat: no
+  /// gradient fill); none on dark, where borders carry the edges.
+  final List<BoxShadow> shadow;
+
   static const light = AppPalette(
     surfaceAlt: AppColors.lightSurfaceAlt,
     border: AppColors.lightBorder,
@@ -103,6 +118,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     liveTint: AppColors.liveTint,
     background: AppColors.lightBackground,
     selected: AppColors.goldTint,
+    gold: AppColors.goldOnLight,
+    shadow: [
+      BoxShadow(color: Color(0x1A5C4325), blurRadius: 14, offset: Offset(0, 4)),
+      BoxShadow(color: Color(0x0F5C4325), blurRadius: 3, offset: Offset(0, 1)),
+    ],
   );
 
   static const dark = AppPalette(
@@ -114,6 +134,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     liveTint: AppColors.liveWash,
     background: AppColors.night,
     selected: AppColors.goldWash,
+    gold: AppColors.gold,
+    shadow: [],
   );
 
   static AppPalette of(BuildContext context) => Theme.of(context).extension<AppPalette>() ?? dark;
@@ -128,6 +150,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? liveTint,
     Color? background,
     Color? selected,
+    Color? gold,
+    List<BoxShadow>? shadow,
   }) =>
       AppPalette(
         surfaceAlt: surfaceAlt ?? this.surfaceAlt,
@@ -138,6 +162,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
         liveTint: liveTint ?? this.liveTint,
         background: background ?? this.background,
         selected: selected ?? this.selected,
+        gold: gold ?? this.gold,
+        shadow: shadow ?? this.shadow,
       );
 
   @override
@@ -152,6 +178,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       liveTint: Color.lerp(liveTint, other.liveTint, t)!,
       background: Color.lerp(background, other.background, t)!,
       selected: Color.lerp(selected, other.selected, t)!,
+      gold: Color.lerp(gold, other.gold, t)!,
+      shadow: t < 0.5 ? shadow : other.shadow,
     );
   }
 }

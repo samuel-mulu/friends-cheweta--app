@@ -1,3 +1,5 @@
+import 'package:friends_game_app/l10n/l10n.dart';
+
 /// Live games, identified by their backend code. Each game owns the routes
 /// `/<code>`, `/<code>/matchmaking`, `/<code>/match/:id`, `/<code>/result/:id`.
 abstract final class GameCodes {
@@ -16,9 +18,9 @@ abstract final class GameRoutes {
   static const kartaTable = '/karta/table';
 
   static String displayName(String gameCode) => switch (gameCode) {
-        GameCodes.dama => 'Dama',
-        GameCodes.karta => 'Karta Lat Lat',
-        _ => 'Ludo',
+        GameCodes.dama => appL10n.gameDama,
+        GameCodes.karta => appL10n.gameKartaLatLat,
+        _ => appL10n.gameLudo,
       };
 }
 

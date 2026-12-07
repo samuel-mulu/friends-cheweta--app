@@ -1,3 +1,5 @@
+import 'package:friends_game_app/l10n/l10n.dart';
+
 /// Which way a wallet row moved the spendable balance.
 enum MoneyFlow { inflow, outflow, neutral }
 
@@ -50,24 +52,28 @@ class WalletTransaction {
 
   /// What a player reads in the activity list.
   String get label => switch (type) {
-        'DEPOSIT' => 'Deposit',
-        'WITHDRAWAL' => 'Withdrawal',
-        'WITHDRAWAL_LOCK' => 'Withdrawal requested',
-        'WITHDRAWAL_RELEASE' => 'Withdrawal returned',
-        'WITHDRAWAL_PAYOUT' => 'Withdrawal paid out',
-        'GAME_ENTRY_LOCK' => 'Match stake',
-        'GAME_ENTRY_RELEASE' => 'Stake returned',
-        'GAME_ENTRY_SPEND' => 'Stake played',
-        'GAME_WIN' => 'Match win',
-        'GAME_FEE' => 'Platform fee',
-        'REFUND' => 'Refund',
-        'ADMIN_ADJUSTMENT' => 'Adjustment',
+        'DEPOSIT' => appL10n.txDeposit,
+        'WITHDRAWAL' => appL10n.txWithdrawal,
+        'WITHDRAWAL_LOCK' => appL10n.txWithdrawalRequested,
+        'WITHDRAWAL_RELEASE' => appL10n.txWithdrawalReturned,
+        'WITHDRAWAL_PAYOUT' => appL10n.txWithdrawalPaid,
+        'GAME_ENTRY_LOCK' => appL10n.txMatchStake,
+        'GAME_ENTRY_RELEASE' => appL10n.txStakeReturned,
+        'GAME_ENTRY_SPEND' => appL10n.txStakePlayed,
+        'GAME_WIN' => appL10n.txMatchWin,
+        'GAME_FEE' => appL10n.txPlatformFee,
+        'REFUND' => appL10n.txRefund,
+        'ADMIN_ADJUSTMENT' => appL10n.txAdjustment,
+        'SIDE_STAKE_LOCK' => appL10n.txSideStake,
+        'SIDE_STAKE_RELEASE' => appL10n.txSideStakeReturned,
+        'SIDE_STAKE_SPEND' => appL10n.txSideStakePlayed,
+        'SIDE_STAKE_WIN' => appL10n.txSideStakeWin,
         _ => _titleCase(type),
       };
 
   static String _titleCase(String raw) {
     final words = raw.toLowerCase().split('_').where((w) => w.isNotEmpty).toList();
-    if (words.isEmpty) return 'Transaction';
+    if (words.isEmpty) return appL10n.txTransaction;
     return '${words.first[0].toUpperCase()}${words.first.substring(1)} ${words.skip(1).join(' ')}'.trim();
   }
 }

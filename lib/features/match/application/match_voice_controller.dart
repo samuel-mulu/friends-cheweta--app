@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:friends_game_app/core/audio/game_sound_service.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/features/match/application/voice_room.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 enum VoiceStatus {
   /// No voice here (admin turned it off, not set up, practice): nothing shows.
@@ -108,20 +111,45 @@ class MatchVoiceController extends Notifier<MatchVoiceState> {
     await _join(matchId);
   }
 
+  /// Tries for the ticket: the screen asks as it opens, often before the
+  /// server has put this socket in the match room, so "not in the match"
+  /// (or no answer) is asked again a few times.
+  static const _ticketTries = 6;
+
+  /// Longest voice waits for the game sounds to finish loading.
+  static const soundsWait = Duration(seconds: 5);
+  static const _ticketRetry = Duration(milliseconds: 1500);
+
   Future<void> _join(String matchId) async {
-    Map<String, dynamic> ack;
-    try {
-      ack = await ref.read(gameSocketServiceProvider).emitWithAck('voice:ticket', {'matchId': matchId});
-    } catch (_) {
-      return; // no voice this time; the game goes on
+    Map<String, dynamic>? ack;
+    for (var attempt = 1; attempt <= _ticketTries; attempt++) {
+      try {
+        ack = await ref.read(gameSocketServiceProvider).emitWithAck('voice:ticket', {'matchId': matchId});
+      } catch (_) {
+        ack = const {'ok': false, 'code': 'NO_ANSWER'};
+      }
+      if (_matchId != matchId) return;
+      final code = ack['code']?.toString();
+      final early = code == 'PLAYER_NOT_IN_MATCH' || code == 'NO_ANSWER';
+      if (ack['ok'] == true || !early || attempt == _ticketTries) break;
+      await Future<void>.delayed(_ticketRetry);
+      if (_matchId != matchId) return;
     }
-    final data = ack['data'];
-    if (_matchId != matchId || ack['ok'] != true || data is! Map) return; // off for this match
+    final data = ack?['data'];
+    if (ack?['ok'] != true || data is! Map) {
+      // Why voice is off here (debug builds): VOICE_OFF, VOICE_NOT_CONFIGURED, …
+      debugPrint('voice: off for match $matchId (${ack?['code']}: ${ack?['message']})');
+      return;
+    }
     final url = data['url']?.toString();
     final token = data['token']?.toString();
     if (url == null || token == null) return;
 
     state = state.copyWith(status: VoiceStatus.connecting, canSpeak: data['canSpeak'] == true);
+    // Game sounds set the phone to normal mode and the speaker off when they
+    // load: let them finish first, so they never undo voice's loudspeaker.
+    await ref.read(gameSoundServiceProvider).whenLoaded().timeout(soundsWait, onTimeout: () {});
+    if (_matchId != matchId) return;
     final room = ref.read(voiceRoomFactoryProvider)();
     _room = room;
     _speakers = room.speakers.listen((ids) => state = state.copyWith(speaking: ids));
@@ -147,7 +175,7 @@ class MatchVoiceController extends Notifier<MatchVoiceState> {
       await room.setMicrophone(on);
       state = state.copyWith(micOn: on, clearError: true);
     } catch (_) {
-      state = state.copyWith(micOn: false, error: 'Allow the microphone to talk (phone Settings → Apps → Friends Chewata).');
+      state = state.copyWith(micOn: false, error: appL10n.voiceMicDenied);
     }
   }
 

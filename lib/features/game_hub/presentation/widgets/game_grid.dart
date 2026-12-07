@@ -6,21 +6,35 @@ import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_paint.dart';
 import 'package:friends_game_app/features/karta/presentation/widgets/karta_cards.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_painter.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// One entry in the games catalog. Live games open; the rest are announced.
 class GameCatalogEntry {
   const GameCatalogEntry({
     required this.code,
-    required this.name,
-    required this.tagline,
     required this.tile,
     this.icon,
     this.route,
   });
 
   final String code;
-  final String name;
-  final String tagline;
+
+  /// The game's name and one-line pitch, in the app's language.
+  String get name => switch (code) {
+        'LUDO' => appL10n.gameLudo,
+        'DAMA' => appL10n.gameDama,
+        'KARTA' => appL10n.gameKartaLatLat,
+        'BINGO' => appL10n.gameBingo,
+        'CHESS' => appL10n.gameChess,
+        'CARDS' => appL10n.gameCards,
+        _ => appL10n.gameTicTacToe,
+      };
+  String get tagline => switch (code) {
+        'LUDO' => appL10n.gameLudoTagline,
+        'DAMA' => appL10n.gameDamaTagline,
+        'KARTA' => appL10n.gameKartaTagline,
+        _ => appL10n.comingSoon,
+      };
 
   /// Background of the game's art tile (one flat colour per game).
   final Color tile;
@@ -34,13 +48,13 @@ class GameCatalogEntry {
 
 /// Live games first (in the order players use them), then what is coming.
 const gameCatalog = <GameCatalogEntry>[
-  GameCatalogEntry(code: 'LUDO', name: 'Ludo', tagline: 'Race home · 1v1 to 4 players', tile: Color(0xFF16264F), route: '/ludo'),
-  GameCatalogEntry(code: 'DAMA', name: 'Dama', tagline: 'Ethiopian draughts', tile: Color(0xFF4A2C14), route: '/dama'),
-  GameCatalogEntry(code: 'KARTA', name: 'Karta Lat Lat', tagline: 'Call the card, catch it first', tile: Color(0xFF0E3B2A), route: '/karta'),
-  GameCatalogEntry(code: 'BINGO', name: 'Bingo', tagline: 'Coming soon', tile: AppColors.raised, icon: Icons.grid_on_rounded),
-  GameCatalogEntry(code: 'CHESS', name: 'Chess', tagline: 'Coming soon', tile: AppColors.raised, icon: Icons.castle_rounded),
-  GameCatalogEntry(code: 'CARDS', name: 'Card Games', tagline: 'Coming soon', tile: AppColors.raised, icon: Icons.style_rounded),
-  GameCatalogEntry(code: 'TIC_TAC_TOE', name: 'Tic-Tac-Toe', tagline: 'Coming soon', tile: AppColors.raised, icon: Icons.tag_rounded),
+  GameCatalogEntry(code: 'LUDO', tile: Color(0xFF16264F), route: '/ludo'),
+  GameCatalogEntry(code: 'DAMA', tile: Color(0xFF4A2C14), route: '/dama'),
+  GameCatalogEntry(code: 'KARTA', tile: Color(0xFF0E3B2A), route: '/karta'),
+  GameCatalogEntry(code: 'BINGO', tile: AppColors.raised, icon: Icons.grid_on_rounded),
+  GameCatalogEntry(code: 'CHESS', tile: AppColors.raised, icon: Icons.castle_rounded),
+  GameCatalogEntry(code: 'CARDS', tile: AppColors.raised, icon: Icons.style_rounded),
+  GameCatalogEntry(code: 'TIC_TAC_TOE', tile: AppColors.raised, icon: Icons.tag_rounded),
 ];
 
 List<GameCatalogEntry> get liveGames => gameCatalog.where((e) => e.live).toList();
@@ -112,7 +126,7 @@ class LiveGameCard extends StatelessWidget {
     final art = 104.0 * textScale.clamp(1, 1.3);
     return Semantics(
       button: true,
-      label: 'Play ${entry.name}',
+      label: context.l10n.gamePlay(entry.name),
       excludeSemantics: true,
       child: AppPanel(
         padding: EdgeInsets.zero,
@@ -130,7 +144,7 @@ class LiveGameCard extends StatelessWidget {
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   LiveDot(size: 7, color: palette.live),
                   const SizedBox(width: 6),
-                  Text('Live', style: AppType.ui(size: 13, weight: FontWeight.w600, color: palette.live)),
+                  Text(context.l10n.gameLive, style: AppType.ui(size: 13, weight: FontWeight.w600, color: palette.live)),
                 ]),
               ]),
             ),
@@ -172,11 +186,11 @@ class _UpcomingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Semantics(
-      label: '${entry.name}, coming soon',
+      label: context.l10n.gameComingSoonLabel(entry.name),
       child: GestureDetector(
         onTap: () => ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('${entry.name} is coming soon.'))),
+          ..showSnackBar(SnackBar(content: Text(context.l10n.gameComingSoonSnack(entry.name)))),
         child: SizedBox(
           width: 76,
           child: Column(children: [
@@ -204,10 +218,10 @@ class GameGrid extends StatelessWidget {
   const GameGrid({super.key});
 
   @override
-  Widget build(BuildContext context) => const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        LiveGamesGrid(),
-        SizedBox(height: 24),
-        SectionHeader(title: 'Coming soon'),
-        UpcomingGamesRow(),
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const LiveGamesGrid(),
+        const SizedBox(height: 24),
+        SectionHeader(title: context.l10n.comingSoon),
+        const UpcomingGamesRow(),
       ]);
 }

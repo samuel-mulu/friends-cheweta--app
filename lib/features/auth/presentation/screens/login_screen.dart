@@ -8,6 +8,7 @@ import 'package:friends_game_app/core/widgets/app_button.dart';
 import 'package:friends_game_app/core/widgets/app_text_field.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/auth/presentation/widgets/auth_layout.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Sign in: phone number and password on the card table, one gold action.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -41,14 +42,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final auth = ref.watch(authControllerProvider);
     final theme = Theme.of(context);
     return AuthLayout(
-      title: 'Welcome back',
-      subtitle: 'Sign in to play your friends.',
+      title: context.l10n.authWelcomeBack,
+      subtitle: context.l10n.authSignInSubtitle,
       footer: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           const Expanded(child: Divider()),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text('New here?', style: AppType.ui(size: 13, color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(context.l10n.authNewHere, style: AppType.ui(size: 13, color: theme.colorScheme.onSurfaceVariant)),
           ),
           const Expanded(child: Divider()),
         ]),
@@ -58,7 +59,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: OutlinedButton.icon(
             onPressed: auth.loading ? null : () => context.go('/register'),
             icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text('Create an account'),
+            label: Text(context.l10n.authCreateAnAccount),
           ),
         ),
       ]),
@@ -68,7 +69,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             AppTextField(
               controller: _phone,
-              label: 'Phone number',
+              label: context.l10n.authPhoneNumber,
               hint: '09xx xxx xxx',
               keyboardType: TextInputType.phone,
               prefixIcon: Icons.phone_iphone_rounded,
@@ -87,7 +88,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: auth.loading ? null : () => context.push('/forgot-password', extra: _phone.text),
-                child: const Text('Forgot password?'),
+                child: Text(context.l10n.authForgotPassword),
               ),
             ),
             if (auth.error != null) ...[
@@ -95,7 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const SizedBox(height: 14),
             ] else
               const SizedBox(height: 6),
-            AppButton(label: 'Sign in', loading: auth.loading, onPressed: _signIn),
+            AppButton(label: context.l10n.authSignIn, loading: auth.loading, onPressed: _signIn),
           ]),
         ),
       ),

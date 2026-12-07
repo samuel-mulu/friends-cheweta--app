@@ -8,6 +8,7 @@ import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/game_hub/data/game_hub_repository.dart';
 import 'package:friends_game_app/features/karta/domain/karta_models.dart';
 import 'package:friends_game_app/features/match/domain/turn_timing.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// A finished round as it looked when the matching card fell (the server has
 /// already started the next round; the screen shows this for a moment).
@@ -27,7 +28,7 @@ class KartaParticipant {
   final String fullName;
   String get shortName {
     final first = fullName.trim().split(RegExp(r'\s+')).first;
-    return first.isEmpty ? 'Player' : first;
+    return first.isEmpty ? appL10n.commonPlayer : first;
   }
 }
 
@@ -45,6 +46,8 @@ class KartaMatchViewState {
     this.roundEnd,
     this.autoPlayedSeq = 0,
     this.autoPlayedBy,
+    this.shuffleSeq = 0,
+    this.shuffledBy,
   });
 
   final String? matchId;
@@ -60,7 +63,11 @@ class KartaMatchViewState {
   final int autoPlayedSeq;
   final String? autoPlayedBy;
 
-  String nameOf(String? userId) => participants.where((p) => p.userId == userId).firstOrNull?.shortName ?? 'Opponent';
+  /// Bumps on every shuffle (mine or the dealer's), so the deck animates on both phones.
+  final int shuffleSeq;
+  final String? shuffledBy;
+
+  String nameOf(String? userId) => participants.where((p) => p.userId == userId).firstOrNull?.shortName ?? appL10n.opponent;
 
   KartaMatchViewState copyWith({
     KartaGame? game,
@@ -76,6 +83,8 @@ class KartaMatchViewState {
     KartaRoundEnd? roundEnd,
     int? autoPlayedSeq,
     String? autoPlayedBy,
+    int? shuffleSeq,
+    String? shuffledBy,
   }) =>
       KartaMatchViewState(
         matchId: matchId,
@@ -90,6 +99,8 @@ class KartaMatchViewState {
         roundEnd: roundEnd ?? this.roundEnd,
         autoPlayedSeq: autoPlayedSeq ?? this.autoPlayedSeq,
         autoPlayedBy: autoPlayedBy ?? this.autoPlayedBy,
+        shuffleSeq: shuffleSeq ?? this.shuffleSeq,
+        shuffledBy: shuffledBy ?? this.shuffledBy,
       );
 }
 
@@ -99,7 +110,7 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
   int? _openVersion;
   final Set<String> _seenEventIds = {};
   static const _uuid = Uuid();
-  static const _recoverOn = {'ACK_TIMEOUT', 'MATCH_VERSION_CONFLICT', 'SEND_FAILED', 'MATCH_ROOM_NOT_JOINED'};
+  static const _recoverOn = {'ACK_TIMEOUT', 'MATCH_VERSION_CONFLICT', 'MATCH_SAVE_PENDING', 'SEND_FAILED', 'MATCH_ROOM_NOT_JOINED'};
 
   @override
   KartaMatchViewState build() {
@@ -128,7 +139,7 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
       _applySnapshot(await socket.emitWithAck('karta:join', {'matchId': matchId}));
       unawaited(_loadTurnSeconds(matchId));
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'Could not join this match. Check your connection and try again.');
+      state = state.copyWith(loading: false, error: appL10n.matchJoinFailed);
     }
   }
 
@@ -141,12 +152,31 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
       if (!socket.isConnected) await socket.connect();
       _applySnapshot(await socket.emitWithAck('karta:join', {'matchId': matchId}));
     } catch (_) {
-      state = state.copyWith(recovering: false, error: 'Connection restored, but match recovery is still pending.');
+      state = state.copyWith(recovering: false, error: appL10n.matchRecoveryPending);
     }
   }
 
-  Future<bool> call(String rank) => _command('karta:call', {'rank': rank});
+  /// Calls [rank]. If the dealer shuffled at the same moment (a version
+  /// conflict), waits for the resync and sends the same rank once more.
+  Future<bool> call(String rank) async {
+    final caller = state.game?.currentPlayerId;
+    if (await _command('karta:call', {'rank': rank})) return true;
+    if (_lastCode != 'MATCH_VERSION_CONFLICT') return false;
+    for (var i = 0; i < 30 && state.recovering; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final game = state.game;
+    if (game == null || !game.calling || game.currentPlayerId != caller) return false;
+    return _command('karta:call', {'rank': rank});
+  }
+
   Future<bool> flip() => _command('karta:flip', const {});
+
+  /// The starter reshuffles the deck (a real reshuffle on the server).
+  Future<bool> shuffle() => _command('karta:shuffle', const {});
+
+  /// The error code of the last refused command.
+  String? _lastCode;
   Future<bool> resign() => _command('karta:resign', const {});
 
   Future<bool> _command(String event, Map<String, dynamic> extra) async {
@@ -167,6 +197,7 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
       ack = const {'ok': false, 'code': 'SEND_FAILED'};
     }
     if (state.pendingCommandId == commandId) state = state.copyWith(clearPending: true);
+    _lastCode = ack['ok'] == true ? null : ack['code']?.toString();
     if (ack['ok'] == true) return true;
     state = state.copyWith(error: _message(ack));
     if (_recoverOn.contains(ack['code'])) unawaited(recover());
@@ -203,6 +234,21 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
     }
     _openVersion = incoming;
 
+    // The dealer reshuffled: a new sealed deck; the chooser keeps their clock.
+    if (event.name == 'karta:deck_shuffled') {
+      state = state.copyWith(
+        game: game.copyWith(
+          version: incoming,
+          deckCommitment: data['deckCommitment']?.toString(),
+          shuffles: int.tryParse(data['shuffles']?.toString() ?? '') ?? (game.shuffles ?? 0) + 1,
+        ),
+        timing: state.timing.copyWith(version: incoming),
+        shuffleSeq: state.shuffleSeq + 1,
+        shuffledBy: data['playerId']?.toString(),
+      );
+      return;
+    }
+
     var next = game.copyWith(version: incoming);
     KartaRoundEnd? roundEnd;
     switch (event.name) {
@@ -237,6 +283,7 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
           currentPlayerId: data['callerId']?.toString(),
           dealt: const [],
           deckCommitment: data['deckCommitment']?.toString(),
+          shuffles: game.shuffles == null ? null : 0,
           scores: _scores(data['scores']),
         );
       case 'match:finished':
@@ -277,7 +324,7 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
       timing: ack['timing'] is Map ? TurnTiming.fromJson(Map<String, dynamic>.from(ack['timing'] as Map)) : state.timing,
       participants: (ack['participants'] as List? ?? const [])
           .whereType<Map>()
-          .map((p) => KartaParticipant(userId: p['userId']?.toString() ?? '', fullName: p['fullName']?.toString() ?? 'Player'))
+          .map((p) => KartaParticipant(userId: p['userId']?.toString() ?? '', fullName: p['fullName']?.toString() ?? appL10n.commonPlayer))
           .toList(),
       loading: false,
       recovering: false,
@@ -296,14 +343,16 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
   }
 
   String _message(Map<String, dynamic> ack) => switch (ack['code']?.toString()) {
-        'NOT_PLAYER_TURN' => 'It is not your turn.',
-        'INVALID_TURN_PHASE' => 'That is not possible right now.',
-        'MATCH_VERSION_CONFLICT' => 'The table changed. Syncing…',
-        'MATCH_ROOM_NOT_JOINED' => 'Rejoining the match room…',
-        'MATCH_NOT_PLAYING' => 'This match has ended.',
-        'SOCKET_DISCONNECTED' => 'Reconnecting… your move was not sent.',
-        'ACK_TIMEOUT' || 'SEND_FAILED' => 'Slow connection. Syncing the table…',
-        _ => ack['message']?.toString() ?? 'The game request failed.',
+        'NOT_PLAYER_TURN' => appL10n.matchNotYourTurn,
+        'INVALID_TURN_PHASE' => appL10n.matchNotPossible,
+        'MATCH_VERSION_CONFLICT' => appL10n.matchSyncing,
+        'NOT_STARTER' => appL10n.kartaOnlyDealerShuffles,
+        'SHUFFLE_LIMIT' => appL10n.kartaNoShufflesLeft,
+        'MATCH_ROOM_NOT_JOINED' => appL10n.matchRejoining,
+        'MATCH_NOT_PLAYING' => appL10n.matchEnded,
+        'SOCKET_DISCONNECTED' => appL10n.matchMoveNotSent,
+        'ACK_TIMEOUT' || 'SEND_FAILED' => appL10n.matchSlowSyncing,
+        _ => serverText(ack['message']?.toString()) ?? appL10n.matchRequestFailed,
       };
 }
 

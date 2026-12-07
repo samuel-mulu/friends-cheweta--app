@@ -6,6 +6,8 @@ import 'package:friends_game_app/core/config/app_config.dart';
 import 'package:friends_game_app/core/networking/api_client.dart';
 import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/core/storage/secure_storage.dart';
+import 'package:friends_game_app/core/l10n/app_language.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 const _forwardedServerEvents = <String>[
   'session:ready',
@@ -24,6 +26,7 @@ const _forwardedServerEvents = <String>[
   'karta:table:state',
   'karta:table:removed',
   'karta:table:closed',
+  'karta:table:stakes',
   'chat:direct:message',
   'chat:direct:read',
   'challenge:created',
@@ -62,6 +65,7 @@ const _forwardedServerEvents = <String>[
   'dama:strikes',
   'karta:round_started',
   'karta:rank_called',
+  'karta:deck_shuffled',
   'karta:card_flipped',
   'karta:round_won',
   'karta:player_resigned',
@@ -70,6 +74,10 @@ const _forwardedServerEvents = <String>[
 ];
 
 enum GameSocketStatus { disconnected, connecting, connected, recovering }
+
+/// Sent in the socket handshake (see the server's `recordClient`):
+/// Ludo rules per match, and Karta rooms with side stakes.
+const kClientFeatures = ['ludo-rulesets', 'karta-rooms'];
 
 class GameSocketService {
   GameSocketService(this._storage, {Future<String?> Function()? refreshToken}) : _refreshToken = refreshToken;
@@ -119,7 +127,9 @@ class GameSocketService {
       io.OptionBuilder()
           .setTransports(['websocket'])
           .disableAutoConnect()
-          .setAuth({'token': token})
+          // `features`: what this app understands, so the server can require
+          // it (e.g. `ludo-rulesets`: shows Ludo's rules as the match plays them).
+          .setAuth({'token': token, 'features': kClientFeatures, 'lang': AppLanguage.current.code})
           .enableReconnection()
           .build(),
     );
@@ -196,7 +206,7 @@ class GameSocketService {
   }) async {
     final socket = _socket;
     if (socket == null || !socket.connected) {
-      return const {'ok': false, 'code': 'SOCKET_DISCONNECTED', 'message': 'Reconnecting…'};
+      return {'ok': false, 'code': 'SOCKET_DISCONNECTED', 'message': appL10n.socketReconnecting};
     }
     return _ack(socket, event, payload, timeout);
   }
@@ -208,7 +218,7 @@ class GameSocketService {
       if (raw is Map) {
         completer.complete(Map<String, dynamic>.from(raw));
       } else {
-        completer.complete(<String, dynamic>{'ok': false, 'code': 'INVALID_ACK', 'message': 'Invalid server acknowledgement.'});
+        completer.complete(<String, dynamic>{'ok': false, 'code': 'INVALID_ACK', 'message': appL10n.socketBadAck});
       }
     });
 
@@ -217,7 +227,7 @@ class GameSocketService {
       onTimeout: () => <String, dynamic>{
         'ok': false,
         'code': 'ACK_TIMEOUT',
-        'message': 'The server did not acknowledge the request in time.',
+        'message': appL10n.socketAckTimeout,
       },
     );
   }

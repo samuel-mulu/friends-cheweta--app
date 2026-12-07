@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:friends_game_app/features/match/domain/table_scene.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/heritage_backdrop.dart';
 import 'package:friends_game_app/core/audio/game_sound_service.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/theme/app_theme.dart';
@@ -26,6 +28,7 @@ import 'package:friends_game_app/features/match/presentation/widgets/match_back_
 import 'package:friends_game_app/features/match/presentation/widgets/celebration.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_chrome.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Live Dama match. The server decides everything; this screen shows the
 /// board, lets the player pick one of the legal moves, and celebrates.
@@ -171,10 +174,12 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
       if (next == null || next.seq == previous?.seq) return;
       final me = ref.read(authControllerProvider).user?.id;
       final left = next.maxStrikes - next.strikes;
-      final name = ref.read(damaMatchControllerProvider).participant(next.playerId)?.shortName ?? 'Opponent';
+      final name = ref.read(damaMatchControllerProvider).participant(next.playerId)?.shortName ?? context.l10n.opponent;
       final text = next.playerId == me
-          ? 'Time ran out, so we played for you (${next.strikes}/${next.maxStrikes}).${left > 0 ? ' $left more and you forfeit.' : ''}'
-          : '$name is away, auto-played (${next.strikes}/${next.maxStrikes}).';
+          ? (left > 0
+              ? context.l10n.autoPlayedMeLeft(next.strikes, next.maxStrikes, left)
+              : context.l10n.autoPlayedMe(next.strikes, next.maxStrikes))
+          : context.l10n.autoPlayedOtherCount(name, next.strikes, next.maxStrikes);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 3)));
@@ -211,7 +216,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
       final active = !game.finished && game.currentPlayerId == userId;
       return DamaSeat(
         userId: userId,
-        name: match.participant(userId)?.shortName ?? (isMe ? 'You' : 'Opponent'),
+        name: match.participant(userId)?.shortName ?? (isMe ? context.l10n.commonYou : context.l10n.opponent),
         color: color,
         isMe: isMe,
         active: active,
@@ -232,8 +237,14 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
       child: Scaffold(
         backgroundColor: DamaPalette.tableBottom,
         body: Stack(children: [
-          // A flat dark wood table under the board (the board itself is the art).
-          const Positioned.fill(child: ColoredBox(color: DamaPalette.tableBottom)),
+          // The dark wood table, with the Ethiopian heritage scene in the free space.
+          Positioned.fill(
+            child: HeritageBackdrop(
+              scene: ref.watch(playerPreferencesProvider.select((p) => p.tableScene)),
+              base: DamaPalette.tableBottom,
+              game: TableGame.dama,
+            ),
+          ),
           SafeArea(
             child: Column(children: [
               MatchConnectionBanner(status: socket, recovering: match.recovering),
@@ -303,7 +314,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
                   ),
                   if (!game.finished && view.pliesBeforeDraw <= 10)
                     Text(
-                      'Draw in ${view.pliesBeforeDraw} moves without a capture',
+                      context.l10n.damaDrawIn(view.pliesBeforeDraw),
                       style: const TextStyle(color: DamaPalette.goldLight, fontSize: 12),
                     ),
                   if (game.finished) ...[
@@ -311,7 +322,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
                     FilledButton.icon(
                       onPressed: () => context.pushReplacement(GameRoutes.result(GameCodes.dama, widget.matchId)),
                       icon: const Icon(Icons.emoji_events_outlined),
-                      label: const Text('View result'),
+                      label: Text(context.l10n.viewResult),
                     ),
                   ],
                 ]),
@@ -342,10 +353,10 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
       builder: (sheet) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (match.sessionCode case final code? when code.isNotEmpty)
-            ListTile(leading: const Icon(Icons.tag_rounded), title: Text('Game $code'), subtitle: const Text('Session code')),
+            ListTile(leading: const Icon(Icons.tag_rounded), title: Text(context.l10n.gameSession(code)), subtitle: Text(context.l10n.sessionCode)),
           ListTile(
             leading: const Icon(Icons.menu_book_outlined),
-            title: const Text('How to play'),
+            title: Text(context.l10n.lobbyHowToPlay),
             onTap: () {
               Navigator.pop(sheet);
               showDamaRules(context, variant: match.game?.variant);
@@ -353,7 +364,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
           ),
           ListTile(
             leading: const Icon(Icons.sync_rounded),
-            title: const Text('Sync game'),
+            title: Text(context.l10n.syncGame),
             onTap: () {
               Navigator.pop(sheet);
               ref.read(damaMatchControllerProvider.notifier).recover();
@@ -362,7 +373,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
           if (!finished)
             ListTile(
               leading: Icon(Icons.flag_outlined, color: Theme.of(context).colorScheme.error),
-              title: Text('Resign', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              title: Text(context.l10n.resign, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               onTap: () async {
                 Navigator.pop(sheet);
                 if (await confirmLeaveMatch(context, widget.matchId)) await ref.read(damaMatchControllerProvider.notifier).resign();
@@ -371,7 +382,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
           Consumer(
             builder: (context, ref, _) => SwitchListTile(
               secondary: const Icon(Icons.speed_rounded),
-              title: const Text('Fast animations'),
+              title: Text(context.l10n.fastAnimationsTitle),
               value: ref.watch(playerPreferencesProvider.select((p) => p.fastAnimations)),
               onChanged: (value) => ref.read(playerPreferencesProvider.notifier).setFastAnimations(value),
             ),
@@ -396,32 +407,30 @@ Future<void> showDamaRules(BuildContext context, {GameVariant? variant}) => show
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
             Row(children: [
-              const Expanded(child: Text('How to play Dama', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+              Expanded(child: Text(context.l10n.damaHowToPlay, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
               if (variant != null) VariantTag(variant: variant, emphasized: true, large: true),
             ]),
             const SizedBox(height: 12),
             if (variant == null) ...[
-              const _Rule(Icons.call_split_rounded, 'Two types', 'Choose one before you play. Only how men capture differs.'),
+              _Rule(Icons.call_split_rounded, context.l10n.damaRuleTypes, context.l10n.damaRuleTypesText),
               for (final each in GameVariants.of('DAMA')) _Rule(each.icon, '${each.name} · ${each.hint}', each.rule),
               const Divider(height: 24),
             ],
-            const _Rule(Icons.grid_on_rounded, 'Dark squares only', '12 pieces each. Light moves first.'),
-            const _Rule(Icons.north_east_rounded, 'Men step forward', 'One square diagonally forward onto an empty square.'),
+            _Rule(Icons.grid_on_rounded, context.l10n.damaRuleDark, context.l10n.damaRuleDarkText),
+            _Rule(Icons.north_east_rounded, context.l10n.damaRuleMen, context.l10n.damaRuleMenText),
             _Rule(
               Icons.bolt_rounded,
-              'Capture is compulsory',
+              context.l10n.damaRuleCapture,
               variant == null
-                  ? 'Jump an enemy piece next to you (backward too in ${GameVariants.damaClassic.name}). Keep jumping while you can.'
+                  ? context.l10n.damaRuleCaptureAny(GameVariants.damaClassic.name)
                   : variant == GameVariants.damaForward
-                      ? 'Jump an enemy piece next to you, forward only. Keep jumping forward while you can.'
-                      : 'Jump an enemy piece next to you, forward or backward. Keep jumping while you can.',
+                      ? context.l10n.damaRuleCaptureForward
+                      : context.l10n.damaRuleCaptureBoth,
             ),
-            const _Rule(Icons.format_list_numbered_rounded, 'Take the most',
-                'If several captures exist you must take the one with the most pieces.'),
-            const _Rule(Icons.workspace_premium_rounded, 'Kings fly',
-                'A man that ends on the far row is crowned. Kings slide any distance and capture from afar, in every direction.'),
-            const _Rule(Icons.emoji_events_outlined, 'Winning', 'Take all enemy pieces, or leave your opponent with no move.'),
-            const _Rule(Icons.handshake_outlined, 'Draw', '20 moves each with no capture and no man moving is a draw; stakes are returned.'),
+            _Rule(Icons.format_list_numbered_rounded, context.l10n.damaRuleMost, context.l10n.damaRuleMostText),
+            _Rule(Icons.workspace_premium_rounded, context.l10n.damaRuleKings, context.l10n.damaRuleKingsText),
+            _Rule(Icons.emoji_events_outlined, context.l10n.damaRuleWinning, context.l10n.damaRuleWinningText),
+            _Rule(Icons.handshake_outlined, context.l10n.damaRuleDraw, context.l10n.damaRuleDrawText),
           ],
         ),
       ),
@@ -468,7 +477,7 @@ class _Loading extends StatelessWidget {
   final VoidCallback onRetry;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Dama')),
+        appBar: AppBar(title: Text(context.l10n.gameDama)),
         body: Center(
           child: error == null
               ? const CircularProgressIndicator()
@@ -477,7 +486,7 @@ class _Loading extends StatelessWidget {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(error!, textAlign: TextAlign.center),
                     const SizedBox(height: 16),
-                    FilledButton(onPressed: onRetry, child: const Text('Try again')),
+                    FilledButton(onPressed: onRetry, child: Text(context.l10n.commonTryAgain)),
                   ]),
                 ),
         ),

@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/chat/domain/chat_message.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class MatchChatState {
   const MatchChatState({
@@ -77,7 +78,7 @@ class MatchChatController extends Notifier<MatchChatState> {
         state = state.copyWith(loading: false, error: _message(ack));
       }
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'Could not load match chat.');
+      state = state.copyWith(loading: false, error: appL10n.matchChatLoadFailed);
     }
   }
 
@@ -96,7 +97,7 @@ class MatchChatController extends Notifier<MatchChatState> {
       state = state.copyWith(sending: false, error: ack['ok'] == true ? null : _message(ack), clearError: ack['ok'] == true);
       return ack['ok'] == true;
     } catch (_) {
-      state = state.copyWith(sending: false, error: 'Could not send message.');
+      state = state.copyWith(sending: false, error: appL10n.chatSendFailed);
       return false;
     }
   }
@@ -123,7 +124,7 @@ class MatchChatController extends Notifier<MatchChatState> {
     return raw.whereType<Map>().map((item) => ChatMessage.fromJson(Map<String, dynamic>.from(item))).toList(growable: false);
   }
 
-  String _message(Map<String, dynamic> ack) => ack['message']?.toString() ?? ack['code']?.toString() ?? 'Chat request failed.';
+  String _message(Map<String, dynamic> ack) => serverText(ack['message']?.toString()) ?? appL10n.chatRequestFailed;
 }
 
 final matchChatControllerProvider = NotifierProvider<MatchChatController, MatchChatState>(MatchChatController.new);

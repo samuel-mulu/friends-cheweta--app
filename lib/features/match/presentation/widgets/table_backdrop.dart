@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// The night table (flat) with a faint scattered-dice pattern.
+/// The table (flat, [base] colour) with a faint scattered-dice pattern.
 class TableBackdrop extends CustomPainter {
-  const TableBackdrop();
+  const TableBackdrop({this.base = const Color(0xFF0B1120)});
+  final Color base;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = const Color(0xFF0B1120));
+    canvas.drawRect(rect, Paint()..color = base);
     final tile = Paint()..color = Colors.white.withValues(alpha: 0.028);
     final pip = Paint()..color = Colors.white.withValues(alpha: 0.04);
     const step = 74.0;
@@ -25,5 +26,5 @@ class TableBackdrop extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant TableBackdrop oldDelegate) => false;
+  bool shouldRepaint(covariant TableBackdrop oldDelegate) => oldDelegate.base != base;
 }

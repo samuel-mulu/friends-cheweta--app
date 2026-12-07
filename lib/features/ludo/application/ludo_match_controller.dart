@@ -10,6 +10,7 @@ import 'package:friends_game_app/features/ludo/application/ludo_event_reducer.da
 import 'package:friends_game_app/features/ludo/application/ludo_timeline_controller.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_board_spec.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class LudoMatchViewState {
   const LudoMatchViewState({
@@ -155,7 +156,7 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
       _applySnapshotAck(ack, matchId: matchId);
       await _loadTurnDuration(matchId);
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'Could not join this match. Check your connection and try again.');
+      state = state.copyWith(loading: false, error: appL10n.matchJoinFailed);
     }
   }
 
@@ -175,7 +176,7 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
       final syncAck = await socket.emitWithAck('ludo:sync', {'matchId': matchId});
       _applySnapshotAck(syncAck, matchId: matchId, recovering: false);
     } catch (_) {
-      state = state.copyWith(recovering: false, error: 'Connection restored, but match recovery is still pending.');
+      state = state.copyWith(recovering: false, error: appL10n.matchRecoveryPending);
     }
   }
 
@@ -223,7 +224,7 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
 
   /// Failures after which the local view may be wrong (the command may even
   /// have succeeded): resync from the server.
-  static const _recoverOn = {'ACK_TIMEOUT', 'MATCH_VERSION_CONFLICT', 'SEND_FAILED', 'MATCH_ROOM_NOT_JOINED'};
+  static const _recoverOn = {'ACK_TIMEOUT', 'MATCH_VERSION_CONFLICT', 'MATCH_SAVE_PENDING', 'SEND_FAILED', 'MATCH_ROOM_NOT_JOINED'};
 
   void _onEvent(RealtimeEvent event) {
     try {
@@ -241,13 +242,13 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
     if (matchId == null || snapshot == null || event.matchId != matchId) return;
     if (!event.name.startsWith('ludo:') && !event.name.startsWith('match:')) return;
     if (event.protocolVersion != null && event.protocolVersion != 1) {
-      state = state.copyWith(error: 'Realtime protocol changed. Recovering the latest match snapshot…');
+      state = state.copyWith(error: appL10n.ludoProtocolChanged);
       unawaited(recover(reason: 'protocol_mismatch'));
       return;
     }
     if (event.name == 'match:cancelled') {
       final reason = event.data['reason']?.toString() ?? 'MATCH_CANCELLED';
-      state = state.copyWith(cancelledReason: reason, clearPending: true, error: 'Match cancelled. Reserved entry funds are handled by the server.');
+      state = state.copyWith(cancelledReason: reason, clearPending: true, error: appL10n.ludoMatchCancelled);
       return;
     }
     if (event.eventId != null && !_seenEventIds.add(event.eventId!)) return;
@@ -314,7 +315,7 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
     final rawState = ack['state'];
     final rawTiming = ack['timing'];
     if (rawState is! Map || rawTiming is! Map) {
-      state = state.copyWith(loading: false, recovering: false, error: 'The server returned an invalid match snapshot.');
+      state = state.copyWith(loading: false, recovering: false, error: appL10n.ludoBadSnapshot);
       return;
     }
     final snapshot = LudoRuntimeSnapshot.fromJson(
@@ -364,7 +365,7 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
           .toList(growable: false);
     } else {
       parsed = snapshot.game.players
-          .map((player) => LudoMatchParticipant(userId: player.userId, fullName: 'Player', seat: 0, color: player.color))
+          .map((player) => LudoMatchParticipant(userId: player.userId, fullName: appL10n.commonPlayer, seat: 0, color: player.color))
           .toList(growable: false);
     }
 
@@ -411,30 +412,30 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
   String _ackMessage(Map<String, dynamic> ack) {
     switch (ack['code']?.toString()) {
       case 'WAITING_FOR_OPPONENT_JOIN':
-        return 'Waiting for the other players to join the match.';
+        return appL10n.ludoWaitingJoin;
       case 'MATCH_VERSION_CONFLICT':
-        return 'Your game state was behind the server. Recovering the match…';
+        return appL10n.ludoBehindServer;
       case 'NOT_PLAYER_TURN':
-        return 'It is not your turn.';
+        return appL10n.matchNotYourTurn;
       case 'INVALID_TURN_PHASE':
-        return 'That action is not available right now.';
+        return appL10n.ludoActionUnavailable;
       case 'ILLEGAL_LUDO_MOVE':
-        return 'That token cannot move with this roll.';
+        return appL10n.ludoIllegalMove;
       case 'MATCH_ROOM_NOT_JOINED':
-        return 'Rejoining the match room…';
+        return appL10n.matchRejoining;
       case 'MATCH_NOT_ACTIVE':
-        return 'This match is no longer active.';
+        return appL10n.ludoMatchNotActive;
       case 'MATCH_NOT_PLAYING':
         return state.snapshot?.game.phase == LudoMatchPhase.finished
-            ? 'This match is over.'
-            : 'Wait until the first roll decides who starts.';
+            ? appL10n.ludoMatchOver
+            : appL10n.ludoWaitFirstRoll;
       case 'SOCKET_DISCONNECTED':
-        return 'Reconnecting… your move was not sent.';
+        return appL10n.matchMoveNotSent;
       case 'ACK_TIMEOUT':
       case 'SEND_FAILED':
-        return 'Slow connection. Syncing the board…';
+        return appL10n.ludoSlowSyncing;
       default:
-        return ack['message']?.toString() ?? 'The game request failed.';
+        return serverText(ack['message']?.toString()) ?? appL10n.matchRequestFailed;
     }
   }
 }

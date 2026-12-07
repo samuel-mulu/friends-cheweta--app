@@ -6,6 +6,7 @@ import 'package:friends_game_app/features/payments/data/payment_repository.dart'
 import 'package:friends_game_app/features/payments/domain/payment.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:uuid/uuid.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 class PaymentActionState {
   const PaymentActionState({this.loading = false, this.submission, this.error});
@@ -37,9 +38,7 @@ class PaymentController extends AutoDisposeNotifier<PaymentActionState> {
             [channel, amountMinor, reference.trim().toUpperCase()].join('|');
         if (_depositKey?.payload != payload) {
           if (!await repository.referenceAvailable(channel, reference)) {
-            throw const AppFailure(
-                kind: FailureKind.business,
-                message: 'This transaction reference is already in use.');
+            throw AppFailure(kind: FailureKind.business, message: appL10n.referenceInUse);
           }
           _depositKey = (payload: payload, key: _uuid.v4());
         }

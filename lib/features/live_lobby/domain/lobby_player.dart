@@ -1,3 +1,6 @@
+import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
+
 enum LobbyPlayerState { online, ready, challenged }
 
 class LobbyPlayer {
@@ -13,6 +16,7 @@ class LobbyPlayer {
     this.autoMatch,
     this.playerCount,
     this.rulesVersion,
+    this.color,
   });
 
   final String userId;
@@ -35,6 +39,9 @@ class LobbyPlayer {
   final int? playerCount;
   final String? rulesVersion;
 
+  /// Ludo colour they asked for; null = random.
+  final LudoColor? color;
+
   bool get isReady => state == LobbyPlayerState.ready;
   bool get isBusy => state == LobbyPlayerState.challenged;
 
@@ -51,6 +58,7 @@ class LobbyPlayer {
       autoMatch: autoMatch,
       playerCount: playerCount,
       rulesVersion: rulesVersion,
+      color: color,
     );
   }
 
@@ -58,7 +66,7 @@ class LobbyPlayer {
     final goal = int.tryParse(json['tokensToWin']?.toString() ?? '');
     return LobbyPlayer(
       userId: json['userId']?.toString() ?? '',
-      displayName: json['displayName']?.toString() ?? 'Player',
+      displayName: json['displayName']?.toString() ?? appL10n.commonPlayer,
       state: _state(json['state']?.toString()),
       gameModeId: json['gameModeId']?.toString() ?? gameModeId,
       stakeAmountMinor: int.tryParse(json['stakeAmountMinor']?.toString() ?? ''),
@@ -68,6 +76,7 @@ class LobbyPlayer {
       autoMatch: json['autoMatch'] is bool ? json['autoMatch'] as bool : null,
       playerCount: int.tryParse(json['playerCount']?.toString() ?? ''),
       rulesVersion: json['rulesVersion']?.toString(),
+      color: ludoColorFromWire(json['color']),
     );
   }
 

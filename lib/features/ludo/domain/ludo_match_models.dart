@@ -1,5 +1,6 @@
 import 'package:friends_game_app/features/ludo/domain/ludo_board_spec.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 enum LudoTokenState { base, active, homePath, finished }
 enum LudoMatchPhase { preGame, playing, finished }
@@ -104,25 +105,25 @@ class LudoMatchParticipant {
     final rawColor = json['color']?.toString();
     return LudoMatchParticipant(
       userId: json['userId']?.toString() ?? user['id']?.toString() ?? '',
-      fullName: json['fullName']?.toString() ?? user['fullName']?.toString() ?? 'Player',
+      fullName: json['fullName']?.toString() ?? user['fullName']?.toString() ?? appL10n.commonPlayer,
       seat: int.tryParse(json['seat']?.toString() ?? '') ?? 0,
       color: rawColor == null || rawColor.isEmpty ? null : _color(rawColor),
     );
   }
 
   String displayLabel({String? myUserId}) {
-    if (myUserId != null && myUserId == userId) return 'You';
+    if (myUserId != null && myUserId == userId) return appL10n.commonYou;
     return _shortName(fullName);
   }
 
   String roleLabel({String? myUserId}) {
-    if (myUserId != null && myUserId == userId) return 'You';
-    return 'Opponent';
+    if (myUserId != null && myUserId == userId) return appL10n.commonYou;
+    return appL10n.opponent;
   }
 
   static String _shortName(String value) {
     final trimmed = value.trim();
-    if (trimmed.isEmpty) return 'Player';
+    if (trimmed.isEmpty) return appL10n.commonPlayer;
     final parts = trimmed.split(RegExp(r'\s+'));
     if (parts.length == 1) return parts.first;
     return parts.first;
@@ -143,6 +144,7 @@ class LudoGameState {
     required this.legalTokenIds,
     required this.winnerOrder,
     this.tokensToWin = 4,
+    this.yardTries = 1,
   });
 
   final String rulesVersion;
@@ -159,6 +161,11 @@ class LudoGameState {
 
   /// "First to N home" (1-4); 4 = classic.
   final int tokensToWin;
+
+  /// Rolls per turn while all tokens are in the yard, set by the server for
+  /// the whole match: 3 (LEGACY "three tries") or 1 (one roll per turn).
+  /// Absent on old states = 1, like the server.
+  final int yardTries;
 
   /// Tokens [userId] has brought home so far.
   int tokensHome(String userId) =>
@@ -180,6 +187,7 @@ class LudoGameState {
         legalTokenIds: (json['legalTokenIds'] as List? ?? const []).map((e) => e.toString()).toList(growable: false),
         winnerOrder: (json['winnerOrder'] as List? ?? const []).map((e) => e.toString()).toList(growable: false),
         tokensToWin: (int.tryParse(json['tokensToWin']?.toString() ?? '') ?? 4).clamp(1, 4).toInt(),
+        yardTries: (int.tryParse(json['yardTries']?.toString() ?? '') ?? 1).clamp(1, 6).toInt(),
       );
 
   LudoGameState copyWith({
@@ -208,6 +216,7 @@ class LudoGameState {
         legalTokenIds: legalTokenIds ?? this.legalTokenIds,
         winnerOrder: winnerOrder ?? this.winnerOrder,
         tokensToWin: tokensToWin,
+        yardTries: yardTries,
       );
 
   LudoToken? tokenById(String id) {
@@ -257,7 +266,7 @@ class LudoRuntimeSnapshot {
     required this.resignedPlayerIds,
     this.missedCapturePlayerIds = const [],
     LudoBoardSpec? board,
-  }) : board = board ?? LudoBoardSpec.fromRulesVersion(game.rulesVersion);
+  }) : board = board ?? LudoBoardSpec.standard;
 
   final LudoGameState game;
   final LudoStartingRollState startingRoll;
