@@ -324,6 +324,7 @@
   "ludoThreeTriesText": "A six brings a token out. While all your tokens are in the yard, you get three rolls per turn to get it.",
   "ludoSixToStartTitle": "A six to start",
   "ludoSixToStartText": "Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.",
+  "ludoFirstEntryText": "Practice test: these are not ordinary equal dice until your first token is out. Only a six brings it out, with one roll per turn, and the chance of a six grows with the turns you missed: 16.7% on your first two turns, then 20%, 25%, 30%, 35% and 40% at most. A six is never certain. The same odds apply to everyone, computer players too. Once your first token is out the help ends for the whole game. Starting rolls and extra rolls always use ordinary dice. A six, a capture or a token home gives another roll. Three sixes in a row end the turn.",
   "lobbyRequestCancelled": "Your game request will be cancelled.",
   "lobbyLeaveRoomOf": "You will leave your {count}-player room.",
   "@lobbyLeaveRoomOf": {
@@ -2379,5 +2380,17 @@
   "notificationsLoadFailed": "Could not load notifications.",
   "notifications": "Notifications",
   "markAllRead": "Mark all read",
-  "noNotifications": "No notifications yet."
+  "noNotifications": "No notifications yet.",
+  "homeHello": "Hello",
+  "lobbyReadyToPlay": "Ready to play",
+  "lobbyReadyNowCount": "{count} now",
+  "@lobbyReadyNowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyStopLooking": "Stop looking",
+  "lobbyStop": "Stop"
 }

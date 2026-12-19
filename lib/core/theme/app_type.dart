@@ -17,8 +17,7 @@ abstract final class AppType {
           .copyWith(fontFamilyFallback: ethiopicFallback);
 
   /// Titles and big labels (condensed, bold).
-  static TextStyle display({double size = 24, FontWeight weight = FontWeight.w800, Color? color, double? height}) =>
-      GoogleFonts.sofiaSansCondensed(
+  static TextStyle display({double size = 24, FontWeight weight = FontWeight.w800, Color? color, double? height}) => GoogleFonts.sofiaSansCondensed(
         fontSize: size,
         fontWeight: weight,
         color: color,

@@ -45,8 +45,7 @@ class AppLogoPainter extends CustomPainter {
   final bool tile;
 
   /// Progress of one part of the reveal, 0..1 inside [start, end].
-  double _part(double start, double end, [Curve curve = Curves.easeOutCubic]) =>
-      curve.transform(((reveal - start) / (end - start)).clamp(0.0, 1.0).toDouble());
+  double _part(double start, double end, [Curve curve = Curves.easeOutCubic]) => curve.transform(((reveal - start) / (end - start)).clamp(0.0, 1.0).toDouble());
 
   @override
   void paint(Canvas canvas, Size size) {

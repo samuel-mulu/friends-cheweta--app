@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +10,12 @@ import 'package:friends_game_app/core/storage/preferences_storage.dart';
 ///
 /// Never throws. On Android the keystore can become unreadable (reinstall,
 /// restored backup, OS update); a stuck read used to leave the app on the
-/// splash forever. Any failure now wipes the broken entries and reads as
+/// splash forever. A real error wipes the broken entries and reads as
 /// "signed out", so the worst case is signing in again.
+///
+/// A slow keystore is not an error: older phones can need several seconds
+/// for the first read after a cold start. A call that runs out of time reads
+/// as "signed out" for this run only and keeps the saved session.
 class SecureStorage {
   SecureStorage(this._storage, this._preferences);
 
@@ -21,8 +26,8 @@ class SecureStorage {
   static const _refreshTokenKey = 'refresh_token';
   static const _userKey = 'session_user';
 
-  /// A keystore call that hangs is treated like a failure.
-  static const _timeout = Duration(seconds: 3);
+  /// Upper bound for one keystore call (bounds a stuck splash screen).
+  static const _timeout = Duration(seconds: 10);
 
   Future<String?> readAccessToken() => _read(_accessTokenKey);
   Future<String?> readRefreshToken() => _read(_refreshTokenKey);
@@ -56,6 +61,9 @@ class SecureStorage {
     if (kIsWeb) return _preferences.getString(key);
     try {
       return await _storage.read(key: key).timeout(_timeout);
+    } on TimeoutException {
+      debugPrint('secure_storage_read_slow key=$key');
+      return null;
     } catch (error) {
       debugPrint('secure_storage_read_failed key=$key error=$error');
       await _wipe();
@@ -70,6 +78,9 @@ class SecureStorage {
     }
     try {
       await _storage.write(key: key, value: value).timeout(_timeout);
+    } on TimeoutException {
+      // Still running in the keystore; wiping now could delete the other token.
+      debugPrint('secure_storage_write_slow key=$key');
     } catch (error) {
       // Start over with a clean store once, then give up quietly (the user
       // stays signed in for this run; they may need to sign in next time).

@@ -5,6 +5,7 @@ import 'package:friends_game_app/core/storage/secure_storage.dart';
 import 'package:friends_game_app/features/auth/data/auth_repository.dart';
 import 'package:friends_game_app/features/auth/domain/auth_state.dart';
 import 'package:friends_game_app/features/auth/domain/user.dart';
+import 'package:friends_game_app/features/push/application/push_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Session lifecycle. Start-up never waits on the network when it does not
@@ -65,8 +66,7 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  bool _sessionRejected(AppFailure failure) =>
-      failure.kind == FailureKind.unauthorized || failure.isAccountBlocked;
+  bool _sessionRejected(AppFailure failure) => failure.kind == FailureKind.unauthorized || failure.isAccountBlocked;
 
   Future<void> _signOutLocally(String message) async {
     await _storage.clearTokens();
@@ -110,6 +110,8 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // First, while the session works: this phone stops getting pushes.
+    await ref.read(pushControllerProvider.notifier).beforeSignOut();
     final refresh = await _storage.readRefreshToken();
     // Best effort: signing out on this phone must work offline too.
     if (refresh != null) {

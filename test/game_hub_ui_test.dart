@@ -9,8 +9,8 @@ import 'package:friends_game_app/features/game_hub/domain/game_mode.dart';
 import 'package:friends_game_app/features/communications/communications_repository.dart';
 import 'package:friends_game_app/features/game_hub/presentation/controllers/game_hub_controller.dart';
 import 'package:friends_game_app/features/game_hub/presentation/screens/game_lobby_screen.dart';
-import 'package:friends_game_app/features/game_hub/presentation/widgets/game_grid.dart';
 import 'package:friends_game_app/features/home/presentation/screens/home_screen.dart';
+import 'package:friends_game_app/features/home/presentation/widgets/home_game_cards.dart';
 import 'package:friends_game_app/features/shell/presentation/main_shell.dart';
 import 'package:friends_game_app/features/wallet/domain/wallet.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
@@ -187,6 +187,31 @@ void main() {
     });
   }
 
+  testWidgets('the lobby lists ready players only, never players just browsing',
+      (tester) async {
+    final socket = FakeSocket()
+      ..reply = (event, _) => event == 'lobby:join_game'
+          ? {
+              'ok': true,
+              'data': {
+                'gameModeId': 'ludo-10',
+                'myState': 'ONLINE',
+                'players': [
+                  {'userId': 'opponent', 'displayName': 'Dawit Gebremariam', 'gameModeId': 'ludo-10', 'state': 'READY'},
+                  {'userId': 'browser', 'displayName': 'Selam Browsing', 'gameModeId': 'ludo-10', 'state': 'ONLINE'},
+                  {'userId': 'busy', 'displayName': 'Hana Busy', 'gameModeId': 'ludo-10', 'state': 'CHALLENGED'},
+                ],
+              },
+            }
+          : {'ok': true};
+    await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+
+    expect(find.text('Dawit Gebremariam'), findsOneWidget);
+    expect(find.text('Selam Browsing'), findsNothing);
+    expect(find.text('Hana Busy'), findsNothing);
+    expect(find.text('Browsing'), findsNothing);
+  });
+
   testWidgets('an initial lobby connection failure stays visible until retry',
       (tester) async {
     final hub = _Hub(_catalog);
@@ -225,16 +250,22 @@ void main() {
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, textScale: 1.3);
 
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('FRIENDS', findRichText: true), findsOneWidget);
-    // Narrow: every live game is one full-width card.
-    final cards = find.byType(LiveGameCard);
-    expect(tester.getSize(cards.at(2)).width, tester.getSize(cards.first).width);
+    // Home: Ludo as the big card, the other two games side by side.
+    final cards = find.byType(HomeGameCard);
+    expect(cards, findsNWidgets(3));
+    expect(tester.getSize(cards.first).width, greaterThan(tester.getSize(cards.at(1)).width));
+    expect(tester.getSize(cards.at(1)).width, tester.getSize(cards.at(2)).width);
 
     await tester.tap(find.text('Ludo'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('Lobby chat'), findsOneWidget);
-    // The stake grid sits in the thumb zone; "Other amount" opens the custom stake.
+    // The panel opens folded; Change shows the stake grid, where "Other
+    // amount" opens the custom stake.
+    expect(find.text('Other amount'), findsNothing);
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     expect(find.text('Play for any amount'), findsNothing);
     await tester.tap(find.text('Other amount'));
     await tester.pumpAndSettle();
@@ -242,7 +273,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('after "I\'m ready" I am listed with Edit; the panel is one status line', (tester) async {
+  testWidgets('after "I\'m ready" I am listed with my stake; the panel says so, with a small Stop', (tester) async {
     final readies = <Map<String, dynamic>>[];
     final socket = FakeSocket()
       ..reply = (event, payload) {
@@ -253,6 +284,8 @@ void main() {
 
     // Ludo: the goal is chosen in the panel (crowns); auto-match is in the sidebar.
     expect(find.text('Auto-match'), findsNothing);
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('First to 2 home'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining("I'm ready", findRichText: true));
@@ -272,26 +305,29 @@ void main() {
     expect(tester.takeException(), isNull);
 
     socket.sent.clear();
-    await tester.tap(find.text('Edit'));
+    expect(find.byTooltip('Stop looking'), findsOneWidget);
+    await tester.tap(find.text('Stop'));
     await tester.pump();
     expect(socket.sent, ['lobby:unready']);
     await tester.pumpWidget(const SizedBox()); // stop the waiting loader
   });
 
-  testWidgets('the arrow hides and shows the panel; "I\'m ready" stays in reach', (tester) async {
+  testWidgets('the panel opens folded; Change shows every choice, the arrow folds it; "I\'m ready" stays in reach', (tester) async {
     final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+    expect(find.text('Other amount'), findsNothing);
+    expect(find.textContaining("I'm ready", findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
     expect(find.text('Other amount'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     await tester.tap(find.bySemanticsLabel('Hide the panel'));
     await tester.pumpAndSettle();
     expect(find.text('Other amount'), findsNothing);
+    expect(find.text('Change'), findsOneWidget);
     expect(find.textContaining("I'm ready", findRichText: true), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await tester.tap(find.bySemanticsLabel('Show the panel'));
-    await tester.pumpAndSettle();
-    expect(find.text('Other amount'), findsOneWidget);
   });
 
   testWidgets('chat is a header icon with the unread count; it opens over the list', (tester) async {
@@ -345,7 +381,7 @@ void main() {
       lobby: true,
     );
 
-    // One list: the room, with its size badge; no sections or stake filter.
+    // One list: the room under the small "3–4 players" button; no stake filter.
     expect(find.text('3–4 players'), findsOneWidget);
     expect(find.text('All stakes'), findsNothing);
     expect(find.text('Dawit'), findsOneWidget);
@@ -419,6 +455,7 @@ void main() {
     expect(find.text('3–4 players'), findsOneWidget);
     expect(find.text('Dawit'), findsOneWidget);
 
+    // The small "3–4 players" button opens "Create a room".
     await tester.tap(find.text('3–4 players'));
     await tester.pumpAndSettle();
     expect(find.text('Create a room'), findsOneWidget);
@@ -443,32 +480,35 @@ void main() {
   testWidgets('the sidebar turns auto-match off', (tester) async {
     final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket);
-    await tester.tap(find.byTooltip('Menu'));
+    // Home: my avatar opens the sidebar.
+    await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Auto-match'), 80,
         scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
     expect(find.text('Auto-match'), findsOneWidget);
     final toggle = find.byType(Switch);
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
     expect(tester.widget<Switch>(toggle).value, isTrue);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(toggle).value, isFalse);
   });
 
-  testWidgets('the lobby opens the sidebar too: grouped, with auto-match', (tester) async {
+  testWidgets('the lobby header: Back, the game, ready players under a live count; no balance', (tester) async {
     final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
-    // One icon on the left (the sidebar), no balance in the lobby header.
-    expect(find.byTooltip('Back'), findsNothing);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.byTooltip('Menu'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('^Balance')), findsNothing);
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
-    expect(find.text('PLAY'), findsOneWidget);
-    expect(find.text('Games'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Auto-match'), 80,
-        scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
-    expect(find.text('LOBBY'), findsOneWidget);
+    expect(find.text('Ready to play'), findsOneWidget);
+    expect(find.text('1 now'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // Opened on its own (no screen below): Back goes Home.
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Play now'), findsOneWidget);
   });
 
   for (final language in [AppLanguage.am, AppLanguage.ti, AppLanguage.om]) {
@@ -483,10 +523,15 @@ void main() {
       final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
       await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true, language: language);
       expect(tester.takeException(), isNull, reason: 'lobby');
-      await tester.tap(find.byIcon(Icons.menu_rounded));
+      await tester.tap(find.text(lookupAppLocalizations(language.locale).commonChange));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'lobby panel');
+
+      await _showHub(tester, hub: _Hub(_catalog), socket: FakeSocket(), language: language);
+      await tester.tap(find.byTooltip(lookupAppLocalizations(language.locale).navProfile));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'sidebar');
-      expect(find.text(lookupAppLocalizations(language.locale).navGames), findsOneWidget);
+      expect(find.text(lookupAppLocalizations(language.locale).navGames), findsWidgets);
     });
   }
 
@@ -575,6 +620,8 @@ void main() {
   testWidgets('Ludo colour: Random by default; picking Red is sent when I get ready', (tester) async {
     final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Random colour'), findsOneWidget);
     expect(find.text('Random: colours are drawn when the game starts.'), findsOneWidget);

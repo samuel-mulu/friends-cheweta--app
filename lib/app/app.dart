@@ -11,6 +11,7 @@ import 'package:friends_game_app/features/auth/domain/auth_state.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/communications/communications_host.dart';
 import 'package:friends_game_app/features/payments/data/payment_repository.dart';
+import 'package:friends_game_app/features/push/application/push_controller.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
@@ -22,6 +23,8 @@ class FriendsGameApp extends ConsumerWidget {
     // Game sounds load once, at start: setting them up changes the phone's
     // audio route, so it must happen long before any voice chat (idempotent).
     ref.read(gameSoundServiceProvider).preload();
+    // Push notifications: kept alive for the app's life (signs the phone in and out).
+    ref.listen(pushControllerProvider, (_, __) {});
     ref.listen<AuthState>(authControllerProvider, (previous, next) {
       if (next.status == AuthStatus.authenticated && previous?.status != AuthStatus.authenticated) {
         unawaited(ref.read(gameSocketStatusProvider.notifier).connect().catchError((_) {}));
@@ -65,5 +68,4 @@ class FriendsGameApp extends ConsumerWidget {
   }
 }
 
-final _walletEventsProvider = StreamProvider.autoDispose((ref) =>
-  ref.watch(gameSocketServiceProvider).events.where((event) => event.name == 'wallet:updated'));
+final _walletEventsProvider = StreamProvider.autoDispose((ref) => ref.watch(gameSocketServiceProvider).events.where((event) => event.name == 'wallet:updated'));

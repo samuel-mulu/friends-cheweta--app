@@ -5,7 +5,6 @@ import 'package:friends_game_app/app/router.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/widgets/app_logo.dart';
-import 'package:friends_game_app/core/widgets/token_hop_loader.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
@@ -90,6 +89,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
           final tagline = _part(0.75, 1);
           // Full width and height: everything is laid out from the centre.
           return Stack(fit: StackFit.expand, children: [
+            // Two soft circles of deeper night: depth without a gradient.
+            const Positioned(left: -120, top: -140, child: _Disc(size: 420, color: Color(0xFF101A30))),
+            const Positioned(right: -160, bottom: -120, child: _Disc(size: 380, color: Color(0xFF0F182C))),
             Align(
               alignment: Alignment(0, -0.24 * rise),
               child: AppLogoMark(size: 104, reveal: _part(0, 0.55, Curves.linear)),
@@ -116,7 +118,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                       child: Text(
                         context.l10n.splashTagline,
                         textAlign: TextAlign.center,
-                        style: AppType.ui(size: 14.5, weight: FontWeight.w500, color: AppColors.muted),
+                        style: AppType.ui(size: 16.5, weight: FontWeight.w500, color: AppColors.muted),
                       ),
                     ),
                   ]),
@@ -156,8 +158,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   }
 }
 
-/// A gold token hopping along a row of board squares, plus what is happening
-/// when it takes long.
+/// A flat circle behind the brand.
+class _Disc extends StatelessWidget {
+  const _Disc({required this.size, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      ExcludeSemantics(child: Container(width: size, height: size, decoration: BoxDecoration(color: color, shape: BoxShape.circle)));
+}
+
+/// A slim gold bar running while start-up takes long, plus what is happening.
 class _Waiting extends StatelessWidget {
   const _Waiting({super.key, required this.seconds});
   final int seconds;
@@ -171,7 +183,19 @@ class _Waiting extends StatelessWidget {
             ? context.l10n.splashConnecting
             : context.l10n.splashWaking;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      const TokenHopLoader(),
+      SizedBox(
+        width: 220,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: LinearProgressIndicator(
+            minHeight: 4,
+            color: AppColors.gold,
+            backgroundColor: const Color(0xFF22304F),
+            // "Remove animations": a still bar, not a running one.
+            value: MediaQuery.of(context).disableAnimations ? 0.6 : null,
+          ),
+        ),
+      ),
       const SizedBox(height: 14),
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 180),

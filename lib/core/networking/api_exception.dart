@@ -25,7 +25,8 @@ AppFailure mapDioException(DioException error) {
     case 401:
       return AppFailure(kind: FailureKind.unauthorized, code: code, message: server ?? l10n.errorSessionExpired);
     case 403:
-      return AppFailure(kind: FailureKind.forbidden, code: code, message: code == 'ACCOUNT_BLOCKED' ? l10n.errorAccountBlocked : (server ?? l10n.errorForbidden));
+      return AppFailure(
+          kind: FailureKind.forbidden, code: code, message: code == 'ACCOUNT_BLOCKED' ? l10n.errorAccountBlocked : (server ?? l10n.errorForbidden));
     case 409:
       return AppFailure(kind: FailureKind.business, code: code, message: server ?? l10n.errorConflict);
     default:

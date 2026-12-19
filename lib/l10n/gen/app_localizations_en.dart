@@ -555,6 +555,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.';
 
   @override
+  String get ludoFirstEntryText =>
+      'Practice test: these are not ordinary equal dice until your first token is out. Only a six brings it out, with one roll per turn, and the chance of a six grows with the turns you missed: 16.7% on your first two turns, then 20%, 25%, 30%, 35% and 40% at most. A six is never certain. The same odds apply to everyone, computer players too. Once your first token is out the help ends for the whole game. Starting rolls and extra rolls always use ordinary dice. A six, a capture or a token home gives another roll. Three sixes in a row end the turn.';
+
+  @override
   String get lobbyRequestCancelled => 'Your game request will be cancelled.';
 
   @override
@@ -3345,4 +3349,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noNotifications => 'No notifications yet.';
+
+  @override
+  String get homeHello => 'Hello';
+
+  @override
+  String get lobbyReadyToPlay => 'Ready to play';
+
+  @override
+  String lobbyReadyNowCount(int count) {
+    return '$count now';
+  }
+
+  @override
+  String get lobbyStopLooking => 'Stop looking';
+
+  @override
+  String get lobbyStop => 'Stop';
 }

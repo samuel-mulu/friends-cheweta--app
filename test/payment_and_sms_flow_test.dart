@@ -8,6 +8,7 @@ import 'package:friends_game_app/features/payments/data/payment_repository.dart'
 import 'package:friends_game_app/features/payments/domain/payment.dart';
 import 'package:friends_game_app/features/payments/presentation/screens/deposit_screen.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
+import 'package:friends_game_app/core/l10n/app_language.dart';
 
 void main() {
   testWidgets(
@@ -53,6 +54,8 @@ void main() {
   testWidgets(
       'deposit screen resumes a pending server attempt and shows the credited result',
       (tester) async {
+    // English, whatever language an earlier screen in this file started.
+    AppLanguage.current = AppLanguage.en;
     final payments = _PaymentRepository();
     await tester.pumpWidget(ProviderScope(
       overrides: [

@@ -58,7 +58,8 @@ void main() {
       expect(find.text('Welcome back'), findsOneWidget);
       expect(find.text('Sign in'), findsOneWidget);
       expect(find.text('Create an account'), findsOneWidget);
-      expect(find.bySemanticsLabel('Ludo, Dama and Karta'), findsOneWidget);
+      // The brand sits on the night band, over the form.
+      expect(find.bySemanticsLabel('Friends Chewata'), findsOneWidget);
     });
   }
 

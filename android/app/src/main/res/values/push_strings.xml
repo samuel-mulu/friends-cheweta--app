@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The push channel in the phone's notification settings. -->
+    <string name="push_channel_name">Game and wallet updates</string>
+    <string name="push_channel_description">Deposits, withdrawals, match results, messages and notices.</string>
+</resources>

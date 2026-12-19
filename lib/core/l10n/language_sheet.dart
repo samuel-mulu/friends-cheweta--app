@@ -8,8 +8,7 @@ import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Open the language picker (sidebar, profile, sign-in screens).
-Future<void> showLanguageSheet(BuildContext context) =>
-    showAppSheet<void>(context, builder: (_) => const LanguageSheet());
+Future<void> showLanguageSheet(BuildContext context) => showAppSheet<void>(context, builder: (_) => const LanguageSheet());
 
 /// Every language in its own script, with its English name under it. A tap
 /// switches the whole app at once and is saved on this phone.
@@ -71,8 +70,7 @@ class _LanguageOption extends StatelessWidget {
                           ? AppType.amharic(size: 17, color: theme.colorScheme.onSurface)
                           : AppType.ui(size: 17, weight: FontWeight.w700, color: theme.colorScheme.onSurface),
                     ),
-                    if (language.englishName != language.nativeName)
-                      Text(language.englishName, style: theme.textTheme.bodySmall),
+                    if (language.englishName != language.nativeName) Text(language.englishName, style: theme.textTheme.bodySmall),
                   ]),
                 ),
                 if (selected) Icon(Icons.check_circle_rounded, color: palette.gold),

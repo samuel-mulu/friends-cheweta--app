@@ -8,11 +8,11 @@ class ThemeController extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     final value = ref.read(preferencesStorageProvider).getString(_key);
-    // The table is the brand: dark unless the player picked otherwise.
+    // Light by default; dark (or the phone's choice) when the player picks it.
     return switch (value) {
-      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
       'system' => ThemeMode.system,
-      _ => ThemeMode.dark,
+      _ => ThemeMode.light,
     };
   }
 

@@ -78,21 +78,22 @@ abstract final class AppTheme {
         ).copyWith(fontFamilyFallback: AppType.ethiopicFallback);
 
     final base = ThemeData(useMaterial3: true, brightness: brightness, colorScheme: scheme);
-    final textTheme = GoogleFonts.sofiaSansTextTheme(base.textTheme).apply(bodyColor: text, displayColor: text, fontFamilyFallback: AppType.ethiopicFallback).copyWith(
-          displaySmall: display(40, 44),
-          headlineLarge: display(34, 38),
-          headlineMedium: display(30, 34),
-          headlineSmall: display(26, 30),
-          titleLarge: display(23, 28),
-          titleMedium: ui(16, 22, FontWeight.w600),
-          titleSmall: ui(14.5, 20, FontWeight.w600),
-          bodyLarge: ui(16, 24, FontWeight.w400),
-          bodyMedium: ui(15, 21, FontWeight.w400),
-          bodySmall: ui(13, 18, FontWeight.w400, muted),
-          labelLarge: ui(16, 20, FontWeight.w700),
-          labelMedium: ui(13.5, 18, FontWeight.w600),
-          labelSmall: ui(12, 16, FontWeight.w500, muted),
-        );
+    final textTheme =
+        GoogleFonts.sofiaSansTextTheme(base.textTheme).apply(bodyColor: text, displayColor: text, fontFamilyFallback: AppType.ethiopicFallback).copyWith(
+              displaySmall: display(40, 44),
+              headlineLarge: display(34, 38),
+              headlineMedium: display(30, 34),
+              headlineSmall: display(26, 30),
+              titleLarge: display(23, 28),
+              titleMedium: ui(16, 22, FontWeight.w600),
+              titleSmall: ui(14.5, 20, FontWeight.w600),
+              bodyLarge: ui(16, 24, FontWeight.w400),
+              bodyMedium: ui(15, 21, FontWeight.w400),
+              bodySmall: ui(13, 18, FontWeight.w400, muted),
+              labelLarge: ui(16, 20, FontWeight.w700),
+              labelMedium: ui(13.5, 18, FontWeight.w600),
+              labelSmall: ui(12, 16, FontWeight.w500, muted),
+            );
 
     final shape14 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     const buttonSize = Size(64, 52);
@@ -193,9 +194,7 @@ abstract final class AppTheme {
         selectedColor: palette.selected,
         disabledColor: surfaceAlt,
         side: WidgetStateBorderSide.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? BorderSide(color: gold, width: 1.5)
-              : BorderSide(color: border),
+          (states) => states.contains(WidgetState.selected) ? BorderSide(color: gold, width: 1.5) : BorderSide(color: border),
         ),
         labelStyle: ui(14, 18, FontWeight.w600),
         secondaryLabelStyle: ui(14, 18, FontWeight.w700, goldText),

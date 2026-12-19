@@ -1104,6 +1104,12 @@ abstract class AppLocalizations {
   /// **'Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.'**
   String get ludoSixToStartText;
 
+  /// No description provided for @ludoFirstEntryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice test: these are not ordinary equal dice until your first token is out. Only a six brings it out, with one roll per turn, and the chance of a six grows with the turns you missed: 16.7% on your first two turns, then 20%, 25%, 30%, 35% and 40% at most. A six is never certain. The same odds apply to everyone, computer players too. Once your first token is out the help ends for the whole game. Starting rolls and extra rolls always use ordinary dice. A six, a capture or a token home gives another roll. Three sixes in a row end the turn.'**
+  String get ludoFirstEntryText;
+
   /// No description provided for @lobbyRequestCancelled.
   ///
   /// In en, this message translates to:
@@ -5837,6 +5843,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No notifications yet.'**
   String get noNotifications;
+
+  /// No description provided for @homeHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello'**
+  String get homeHello;
+
+  /// No description provided for @lobbyReadyToPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to play'**
+  String get lobbyReadyToPlay;
+
+  /// No description provided for @lobbyReadyNowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} now'**
+  String lobbyReadyNowCount(int count);
+
+  /// No description provided for @lobbyStopLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop looking'**
+  String get lobbyStopLooking;
+
+  /// No description provided for @lobbyStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get lobbyStop;
 }
 
 class _AppLocalizationsDelegate

@@ -78,10 +78,11 @@ void main() {
   });
 
   group('language setting', () {
-    test('first start follows the phone when the app speaks its language, else English', () {
+    test('first start is Amharic, unless the phone is set to Tigrinya or Oromo', () {
       expect(AppLanguage.fromDevice(const [Locale('ti', 'ER'), Locale('en')]), AppLanguage.ti);
       expect(AppLanguage.fromDevice(const [Locale('fr'), Locale('om')]), AppLanguage.om);
-      expect(AppLanguage.fromDevice(const [Locale('fr')]), AppLanguage.en);
+      expect(AppLanguage.fromDevice(const [Locale('en', 'US')]), AppLanguage.am);
+      expect(AppLanguage.fromDevice(const [Locale('fr')]), AppLanguage.am);
     });
 
     test('a choice is saved and comes back on the next start', () async {
@@ -123,8 +124,9 @@ void main() {
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const _App()));
     await tester.pumpAndSettle();
-    expect(find.text('Wallet'), findsOneWidget);
-    expect(find.text('All-way captures'), findsOneWidget);
+    // First start (an English phone): Amharic.
+    expect(find.text('ቦርሳ'), findsOneWidget);
+    expect(find.text('ታንከኛ'), findsOneWidget);
 
     for (final (language, wallet, damaType) in [
       (AppLanguage.am, 'ቦርሳ', 'ታንከኛ'),

@@ -545,6 +545,10 @@ class AppLocalizationsAm extends AppLocalizations {
       'ጠጠር የሚያወጣው 6 ብቻ ነው። በአንድ ተራ አንድ ጊዜ ይጣላል፤ 6፣ መመለስ ወይም ጠጠር ቤት ማስገባት ሌላ ዕድል ይሰጣል። ተከታታይ ሶስት 6 ተራውን ያበቃል።';
 
   @override
+  String get ludoFirstEntryText =>
+      'የልምምድ ሙከራ፦ የመጀመሪያ ጠጠርዎ እስኪወጣ ድረስ ዳይሱ እኩል ዕድል ያለው መደበኛ ዳይስ አይደለም። ጠጠር የሚያወጣው 6 ብቻ ነው፤ በአንድ ተራ አንድ ጊዜ ይጣላል። 6 የማግኘት ዕድል ባመለጡ ተራዎች ብዛት ይጨምራል፦ በመጀመሪያዎቹ ሁለት ተራዎች 16.7%፣ ከዚያ 20%፣ 25%፣ 30%፣ 35% እና ቢበዛ 40%። 6 መውጣቱ በፍጹም እርግጠኛ አይደለም። ለሁሉም ተጫዋች፣ ለኮምፒውተሩም ጭምር፣ ዕድሉ አንድ ነው። የመጀመሪያ ጠጠርዎ ከወጣ በኋላ እገዛው ለጨዋታው በሙሉ ያበቃል። የመጀመሪያው መጣያ እና ተጨማሪ መጣያዎች ሁልጊዜ በመደበኛ ዳይስ ናቸው። 6፣ መመለስ ወይም ጠጠር ቤት ማስገባት ሌላ ዕድል ይሰጣል። ተከታታይ ሶስት 6 ተራውን ያበቃል።';
+
+  @override
   String get lobbyRequestCancelled => 'የጨዋታ ጥያቄዎ ይሰረዛል።';
 
   @override
@@ -3278,4 +3282,21 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get noNotifications => 'እስካሁን ማሳወቂያ የለም።';
+
+  @override
+  String get homeHello => 'ሰላም';
+
+  @override
+  String get lobbyReadyToPlay => 'ለመጫወት ዝግጁ';
+
+  @override
+  String lobbyReadyNowCount(int count) {
+    return 'አሁን $count';
+  }
+
+  @override
+  String get lobbyStopLooking => 'መፈለግ አቁም';
+
+  @override
+  String get lobbyStop => 'አቁም';
 }

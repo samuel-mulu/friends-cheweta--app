@@ -7,7 +7,11 @@ import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 ///
 /// Ludo: its four token colours. Dama: wood and ink. Karta: card red and felt.
 class GameAccent {
-  const GameAccent._({required this.marks, required this.cta, required this.pick});
+  const GameAccent._({required this.marks, required this.cta, required this.pick, required this.deep});
+
+  /// The game's own deep colour: its home card, the lobby header and its
+  /// big moments (white text on it, in light and dark).
+  final Color deep;
 
   /// Four colours, in order (Ludo: red, green, blue, gold).
   final List<Color> marks;
@@ -23,16 +27,18 @@ class GameAccent {
   static const blue = Color(0xFF1E6FD9);
   static const gold = Color(0xFFE5A93C);
 
-  static const ludo = GameAccent._(marks: [red, green, blue, gold], cta: Color(0xFF11693A), pick: blue);
+  static const ludo = GameAccent._(marks: [red, green, blue, gold], cta: Color(0xFF11693A), pick: blue, deep: Color(0xFF16264F));
   static const dama = GameAccent._(
     marks: [Color(0xFF9A6233), Color(0xFF3B302A), Color(0xFFB3362F), gold],
     cta: Color(0xFF5C3A1E),
     pick: Color(0xFF9A6233),
+    deep: Color(0xFF4A2C14),
   );
   static const karta = GameAccent._(
     marks: [Color(0xFFC62828), Color(0xFF2B2B2B), green, gold],
     cta: Color(0xFF0F5A36),
     pick: Color(0xFFC62828),
+    deep: Color(0xFF0E3B2A),
   );
 
   static GameAccent of(String? gameCode) => switch (gameCode) {

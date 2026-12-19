@@ -297,7 +297,8 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
       lastDiceByPlayer: lastDice,
       clearPending: true,
       clearError: true,
-      legalMoves: event.name == 'ludo:legal_moves_ready'
+      // With the choices themselves, or a resignation that changed them.
+      legalMoves: event.name == 'ludo:legal_moves_ready' || (event.name == 'ludo:player_resigned' && event.data['legalMoves'] is List)
           ? LudoMovePreview.listFrom(event.data['legalMoves'])
           : _clearsPreview.contains(event.name)
               ? const []

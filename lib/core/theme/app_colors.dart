@@ -27,6 +27,7 @@ abstract final class AppColors {
 
   /// Selected gold tint on the dark table.
   static const goldWash = Color(0xFF2A2312);
+
   /// Selected tint on light: a soft gold container.
   static const goldTint = Color(0xFFFFF3D6);
 
@@ -46,8 +47,8 @@ abstract final class AppColors {
   // Light: warm paper; cards and panels warm ivory (never pure white) that
   // lift off the page with a soft warm shadow. Each game adds its own
   // colours in its lobby (GameAccent).
-  static const lightBackground = Color(0xFFECE9E1);
-  static const lightSurface = Color(0xFFFAF7F0);
+  static const lightBackground = Color(0xFFEFECE4);
+  static const lightSurface = Color(0xFFFBF9F4);
   static const lightSurfaceAlt = Color(0xFFE4E0D6);
   static const lightText = Color(0xFF1F1F1D);
   static const lightMuted = Color(0xFF56534D);

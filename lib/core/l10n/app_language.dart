@@ -35,13 +35,14 @@ enum AppLanguage {
     return null;
   }
 
-  /// First start: the phone's language when we speak it, else English.
+  /// First start: Amharic, unless the phone is set to Tigrinya or Oromo.
+  /// (Most phones here are set to English; players switch in the menu.)
   static AppLanguage fromDevice(Iterable<Locale> deviceLocales) {
     for (final locale in deviceLocales) {
       final match = fromCode(locale.languageCode);
-      if (match != null) return match;
+      if (match == AppLanguage.ti || match == AppLanguage.om) return match!;
     }
-    return AppLanguage.en;
+    return AppLanguage.am;
   }
 
   /// The language in use right now, for code without a BuildContext or

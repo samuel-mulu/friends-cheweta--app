@@ -9,7 +9,6 @@ import 'package:friends_game_app/core/theme/app_motion.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/utils/money_formatter.dart';
 import 'package:friends_game_app/core/widgets/app_error_view.dart';
-import 'package:friends_game_app/core/widgets/token_hop_loader.dart';
 import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/chat/presentation/widgets/chat_thread.dart';
 import 'package:friends_game_app/features/dama/presentation/screens/dama_match_screen.dart';
@@ -29,7 +28,6 @@ import 'package:friends_game_app/features/live_lobby/domain/lobby_player.dart';
 import 'package:friends_game_app/features/live_lobby/presentation/controllers/live_lobby_controller.dart';
 import 'package:friends_game_app/features/match/application/practice_launcher.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
-import 'package:friends_game_app/features/shell/presentation/widgets/app_sidebar.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
@@ -57,6 +55,9 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
   late final LiveLobbyController _lobby;
   bool _opened = false;
   String? _inviteShown;
+
+  /// Where 3–4 player rooms are offered: the "3–4 players" tab is open
+  /// (else "1 v 1": ready players and me).
 
   @override
   void initState() {
@@ -235,6 +236,8 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
                 ? state.error
                 : null;
     final showTabs = hasStakes && lobbyError == null;
+    final accent = GameAccent.of(widget.gameCode);
+    const onBand = Colors.white;
 
     // Back goes one step: to the screen below, or Home when the lobby was
     // opened on its own (after a match); never out of the app from here.
@@ -259,22 +262,22 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         }
       },
       child: Scaffold(
-        // The app's sidebar, here too (Games is where the lobby belongs).
-        drawer: Drawer(
-          width: AppSidebar.width,
-          child: AppSidebar(selectedIndex: 0, onDestinationSelected: (index) => _goFromSidebar(context, index)),
-        ),
+        // The header: the game's own deep colour, white on it.
         appBar: AppBar(
+          backgroundColor: accent.deep,
+          foregroundColor: onBand,
+          surfaceTintColor: Colors.transparent,
+          systemOverlayStyle: SystemUiOverlayStyle.light,
+          iconTheme: const IconThemeData(color: onBand),
+          actionsIconTheme: const IconThemeData(color: onBand),
           automaticallyImplyLeading: false,
-          // The sidebar (Games in it leads back; the phone's back works too).
-          leading: Builder(
-            builder: (context) => IconButton(
-              tooltip: context.l10n.commonMenu,
-              onPressed: () => Scaffold.of(context).openDrawer(),
-              icon: const Icon(Icons.menu_rounded),
-            ),
+          // Back: confirms first while I wait (see PopScope).
+          leading: IconButton(
+            tooltip: context.l10n.commonBack,
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_rounded),
           ),
-          titleSpacing: 2,
+          titleSpacing: 0,
           title: Semantics(
             button: true,
             label: context.l10n.lobbySwitchGameLabel(entry.name),
@@ -285,31 +288,30 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Flexible(child: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  const SizedBox(width: 6),
-                  GameDots(accent: GameAccent.of(widget.gameCode), dot: 5),
-                  Icon(Icons.expand_more_rounded, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  Flexible(
+                    child: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.display(size: 26, color: onBand)),
+                  ),
+                  const SizedBox(width: 8),
+                  GameDots(accent: accent, dot: 5),
+                  Icon(Icons.expand_more_rounded, size: 20, color: onBand.withValues(alpha: 0.75)),
                 ]),
               ),
             ),
           ),
           actions: [
             if (practiceGameCodes.contains(widget.gameCode))
-              Builder(builder: (context) {
-                final color = GameAccent.of(widget.gameCode).pick;
-                return IconButton(
-                  tooltip: context.l10n.lobbyPracticeTooltip,
-                  onPressed: () => showPracticeSheet(context, ref, gameCode: widget.gameCode),
-                  style: _headerIcon.merge(IconButton.styleFrom(backgroundColor: GameAccent.tint(context, color))),
-                  icon: Icon(Icons.smart_toy_outlined, size: 20, color: GameAccent.ink(context, color)),
-                );
-              }),
+              IconButton(
+                tooltip: context.l10n.lobbyPracticeTooltip,
+                onPressed: () => showPracticeSheet(context, ref, gameCode: widget.gameCode),
+                style: _headerIcon.merge(IconButton.styleFrom(backgroundColor: onBand.withValues(alpha: 0.14))),
+                icon: const Icon(Icons.smart_toy_outlined, size: 20, color: onBand),
+              ),
             if (showTabs) _ChatButton(unread: state.chatUnread, onPressed: () => _openChat(context)),
             _RefreshButton(busy: _refreshing, offline: socket != GameSocketStatus.connected, onPressed: _refreshNow),
             PopupMenuButton<String>(
               style: _headerIcon,
               tooltip: context.l10n.commonMore,
-              icon: const Icon(Icons.more_vert_rounded),
+              icon: const Icon(Icons.more_vert_rounded, color: onBand),
               onSelected: (value) => switch (value) {
                 'code' => _joinWithCode(context, ref, widget.gameCode),
                 'invite' => _invite(context),
@@ -321,6 +323,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
                 if (widget.gameCode != GameCodes.ludo) PopupMenuItem(value: 'rules', child: _MenuRow(Icons.menu_book_rounded, context.l10n.lobbyHowToPlay)),
               ],
             ),
+            const SizedBox(width: 4),
           ],
         ),
         body: Column(children: [
@@ -340,8 +343,8 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
             ),
           ),
         ]),
-        // The thumb zone: type, stake and the one gold action.
-        bottomNavigationBar: showTabs ? _Composer(state: state, onOtherAmount: () => _pickCustomStake(context)) : null,
+        // The thumb zone: what I picked, and the one big "I'm ready".
+        bottomNavigationBar: showTabs ? _Composer(state: state, onOtherAmount: () => _pickCustomStake(context), onStop: _lobby.unready) : null,
       ),
     );
   }
@@ -409,23 +412,6 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
     }
     HapticFeedback.selectionClick();
     await _lobby.joinTable(table.id);
-  }
-
-  /// A sidebar destination: leave the lobby for it (asking first while I wait,
-  /// as Back does).
-  Future<void> _goFromSidebar(BuildContext context, int index) async {
-    final router = GoRouter.of(context);
-    Navigator.of(context).pop(); // close the sidebar
-    final state = ref.read(liveLobbyControllerProvider);
-    if (state.isChallenged) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.lobbyAnswerFirst)));
-      return;
-    }
-    if (state.isReady) {
-      if (await _confirmLeaveReady(context) != true || !mounted) return;
-      await _lobby.leave();
-    }
-    router.go(AppSidebar.paths[index]);
   }
 
   /// Join a 3–4 player room on its terms (stake and goal); it starts when full.
@@ -570,7 +556,9 @@ class _GameSwitchSheet extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Flexible(child: Text(game.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.display(size: 20, color: theme.colorScheme.onSurface))),
+                        Flexible(
+                            child: Text(game.name,
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.display(size: 20, color: theme.colorScheme.onSurface))),
                         const SizedBox(width: 8),
                         GameDots(accent: GameAccent.of(game.code), dot: 5),
                       ]),
@@ -681,7 +669,7 @@ class _LobbyChat extends ConsumerWidget {
 
 /// Everyone in one list, no sections: my own row first, then rooms (mine
 /// first, then the closest to starting), Karta tables, players ready 1v1
-/// (longest waiting first), then players just browsing. Badges say what each
+/// (longest waiting first). Players just browsing are not shown. Badges say what each
 /// row is (1v1, 3–4 players, a table), so nothing needs a heading.
 class _PlayersPane extends StatelessWidget {
   const _PlayersPane({
@@ -701,6 +689,7 @@ class _PlayersPane extends StatelessWidget {
   final LiveLobbyState state;
   final bool loading;
   final String? loadError;
+
   final ValueChanged<LobbyPlayer> onPlay;
   final ValueChanged<KartaTable> onJoinTable;
   final ValueChanged<LobbyRoom> onJoinRoom;
@@ -717,8 +706,8 @@ class _PlayersPane extends StatelessWidget {
     bool inRoom(LobbyPlayer p) => state.stakeById(p.gameModeId)?.isAutoTable ?? false;
     final players = state.visiblePlayers;
     // Ready at a 3–4 player stake: shown in their room, not one by one.
+    // Only players who are ready: browsing (or busy) players are not listed.
     final ready = players.where((p) => p.isReady && !inRoom(p)).toList();
-    final browsing = players.where((p) => !p.isReady).toList();
     final canPlay = !state.isChallenged && state.activeChallenge == null && !state.busy && !state.isRecovering;
     final me = state.meListed;
     final mine = me != null && !inRoom(me) ? me : null;
@@ -741,15 +730,13 @@ class _PlayersPane extends StatelessWidget {
           connecting: state.pendingChallengeUserId == player.userId,
           canPlay: !mineRow && player.isReady && canPlay,
           mine: mineRow,
-          canEdit: !state.busy && state.isReady,
-          onEdit: onEdit,
           onPlay: () => onPlay(player),
         );
 
     final tableRows = [
-      for (final table in tables)
-        _TableRow(table: table, enabled: !state.busy && !state.isChallenged, onJoin: () => onJoinTable(table)),
+      for (final table in tables) _TableRow(table: table, enabled: !state.busy && !state.isChallenged, onJoin: () => onJoinTable(table)),
     ];
+    final readyHere = ready.length;
     final rows = <Widget>[
       if (kartaRooms) ...tableRows,
       if (mine != null) row(mine, mineRow: true),
@@ -766,8 +753,13 @@ class _PlayersPane extends StatelessWidget {
         ),
       if (!kartaRooms) ...tableRows,
       for (final player in ready) row(player),
-      for (final player in browsing) row(player),
     ];
+    // "Ready to play" heads the list of others; once I'm ready it gives way.
+    final heading = readyHere > 0 && !state.isReady;
+    // The rooms line, over everyone: how many rooms wait, and a small button.
+    final roomsLine = kartaRooms || offersRooms;
+    final scheme = Theme.of(context).colorScheme;
+    final palette = AppPalette.of(context);
 
     return RefreshIndicator(
       onRefresh: onRefresh,
@@ -790,10 +782,10 @@ class _PlayersPane extends StatelessWidget {
         else ...[
           // Ludo: one slim line with how many wait, and New room.
           // Karta: the same line for live rooms, and Create room.
-          if (offersRooms || kartaRooms)
+          if (roomsLine)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
                 child: Row(children: [
                   Expanded(
                     child: Text(
@@ -828,6 +820,28 @@ class _PlayersPane extends StatelessWidget {
                 ]),
               ),
             ),
+          // Players ready to play: a heading with how many, live.
+          if (heading)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, roomsLine ? 8 : 16, 16, 10),
+                child: Row(children: [
+                  Flexible(
+                    child: Semantics(
+                      header: true,
+                      child: Text(context.l10n.lobbyReadyToPlay,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.display(size: 22, color: scheme.onSurface)),
+                    ),
+                  ),
+                  ...[
+                    const SizedBox(width: 10),
+                    LiveDot(size: 7, color: palette.live),
+                    const SizedBox(width: 6),
+                    Text(context.l10n.lobbyReadyNowCount(readyHere), style: AppType.ui(size: 14, weight: FontWeight.w700, color: palette.live)),
+                  ],
+                ]),
+              ),
+            ),
           if (rows.isEmpty)
             SliverToBoxAdapter(
               child: _EmptyLobby(
@@ -841,7 +855,7 @@ class _PlayersPane extends StatelessWidget {
             )
           else
             SliverPadding(
-              padding: EdgeInsets.only(top: offersRooms || kartaRooms ? 2 : 12),
+              padding: EdgeInsets.only(top: heading ? 0 : (roomsLine ? 2 : 10)),
               sliver: SliverList.list(children: rows),
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -989,24 +1003,9 @@ class _RoomRow extends StatelessWidget {
   }
 }
 
-/// My own row's button: stop waiting and change my terms.
-class _EditButton extends StatelessWidget {
-  const _EditButton({required this.onPressed});
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(72, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        icon: const Icon(Icons.edit_outlined, size: 18),
-        label: FittedBox(fit: BoxFit.scaleDown, child: Text(context.l10n.commonEdit, maxLines: 1)),
-      );
-}
-
+/// A ready player: their colour around the avatar, what they play, and one
+/// "Play · amount" button. My own row shows my stake instead (Stop looking
+/// is in the panel below).
 class _PlayerRow extends StatelessWidget {
   const _PlayerRow({
     required this.player,
@@ -1018,18 +1017,14 @@ class _PlayerRow extends StatelessWidget {
     this.type,
     this.myType,
     this.mine = false,
-    this.canEdit = false,
-    this.onEdit,
     this.sizeBadge = false,
   });
 
   final LobbyPlayer player;
   final GameMode? stake;
 
-  /// My own row: "You", and Edit (stop waiting) instead of Play and Message.
+  /// My own row: "(you)" and my stake instead of Play and Message.
   final bool mine;
-  final bool canEdit;
-  final VoidCallback? onEdit;
 
   /// Show the table size even for 1v1 (the list mixes sizes).
   final bool sizeBadge;
@@ -1051,6 +1046,7 @@ class _PlayerRow extends StatelessWidget {
       LobbyPlayerState.challenged => context.l10n.playerInRequest,
       LobbyPlayerState.online => context.l10n.playerBrowsing,
     };
+    final amount = stake == null ? null : MoneyFormatter.compactEtb(stake!.stakeAmountMinor);
     final Widget messageButton = mine
         ? const SizedBox.shrink()
         : IconButton(
@@ -1058,48 +1054,46 @@ class _PlayerRow extends StatelessWidget {
             onPressed: () => context.push('/chats/${player.userId}', extra: player.displayName),
             icon: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant),
           );
-    // Outlined gold: the screen's one filled gold button is "I'm ready".
     // 3–4 player stakes and Karta tables fill by themselves: no 1v1 requests.
-    final playButton = mine
-        ? _EditButton(onPressed: canEdit ? onEdit : null)
-        : player.isReady && !(stake?.isMultiplayer ?? false)
-            ? OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(72, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  foregroundColor: theme.colorScheme.primary,
-                  side: BorderSide(color: canPlay ? palette.gold : palette.border, width: 1.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  textStyle: AppType.ui(size: 15, weight: FontWeight.w700),
-                ),
-                onPressed: canPlay && !connecting ? onPlay : null,
-                child: connecting
-                    ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold))
-                    : FittedBox(fit: BoxFit.scaleDown, child: Text(context.l10n.playButton, maxLines: 1)),
+    final playable = !mine && player.isReady && !(stake?.isMultiplayer ?? false);
+    final Widget? trailing = mine
+        ? (amount == null ? null : _StakeLabel(amount: amount))
+        : playable
+            ? _PlayStakeButton(
+                amount: stake == null ? null : _StakeGrid._chipAmount(stake!.stakeAmountMinor),
+                enabled: canPlay,
+                connecting: connecting,
+                onPressed: onPlay,
               )
             : null;
+    // The colour they play rings the avatar (Ludo); else my gold, or none.
+    final ring = player.color?.color ?? (mine ? palette.gold : null);
     return Semantics(
       label: [
         player.displayName,
         player.isReady ? context.l10n.playerReady : status,
         if (type != null) type!.name,
-        if (stake != null) MoneyFormatter.compactEtb(stake!.stakeAmountMinor),
+        if (amount != null) amount,
         if (player.color != null) context.l10n.playerPlaysColor(player.color!.label),
         if (player.color != null && !mine && (stake?.playerCount ?? 2) == 2) context.l10n.playerYouWouldPlay(player.color!.opposite.label),
       ].join(', '),
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
         decoration: _rowCard(context, mine: mine),
         child: LayoutBuilder(builder: (context, constraints) {
           final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
           return Row(children: [
-            PlayerAvatar(name: player.displayName, ready: player.isReady, ring: mine),
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring ?? Colors.transparent, width: 3)),
+              child: PlayerAvatar(name: player.displayName, size: 40, ready: player.isReady && !mine),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(mine ? (player.displayName != 'You' ? context.l10n.nameYou(player.displayName) : context.l10n.commonYou) : player.displayName,
-                    maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.ui(size: 16, weight: FontWeight.w800, color: theme.colorScheme.onSurface)),
                 const SizedBox(height: 4),
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   // Another type than mine stands out: playing them switches my type.
@@ -1107,24 +1101,23 @@ class _PlayerRow extends StatelessWidget {
                   // Ludo: the goal they play (first to N home).
                   if (player.tokensToWin != null) GoalCrowns(goal: player.tokensToWin!),
                   // Ludo: the colour they asked for; in 1v1 I get the corner across.
-                  if (player.color != null)
-                    LudoColorTag(color: player.color!, youGet: !mine && (stake?.playerCount ?? 2) == 2 ? player.color!.opposite : null),
+                  if (player.color != null) LudoColorTag(color: player.color!, youGet: !mine && (stake?.playerCount ?? 2) == 2 ? player.color!.opposite : null),
                   if (stake != null && (stake!.playerCount > 2 || sizeBadge)) PlayersTag(count: stake!.playerCount),
-                  if (showStake && stake != null)
-                    Text(MoneyFormatter.compactEtb(stake!.stakeAmountMinor), style: AppType.money(size: 16, color: palette.money)),
+                  // The amount is on the button (or my label); else here.
+                  if (showStake && amount != null && trailing == null) Text(amount, style: AppType.money(size: 16, color: palette.money)),
                   Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
                 ]),
               ]),
             ),
-            if (playButton != null && constraints.maxWidth < 280 * textScale)
+            if (trailing != null && !mine && constraints.maxWidth < 280 * textScale)
               Padding(
                 padding: const EdgeInsets.only(left: 8),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [playButton, messageButton]),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [trailing, messageButton]),
               )
             else ...[
               messageButton,
               // Longer words (Oromo, Amharic) shrink rather than squeeze the name.
-              if (playButton != null) ConstrainedBox(constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.34), child: playButton),
+              if (trailing != null) ConstrainedBox(constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.34), child: trailing),
             ],
           ]);
         }),
@@ -1139,32 +1132,101 @@ class _PlayerRow extends StatelessWidget {
   }
 }
 
+/// "Play" over the amount, outlined gold: the screen's one filled button is
+/// "I'm ready".
+class _PlayStakeButton extends StatelessWidget {
+  const _PlayStakeButton({required this.amount, required this.enabled, required this.connecting, required this.onPressed});
+
+  /// Short amount (50, 1K); null shows "Play" alone.
+  final String? amount;
+  final bool enabled;
+  final bool connecting;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final ink = enabled ? palette.money : Theme.of(context).colorScheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      enabled: enabled && !connecting,
+      label: context.l10n.playButton,
+      excludeSemantics: true,
+      child: Material(
+        color: enabled ? palette.moneyTint : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: enabled ? palette.gold : palette.border, width: 1.5),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: enabled && !connecting ? onPressed : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 76, minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Center(
+                widthFactor: 1,
+                child: connecting
+                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold))
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(context.l10n.playButton, maxLines: 1, style: AppType.ui(size: amount == null ? 15 : 12.5, weight: FontWeight.w800, color: ink)),
+                          if (amount != null) Text(amount!, maxLines: 1, style: AppType.money(size: 19, color: ink).copyWith(height: 1.05)),
+                        ]),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// My own row: the stake I wait at.
+class _StakeLabel extends StatelessWidget {
+  const _StakeLabel({required this.amount});
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Text(amount, maxLines: 1, style: AppType.money(size: 19, color: AppPalette.of(context).money)),
+      );
+}
+
 //// The thumb zone.
 ///
 /// Not ready: choose the game type (when the game has several), the table
 /// size, the Ludo goal and the stake, then one gold "I'm ready" (at a 3–4
-/// player stake: "Create room" or "Join room"). Ready: one status line; my own
-/// row in the list has Edit. Auto-match lives in the sidebar and the ⋮ menu.
+/// player stake: "Create room" or "Join room"). Ready: what I wait for, and
+/// Stop looking. Auto-match lives in the sidebar and the ⋮ menu.
 class _Composer extends ConsumerStatefulWidget {
-  const _Composer({required this.state, required this.onOtherAmount});
+  const _Composer({required this.state, required this.onOtherAmount, required this.onStop});
   final LiveLobbyState state;
   final VoidCallback onOtherAmount;
+
+  /// Stop waiting (and change my terms).
+  final VoidCallback onStop;
 
   @override
   ConsumerState<_Composer> createState() => _ComposerState();
 }
 
 class _ComposerState extends ConsumerState<_Composer> {
-  /// Folded by the arrow: one line (what I picked and the gold action).
-  bool _folded = false;
+  /// Folded: one line of what I picked with Change, then the big "I'm ready".
+  /// Change (or the arrow) opens every choice.
+  bool _folded = true;
 
   static bool _waiting(LiveLobbyState state) => state.isReady || state.isChallenged;
 
   @override
   void didUpdateWidget(covariant _Composer old) {
     super.didUpdateWidget(old);
-    // Tapping Edit opens the choices fresh.
-    if (_waiting(old.state) != _waiting(widget.state)) _folded = false;
+    // Stop looking opens the choices fresh (to change my terms).
+    if (_waiting(old.state) && !_waiting(widget.state)) _folded = false;
   }
 
   @override
@@ -1179,22 +1241,30 @@ class _ComposerState extends ConsumerState<_Composer> {
       alignment: Alignment.bottomCenter,
       child: Container(
         decoration: BoxDecoration(
-          // White on light, the table on dark.
-          color: theme.brightness == Brightness.dark ? theme.colorScheme.surface : theme.colorScheme.surfaceContainerLowest,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          // The card colour: ivory by day, the table at night.
+          color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           border: Border(top: BorderSide(color: waiting ? palette.live.withValues(alpha: 0.5) : palette.border)),
           // The panel lifts over the list (light mode).
-          boxShadow: [for (final s in palette.shadow) BoxShadow(color: s.color, blurRadius: s.blurRadius, offset: Offset(0, -s.offset.dy))],
+          boxShadow: [for (final s in palette.shadow) BoxShadow(color: s.color, blurRadius: s.blurRadius + 6, offset: Offset(0, -s.offset.dy - 2))],
         ),
         child: SafeArea(
           top: false,
           child: waiting
-              ? Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 14), child: _WaitingBar(state: state))
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  child: _WaitingBar(state: state, onStop: state.isReady && !state.busy ? widget.onStop : null),
+                )
               : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _FoldArrow(folded: _folded, onTap: () => setState(() => _folded = !_folded)),
+                  if (!_folded) _FoldArrow(folded: _folded, onTap: () => setState(() => _folded = true)),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: _ReadyChoices(state: state, onOtherAmount: widget.onOtherAmount, folded: _folded),
+                    padding: EdgeInsets.fromLTRB(16, _folded ? 16 : 0, 16, 14),
+                    child: _ReadyChoices(
+                      state: state,
+                      onOtherAmount: widget.onOtherAmount,
+                      folded: _folded,
+                      onChange: () => setState(() => _folded = false),
+                    ),
                   ),
                 ]),
         ),
@@ -1239,12 +1309,15 @@ class _FoldArrow extends StatelessWidget {
 
 /// Everything to choose before getting ready, and the gold "I'm ready".
 class _ReadyChoices extends ConsumerWidget {
-  const _ReadyChoices({required this.state, required this.onOtherAmount, this.folded = false});
+  const _ReadyChoices({required this.state, required this.onOtherAmount, this.folded = false, this.onChange});
   final LiveLobbyState state;
   final VoidCallback onOtherAmount;
 
-  /// One line: what I picked, and the gold action.
+  /// One line of what I picked (with Change), then the big action.
   final bool folded;
+
+  /// Change: open every choice.
+  final VoidCallback? onChange;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1273,18 +1346,20 @@ class _ReadyChoices extends ConsumerWidget {
     ];
     final multiplayer = stake?.isMultiplayer ?? false;
 
-    // Full width in the panel; sized to its label on the folded line.
+    // Full width in the panel, big in the thumb zone.
     final accent = GameAccent.of(state.gameCode);
     final ButtonStyle readyStyle = FilledButton.styleFrom(
       backgroundColor: accent.cta,
       foregroundColor: Colors.white,
-      minimumSize: folded ? const Size(0, 48) : const Size(64, 54),
-      padding: EdgeInsets.symmetric(horizontal: folded ? 18 : 22),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      textStyle: AppType.display(size: 19),
+      minimumSize: const Size(64, 58),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      textStyle: AppType.display(size: 21),
     );
-    final ButtonStyle? actionStyle =
-        folded ? FilledButton.styleFrom(minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 18)) : null;
+    final ButtonStyle actionStyle = FilledButton.styleFrom(
+      minimumSize: const Size(64, 58),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    );
     final Widget action = !affordable
         ? FilledButton.icon(
             style: actionStyle,
@@ -1315,19 +1390,69 @@ class _ReadyChoices extends ConsumerWidget {
                   ]),
           );
 
+    // What the winner takes, under the big button.
+    final Widget? winnerLine = stake == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: context.l10n.winnerGets(MoneyFormatter.compactEtb(stake.estimatedWinnerPayoutMinor))),
+                TextSpan(text: '  ·  ${context.l10n.secondsPerMove(stake.turnDurationSeconds)}', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              ]),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.ui(size: 13.5, weight: FontWeight.w700, color: palette.live),
+            ),
+          );
+
     if (folded) {
       final variant = typed ? GameVariants.find(state.myRules) : null;
-      return Row(children: [
-        Expanded(
-          child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            if (variant != null) VariantTag(variant: variant),
-            if (stake != null && stake.playerCount > 2) PlayersTag(count: stake.playerCount),
-            if (isLudo) GoalCrowns(goal: prefs.tokensToWin),
-            if (prefs.autoMatch && !multiplayer) Icon(Icons.bolt_rounded, size: 16, color: theme.colorScheme.primary, semanticLabel: context.l10n.autoMatchOn),
-          ]),
-        ),
-        const SizedBox(width: 10),
+      final color = isLudo && ludoPlayersChooseColors(state.panelPlayers) ? prefs.ludoColor : null;
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (color != null) LudoColorTag(color: color),
+              if (variant != null) VariantTag(variant: variant),
+              if (stake != null && stake.playerCount > 2) PlayersTag(count: stake.playerCount),
+              // The goal, in crowns and in words.
+              if (isLudo)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  GoalCrowns(goal: prefs.tokensToWin),
+                  const SizedBox(width: 6),
+                  // Long words or large text: the words give way, the crowns stay.
+                  Flexible(
+                    child: ExcludeSemantics(
+                      child: Text(GoalChips.label(prefs.tokensToWin),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.ui(size: 13.5, weight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+                    ),
+                  ),
+                ]),
+              if (prefs.autoMatch && !multiplayer)
+                Icon(Icons.bolt_rounded, size: 16, color: theme.colorScheme.primary, semanticLabel: context.l10n.autoMatchOn),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            onPressed: locked ? null : onChange,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: const StadiumBorder(),
+              side: BorderSide(color: palette.border),
+              foregroundColor: theme.colorScheme.onSurface,
+              textStyle: AppType.ui(size: 14, weight: FontWeight.w800),
+            ),
+            child: Text(context.l10n.commonChange),
+          ),
+        ]),
+        const SizedBox(height: 12),
         action,
+        if (winnerLine != null) winnerLine,
       ]);
     }
 
@@ -1377,52 +1502,19 @@ class _ReadyChoices extends ConsumerWidget {
       ),
       const SizedBox(height: 10),
       action,
-      if (stake != null) ...[
-        const SizedBox(height: 8),
-        DefaultTextStyle.merge(
-          style: theme.textTheme.bodySmall,
-          child: Row(children: [
-            // What the winner takes, as a small green chip.
-            Flexible(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: palette.liveTint, borderRadius: BorderRadius.circular(999)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.emoji_events_outlined, size: 15, color: palette.live),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      context.l10n.winnerGets(MoneyFormatter.compactEtb(stake.estimatedWinnerPayoutMinor)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.ui(size: 12.5, weight: FontWeight.w600, color: palette.live),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Spacer(),
-            Flexible(
-              child: Text(
-                context.l10n.secondsPerMove(stake.turnDurationSeconds),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-              ),
-            ),
-          ]),
-        ),
-      ],
+      if (winnerLine != null) winnerLine,
     ]);
   }
 }
 
-/// Ready: one line saying that I'm waiting (and, at a 3–4 player stake, how
-/// full my room is). Edit is on my own row in the list.
+/// Ready: a pulsing ring in my colour, what I wait for (at a 3–4 player stake,
+/// how full my room is), and Stop looking.
 class _WaitingBar extends ConsumerWidget {
-  const _WaitingBar({required this.state});
+  const _WaitingBar({required this.state, this.onStop});
   final LiveLobbyState state;
+
+  /// Stop waiting; null while it can't (a request is open, or busy).
+  final VoidCallback? onStop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1443,27 +1535,124 @@ class _WaitingBar extends ConsumerWidget {
             : autoMatch
                 ? context.l10n.readyLooking
                 : context.l10n.readyWaitingSomeone;
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      label: context.l10n.readyYoureReady(title),
-      child: Row(children: [
-        const TokenHopLoader(cell: 10),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(color: palette.live)),
-        ),
-        if (seats != null) ...[
-          const SizedBox(width: 10),
-          _SeatDots(
-            filled: fill,
-            seats: seats,
-            colors: state.gameCode == GameCodes.ludo ? [for (final p in state.myRoom?.players ?? const <LobbyPlayer>[]) p.color] : null,
+    final type = _typeOf(state, stake);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(
+        container: true,
+        liveRegion: true,
+        label: context.l10n.readyYoureReady(title),
+        excludeSemantics: true,
+        child: Row(children: [
+          _PulseToken(color: me?.color?.color ?? palette.live),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.display(size: 19, color: palette.live)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                if (type != null) VariantTag(variant: type),
+                if (goal != null) GoalCrowns(goal: goal),
+                if (stake != null) Text(MoneyFormatter.compactEtb(stake.stakeAmountMinor), style: AppType.money(size: 16, color: palette.money)),
+                if (seats != null)
+                  _SeatDots(
+                    filled: fill,
+                    seats: seats,
+                    colors: state.gameCode == GameCodes.ludo ? [for (final p in state.myRoom?.players ?? const <LobbyPlayer>[]) p.color] : null,
+                  ),
+                if (autoMatch && seats == null) Icon(Icons.bolt_rounded, size: 18, color: theme.colorScheme.primary, semanticLabel: context.l10n.autoMatchOn),
+              ]),
+            ]),
           ),
-        ],
-        if (autoMatch && seats == null)
-          Icon(Icons.bolt_rounded, size: 18, color: theme.colorScheme.primary, semanticLabel: context.l10n.autoMatchOn),
-      ]),
+          // Stop: small, on the side, so the list keeps the room.
+          if (seats == null) ...[
+            const SizedBox(width: 8),
+            Tooltip(
+              message: context.l10n.lobbyStopLooking,
+              child: OutlinedButton.icon(
+                onPressed: onStop,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: const StadiumBorder(),
+                  side: BorderSide(color: palette.border),
+                  foregroundColor: theme.colorScheme.onSurface,
+                  textStyle: AppType.ui(size: 13.5, weight: FontWeight.w800),
+                ),
+                icon: const Icon(Icons.close_rounded, size: 18),
+                label: Text(context.l10n.lobbyStop),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// My token with two rings pulsing out from it while I wait. A still token
+/// when the phone asks for less motion.
+class _PulseToken extends StatefulWidget {
+  const _PulseToken({required this.color});
+  final Color color;
+
+  @override
+  State<_PulseToken> createState() => _PulseTokenState();
+}
+
+class _PulseTokenState extends State<_PulseToken> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _pulse.stop();
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final live = AppPalette.of(context).live;
+    final surface = Theme.of(context).colorScheme.surface;
+    Widget ring(double t) => Transform.scale(
+          scale: 0.55 + 0.45 * t,
+          child: Container(
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: live.withValues(alpha: (1 - t) * 0.7), width: 2)),
+          ),
+        );
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 48,
+        child: AnimatedBuilder(
+          animation: _pulse,
+          builder: (context, _) {
+            final still = !_pulse.isAnimating;
+            final t = _pulse.value;
+            return Stack(fit: StackFit.expand, children: [
+              ring(still ? 0.9 : t),
+              ring(still ? 0.5 : (t + 0.5) % 1),
+              Center(
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+                  child: Container(width: 10, height: 10, decoration: BoxDecoration(color: surface, shape: BoxShape.circle)),
+                ),
+              ),
+            ]);
+          },
+        ),
+      ),
     );
   }
 }
@@ -1491,7 +1680,8 @@ class _SeatDots extends StatelessWidget {
       return color?.color ?? muted;
     }
 
-    final names = ludo == null ? '' : ': ${[for (var i = 0; i < filled; i++) (i < ludo.length ? ludo[i]?.label : null) ?? context.l10n.colorRandom].join(', ')}';
+    final names =
+        ludo == null ? '' : ': ${[for (var i = 0; i < filled; i++) (i < ludo.length ? ludo[i]?.label : null) ?? context.l10n.colorRandom].join(', ')}';
     return Semantics(
       label: '${context.l10n.seatsInLabel(filled, seats)}$names',
       excludeSemantics: true,
@@ -1535,13 +1725,13 @@ class _TableRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(context.l10n.roomOfHost(host), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
-              if (table.seated > 1)
-                Text(names, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+              if (table.seated > 1) Text(names, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
               const SizedBox(height: 4),
               Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 _SeatDots(filled: table.seated, seats: table.maxSeats),
                 Text(MoneyFormatter.compactEtb(table.stakeMinor), style: AppType.money(size: 16, color: palette.money)),
-                Text(table.isOpen ? context.l10n.roomWaitingToStart : context.l10n.roundNumber(table.isPlaying ? table.round : table.round + 1), style: theme.textTheme.bodySmall),
+                Text(table.isOpen ? context.l10n.roomWaitingToStart : context.l10n.roundNumber(table.isPlaying ? table.round : table.round + 1),
+                    style: theme.textTheme.bodySmall),
               ]),
             ]),
           ),
@@ -1861,7 +2051,10 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
     final template = templates.firstOrNull ?? lobby.panelStake;
     // The 1v1 amounts (and an amount I typed), as this room size.
     final amounts = {for (final t in templates) t.stakeAmountMinor, if (_other != null) _other!}.toList()..sort();
-    final choices = [if (template != null) for (final amount in amounts) template.asRoom(players: _size, amountMinor: amount)];
+    final choices = [
+      if (template != null)
+        for (final amount in amounts) template.asRoom(players: _size, amountMinor: amount)
+    ];
     final stake = choices.where((c) => c.stakeAmountMinor == _amount).firstOrNull ?? choices.where(canCover).firstOrNull ?? choices.firstOrNull;
     final open = stake == null ? null : lobby.roomAt(players: _size, amountMinor: stake.stakeAmountMinor, tokensToWin: _goal);
     int roomsAt(String id) {
@@ -1954,7 +2147,9 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
                 },
           child: Text.rich(TextSpan(children: [
             TextSpan(
-              text: open == null ? context.l10n.lobbyCreateRoom : context.l10n.joinHostRoomCount(open.players.first.displayName.split(' ').first, open.players.length, open.seats),
+              text: open == null
+                  ? context.l10n.lobbyCreateRoom
+                  : context.l10n.joinHostRoomCount(open.players.first.displayName.split(' ').first, open.players.length, open.seats),
             ),
             if (stake != null) TextSpan(text: '  ${MoneyFormatter.compactEtb(stake.stakeAmountMinor)}', style: AppType.money(size: 18)),
           ])),
@@ -1996,7 +2191,10 @@ class _CreateKartaRoomSheetState extends ConsumerState<_CreateKartaRoomSheet> {
     final templates = lobby.roomTemplates;
     final template = templates.firstOrNull ?? lobby.panelStake;
     final amounts = {for (final t in templates) t.stakeAmountMinor, if (_other != null) _other!}.toList()..sort();
-    final choices = [if (template != null) for (final amount in amounts) template.asRoom(players: 2, amountMinor: amount)];
+    final choices = [
+      if (template != null)
+        for (final amount in amounts) template.asRoom(players: 2, amountMinor: amount)
+    ];
     final stake = choices.where((c) => c.stakeAmountMinor == _amount).firstOrNull ?? choices.where(canCover).firstOrNull ?? choices.firstOrNull;
 
     Widget label(String text) => Padding(
@@ -2112,15 +2310,16 @@ Future<bool?> _confirmJoinRoom(BuildContext context, LobbyRoom room, GameVariant
         StakePill(amountMinor: room.stake.estimatedWinnerPayoutMinor, prefix: context.l10n.prizeLabel, large: true),
       ]),
       const SizedBox(height: 20),
-      Consumer(builder: (context, ref, _) => FilledButton(
-            onPressed: () {
-              // A colour someone in the room has: play random instead.
-              final mine = ref.read(playerPreferencesProvider).ludoColor;
-              if (_takenIn(room).containsKey(mine)) ref.read(playerPreferencesProvider.notifier).setLudoColor(null);
-              Navigator.pop(context, true);
-            },
-            child: Text(context.l10n.joinAmount(MoneyFormatter.compactEtb(room.stake.stakeAmountMinor))),
-          )),
+      Consumer(
+          builder: (context, ref, _) => FilledButton(
+                onPressed: () {
+                  // A colour someone in the room has: play random instead.
+                  final mine = ref.read(playerPreferencesProvider).ludoColor;
+                  if (_takenIn(room).containsKey(mine)) ref.read(playerPreferencesProvider.notifier).setLudoColor(null);
+                  Navigator.pop(context, true);
+                },
+                child: Text(context.l10n.joinAmount(MoneyFormatter.compactEtb(room.stake.stakeAmountMinor))),
+              )),
       const SizedBox(height: 8),
       TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.notNow)),
     ]),

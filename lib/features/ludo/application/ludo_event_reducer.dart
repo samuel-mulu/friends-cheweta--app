@@ -87,6 +87,10 @@ LudoRuntimeSnapshot reduceLudoEvent(LudoRuntimeSnapshot snapshot, RealtimeEvent 
       if (playerId != null && !resigned.contains(playerId)) resigned.add(playerId);
       if (event.name == 'ludo:capture_missed' && playerId != null && !missed.contains(playerId)) missed.add(playerId);
       game = _retire(game, data['tokenIds']);
+      // Their blockade may be gone: the choices of whoever is moving now.
+      if (data['legalMoves'] is List) {
+        game = game.copyWith(legalTokenIds: LudoMovePreview.listFrom(data['legalMoves']).map((m) => m.tokenId).toList());
+      }
       break;
     case 'match:finished':
       game = game.copyWith(

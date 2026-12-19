@@ -7,18 +7,16 @@ import 'package:friends_game_app/core/l10n/locale_controller.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_motion.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
-import 'package:friends_game_app/core/utils/money_formatter.dart';
-import 'package:friends_game_app/core/widgets/app_logo.dart';
+import 'package:friends_game_app/core/theme/theme_controller.dart';
 import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:friends_game_app/features/chat/presentation/widgets/messages_button.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
-import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
 /// The sidebar (a drawer on phones, fixed at the side on wide screens):
-/// who I am, my money, and where to go.
+/// who I am (with a light/dark switch), where to go, and Log out at the foot.
 class AppSidebar extends ConsumerWidget {
   const AppSidebar({super.key, required this.selectedIndex, required this.onDestinationSelected});
 
@@ -26,14 +24,6 @@ class AppSidebar extends ConsumerWidget {
   final ValueChanged<int> onDestinationSelected;
 
   static const width = 304.0;
-
-  /// A page opened from the menu: close the menu first, so Back returns to
-  /// the page underneath rather than to the open menu.
-  static void _openFromMenu(BuildContext context, String path) {
-    final router = GoRouter.of(context);
-    if (Scaffold.maybeOf(context)?.isDrawerOpen == true) Navigator.of(context).pop();
-    router.push(path);
-  }
 
   /// Where each destination index goes (the shell's branches, in order).
   static const paths = ['/home', '/wallet', '/history', '/notifications', '/profile'];
@@ -43,11 +33,11 @@ class AppSidebar extends ConsumerWidget {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
     final user = ref.watch(authControllerProvider).user;
-    final wallet = ref.watch(walletControllerProvider).wallet;
     final unread = ref.watch(notificationsControllerProvider.select((state) => state.unreadCount));
     final messages = ref.watch(messagesUnreadCountProvider);
 
     String? badge(int count) => count > 0 ? (count > 99 ? '99+' : '$count') : null;
+    final dark = theme.brightness == Brightness.dark;
 
     return SizedBox(
       width: width,
@@ -64,23 +54,35 @@ class AppSidebar extends ConsumerWidget {
                   if (user != null) Text(formatPhone(user.phoneNumber), style: theme.textTheme.bodySmall),
                 ]),
               ),
+              // Light or dark, one tap: the icon shows the look it switches to.
+              IconButton(
+                tooltip: dark ? context.l10n.themeLight : context.l10n.themeDark,
+                onPressed: () => ref.read(themeModeProvider.notifier).setMode(dark ? ThemeMode.light : ThemeMode.dark),
+                style: IconButton.styleFrom(backgroundColor: palette.surfaceAlt),
+                icon: AnimatedSwitcher(
+                  duration: AppMotion.state,
+                  child: Icon(dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, key: ValueKey(dark), size: 22, color: theme.colorScheme.onSurface),
+                ),
+              ),
             ]),
           ),
           Divider(color: palette.surfaceAlt),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: _BalanceCard(
-              available: wallet?.availableBalance,
-              locked: wallet?.lockedBalance,
-              onDeposit: () => _openFromMenu(context, '/deposit'),
-              onWithdraw: () => _openFromMenu(context, '/withdraw'),
-            ),
-          ),
+          const SizedBox(height: 8),
           Expanded(
             child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
               _GroupLabel(context.l10n.navPlay),
-              _NavTile(icon: Icons.sports_esports_outlined, selectedIcon: Icons.sports_esports_rounded, label: context.l10n.navGames, selected: selectedIndex == 0, onTap: () => onDestinationSelected(0)),
-              _NavTile(icon: Icons.history_rounded, selectedIcon: Icons.history_rounded, label: context.l10n.navMatchHistory, selected: selectedIndex == 2, onTap: () => onDestinationSelected(2)),
+              _NavTile(
+                  icon: Icons.sports_esports_outlined,
+                  selectedIcon: Icons.sports_esports_rounded,
+                  label: context.l10n.navGames,
+                  selected: selectedIndex == 0,
+                  onTap: () => onDestinationSelected(0)),
+              _NavTile(
+                  icon: Icons.history_rounded,
+                  selectedIcon: Icons.history_rounded,
+                  label: context.l10n.navMatchHistory,
+                  selected: selectedIndex == 2,
+                  onTap: () => onDestinationSelected(2)),
               _GroupLabel(context.l10n.navInbox),
               _NavTile(
                 icon: Icons.notifications_none_rounded,
@@ -103,8 +105,18 @@ class AppSidebar extends ConsumerWidget {
                 },
               ),
               _GroupLabel(context.l10n.navAccount),
-              _NavTile(icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet_rounded, label: context.l10n.navWallet, selected: selectedIndex == 1, onTap: () => onDestinationSelected(1)),
-              _NavTile(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: context.l10n.navProfile, selected: selectedIndex == 4, onTap: () => onDestinationSelected(4)),
+              _NavTile(
+                  icon: Icons.account_balance_wallet_outlined,
+                  selectedIcon: Icons.account_balance_wallet_rounded,
+                  label: context.l10n.navWallet,
+                  selected: selectedIndex == 1,
+                  onTap: () => onDestinationSelected(1)),
+              _NavTile(
+                  icon: Icons.person_outline_rounded,
+                  selectedIcon: Icons.person_rounded,
+                  label: context.l10n.navProfile,
+                  selected: selectedIndex == 4,
+                  onTap: () => onDestinationSelected(4)),
               _NavTile(
                 icon: Icons.language_rounded,
                 selectedIcon: Icons.language_rounded,
@@ -118,70 +130,23 @@ class AppSidebar extends ConsumerWidget {
             ]),
           ),
           Divider(color: palette.surfaceAlt),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 14, 20, 16),
-            child: Align(alignment: Alignment.centerLeft, child: ExcludeSemantics(child: AppWordmark(size: 32))),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-/// The balance in gold on the night inset, with the two money actions.
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.available, required this.locked, required this.onDeposit, required this.onWithdraw});
-
-  final BigInt? available;
-  final BigInt? locked;
-  final VoidCallback onDeposit;
-  final VoidCallback onWithdraw;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = AppPalette.of(context);
-    final lockedNow = locked != null && locked! > BigInt.zero;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: palette.border),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(context.l10n.walletBalance, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 2),
-        available == null
-            ? const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Skeleton(height: 28, width: 150))
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(MoneyFormatter.minorToEtb(available!), style: AppType.money(size: 32, color: palette.money)),
-              ),
-        if (lockedNow) ...[
-          const SizedBox(height: 2),
-          Text(context.l10n.walletLockedInMatch(MoneyFormatter.minorToEtb(locked!)), style: theme.textTheme.bodySmall),
-        ],
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(
-            child: FilledButton(
-              onPressed: onDeposit,
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
-              child: Text(context.l10n.walletDeposit),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: OutlinedButton(
-              onPressed: onWithdraw,
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
-              child: Text(context.l10n.walletWithdraw, maxLines: 1, softWrap: false),
+          // Log out: last, apart from everything else.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+            child: _NavTile(
+              icon: Icons.logout_rounded,
+              selectedIcon: Icons.logout_rounded,
+              label: context.l10n.signOut,
+              selected: false,
+              tint: theme.colorScheme.error,
+              onTap: () {
+                if (Scaffold.maybeOf(context)?.isDrawerOpen == true) Navigator.of(context).pop();
+                ref.read(authControllerProvider.notifier).logout();
+              },
             ),
           ),
         ]),
-      ]),
+      ),
     );
   }
 }
@@ -242,7 +207,7 @@ class _AutoMatchTile extends ConsumerWidget {
 }
 
 class _NavTile extends StatelessWidget {
-  const _NavTile({required this.icon, required this.selectedIcon, required this.label, required this.selected, required this.onTap, this.badge});
+  const _NavTile({required this.icon, required this.selectedIcon, required this.label, required this.selected, required this.onTap, this.badge, this.tint});
 
   final IconData icon;
   final IconData selectedIcon;
@@ -250,6 +215,9 @@ class _NavTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final String? badge;
+
+  /// Icon and label in this colour (Log out).
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -272,7 +240,7 @@ class _NavTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(color: selected ? palette.surfaceAlt : Colors.transparent),
               child: Row(children: [
-                Icon(selected ? selectedIcon : icon, size: 22, color: selected ? scheme.primary : scheme.onSurfaceVariant),
+                Icon(selected ? selectedIcon : icon, size: 22, color: tint ?? (selected ? scheme.primary : scheme.onSurfaceVariant)),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
@@ -280,7 +248,7 @@ class _NavTile extends StatelessWidget {
                     style: AppType.ui(
                       size: 15.5,
                       weight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                      color: tint ?? (selected ? scheme.onSurface : scheme.onSurfaceVariant),
                     ),
                   ),
                 ),

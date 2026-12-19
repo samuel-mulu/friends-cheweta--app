@@ -543,6 +543,10 @@ class AppLocalizationsTi extends AppLocalizations {
       'ጠጠር ዘውጽእ 6 ጥራይ እዩ። ኣብ ሓደ ተራ ሓደ ግዜ ትድርቢ፤ 6፣ ምምላስ ወይ ጠጠር ናብ ገዛ ምእታው ካልእ ዕድል ይህብ። ሰለስተ 6 ብተኸታታሊ ነቲ ተራ የብቕዕዎ።';
 
   @override
+  String get ludoFirstEntryText =>
+      'ናይ ልምምድ ፈተነ፦ ቀዳማይ ጠጠርካ ክሳብ ዝወጽእ እቲ ዳይስ ማዕረ ዕድል ዘለዎ ልሙድ ዳይስ ኣይኮነን። ጠጠር ዘውጽእ 6 ጥራይ እዩ፤ ኣብ ሓደ ተራ ሓደ ግዜ ትድርቢ። 6 ናይ ምርካብ ዕድል ብዝሓለፉኻ ተራታት ይውስኽ፦ ኣብ ቀዳሞት ክልተ ተራታት 16.7%፣ ድሕሪኡ 20%፣ 25%፣ 30%፣ 35% ከምኡ\'ውን እንተበዝሐ 40%። 6 ምውጻኡ ፈጺሙ ርግጽ ኣይኮነን። እቲ ዕድል ንኹሉ ተጻዋታይ፣ ንኮምፒተር እውን፣ ሓደ እዩ። ቀዳማይ ጠጠርካ ምስ ወጸ እቲ ሓገዝ ንምሉእ ጸወታ የብቅዕ። ናይ መጀመርታን ተወሳኺን ምድርባይ ኩሉ ግዜ ብልሙድ ዳይስ እዩ። 6፣ ምምላስ ወይ ጠጠር ናብ ገዛ ምእታው ካልእ ዕድል ይህብ። ሰለስተ 6 ብተኸታታሊ ነቲ ተራ የብቕዕዎ።';
+
+  @override
   String get lobbyRequestCancelled => 'ሕቶ ጸወታኻ ክስረዝ እዩ።';
 
   @override
@@ -3271,4 +3275,21 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get noNotifications => 'ክሳብ ሕጂ መፍለጢ የለን።';
+
+  @override
+  String get homeHello => 'ሰላም';
+
+  @override
+  String get lobbyReadyToPlay => 'ንምጽዋት ድሉዋት';
+
+  @override
+  String lobbyReadyNowCount(int count) {
+    return 'ሕጂ $count';
+  }
+
+  @override
+  String get lobbyStopLooking => 'ምድላይ ኣቋርጽ';
+
+  @override
+  String get lobbyStop => 'ኣቋርጽ';
 }
