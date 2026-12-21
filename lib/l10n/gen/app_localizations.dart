@@ -1080,18 +1080,6 @@ abstract class AppLocalizations {
   /// **'Each stake is one type. Only what is listed differs.'**
   String get gameTypesSubtitle;
 
-  /// No description provided for @ludoThreeTriesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Three tries for a six'**
-  String get ludoThreeTriesTitle;
-
-  /// No description provided for @ludoThreeTriesText.
-  ///
-  /// In en, this message translates to:
-  /// **'A six brings a token out. While all your tokens are in the yard, you get three rolls per turn to get it.'**
-  String get ludoThreeTriesText;
-
   /// No description provided for @ludoSixToStartTitle.
   ///
   /// In en, this message translates to:
@@ -1103,12 +1091,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.'**
   String get ludoSixToStartText;
-
-  /// No description provided for @ludoFirstEntryText.
-  ///
-  /// In en, this message translates to:
-  /// **'Practice test: these are not ordinary equal dice until your first token is out. Only a six brings it out, with one roll per turn, and the chance of a six grows with the turns you missed: 16.7% on your first two turns, then 20%, 25%, 30%, 35% and 40% at most. A six is never certain. The same odds apply to everyone, computer players too. Once your first token is out the help ends for the whole game. Starting rolls and extra rolls always use ordinary dice. A six, a capture or a token home gives another roll. Three sixes in a row end the turn.'**
-  String get ludoFirstEntryText;
 
   /// No description provided for @lobbyRequestCancelled.
   ///
@@ -4577,18 +4559,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'NO MOVE FOR {name}'**
   String bannerNoMove(String name);
-
-  /// No description provided for @bannerYardTry.
-  ///
-  /// In en, this message translates to:
-  /// **'TRY {n} OF {tries} FOR A SIX'**
-  String bannerYardTry(int n, int tries);
-
-  /// No description provided for @bannerYardTryOther.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} TRIES AGAIN ({n}/{tries})'**
-  String bannerYardTryOther(String name, int n, int tries);
 
   /// No description provided for @bannerExtraRoll.
   ///

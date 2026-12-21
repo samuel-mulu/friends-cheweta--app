@@ -109,17 +109,9 @@ final class LudoFinishScene extends LudoScene {
   Duration get nominal => LudoMotion.home;
 }
 
-/// Another roll: a six (a reward), or a try in the yard (no six yet and
-/// nothing on the board: up to three tries per turn).
+/// Another roll, earned by a six, a capture or a token home.
 final class LudoExtraRollScene extends LudoScene {
   const LudoExtraRollScene(super.event);
-
-  /// A try in the yard rather than a reward.
-  bool get isYardTry => event.data['reason']?.toString() == 'YARD_TRY';
-
-  /// This roll's number in the yard (2 or 3), and the tries per turn.
-  int get tryNumber => int.tryParse(event.data['tryNumber']?.toString() ?? '') ?? 2;
-  int get tries => int.tryParse(event.data['tries']?.toString() ?? '') ?? 3;
 
   @override
   Duration get nominal => LudoMotion.extraRoll;

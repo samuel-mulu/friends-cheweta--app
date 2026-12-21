@@ -353,7 +353,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
   /// Ludo lists its types.
   Future<void> _rules(BuildContext context) => switch (widget.gameCode) {
         GameCodes.karta => showKartaRules(context),
-        GameCodes.ludo => showGameTypes(context, GameCodes.ludo, yardTries: ref.read(liveLobbyControllerProvider).ludoYardTries),
+        GameCodes.ludo => showGameTypes(context, GameCodes.ludo),
         _ => showDamaRules(context, variant: _typed(ref.read(liveLobbyControllerProvider)) ? null : GameVariants.damaClassic),
       };
 

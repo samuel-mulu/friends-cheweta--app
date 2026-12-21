@@ -529,22 +529,11 @@ class AppLocalizationsTi extends AppLocalizations {
       'ነፍሲ ወከፍ መጠን ገንዘብ ሓደ ዓይነት እዩ። ዝፈላለ እቲ ዝተዘርዘረ ጥራይ እዩ።';
 
   @override
-  String get ludoThreeTriesTitle => 'ን6 ሰለስተ ፈተነ';
-
-  @override
-  String get ludoThreeTriesText =>
-      '6 ጠጠር የውጽእ። ኩሎም ጠጠራትካ ኣብ ገዛ ክሳብ ዘለዉ፣ 6 ንምርካብ ኣብ ሓደ ተራ ሰለስተ ግዜ ትድርቢ።';
-
-  @override
   String get ludoSixToStartTitle => 'ንምጅማር 6';
 
   @override
   String get ludoSixToStartText =>
       'ጠጠር ዘውጽእ 6 ጥራይ እዩ። ኣብ ሓደ ተራ ሓደ ግዜ ትድርቢ፤ 6፣ ምምላስ ወይ ጠጠር ናብ ገዛ ምእታው ካልእ ዕድል ይህብ። ሰለስተ 6 ብተኸታታሊ ነቲ ተራ የብቕዕዎ።';
-
-  @override
-  String get ludoFirstEntryText =>
-      'ናይ ልምምድ ፈተነ፦ ቀዳማይ ጠጠርካ ክሳብ ዝወጽእ እቲ ዳይስ ማዕረ ዕድል ዘለዎ ልሙድ ዳይስ ኣይኮነን። ጠጠር ዘውጽእ 6 ጥራይ እዩ፤ ኣብ ሓደ ተራ ሓደ ግዜ ትድርቢ። 6 ናይ ምርካብ ዕድል ብዝሓለፉኻ ተራታት ይውስኽ፦ ኣብ ቀዳሞት ክልተ ተራታት 16.7%፣ ድሕሪኡ 20%፣ 25%፣ 30%፣ 35% ከምኡ\'ውን እንተበዝሐ 40%። 6 ምውጻኡ ፈጺሙ ርግጽ ኣይኮነን። እቲ ዕድል ንኹሉ ተጻዋታይ፣ ንኮምፒተር እውን፣ ሓደ እዩ። ቀዳማይ ጠጠርካ ምስ ወጸ እቲ ሓገዝ ንምሉእ ጸወታ የብቅዕ። ናይ መጀመርታን ተወሳኺን ምድርባይ ኩሉ ግዜ ብልሙድ ዳይስ እዩ። 6፣ ምምላስ ወይ ጠጠር ናብ ገዛ ምእታው ካልእ ዕድል ይህብ። ሰለስተ 6 ብተኸታታሊ ነቲ ተራ የብቕዕዎ።';
 
   @override
   String get lobbyRequestCancelled => 'ሕቶ ጸወታኻ ክስረዝ እዩ።';
@@ -2568,16 +2557,6 @@ class AppLocalizationsTi extends AppLocalizations {
   @override
   String bannerNoMove(String name) {
     return 'ን$name ምንቅስቓስ የለን';
-  }
-
-  @override
-  String bannerYardTry(int n, int tries) {
-    return 'ን6 ፈተነ $n ካብ $tries';
-  }
-
-  @override
-  String bannerYardTryOther(String name, int n, int tries) {
-    return '$name ደጊሙ ይፍትን ($n/$tries)';
   }
 
   @override

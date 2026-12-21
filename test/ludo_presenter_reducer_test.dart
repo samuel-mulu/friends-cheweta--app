@@ -146,17 +146,7 @@ void main() {
       );
       expect(_present(snapshot, timeline: extra).banner.text, 'EXTRA ROLL!');
 
-      // A try in the yard says which try it is, and makes no reward sound.
-      final yardTry = LudoExtraRollScene(
-        ludoEvent('ludo:extra_roll_granted', {'playerId': 'me', 'reason': 'YARD_TRY', 'tryNumber': 2, 'tries': 3}),
-      );
-      expect(
-        _present(snapshot, timeline: LudoTimelineState(presented: snapshot, current: yardTry, sequence: 1)).banner.text,
-        'TRY 2 OF 3 FOR A SIX',
-      );
-      expect(sceneStartFeedback(yardTry, me: 'me').sound, isNull);
-      // One roll per turn (TRADITIONAL, FIRST_ENTRY_V1): the server only grants
-      // earned rolls there, and those never read as a try.
+      // One roll per turn: the server only grants earned rolls, never a "try".
       for (final reason in ['SIX', 'CAPTURE', 'HOME']) {
         final earned = LudoExtraRollScene(ludoEvent('ludo:extra_roll_granted', {'playerId': 'me', 'reason': reason, 'reasons': [reason]}));
         final text = _present(snapshot, timeline: LudoTimelineState(presented: snapshot, current: earned, sequence: 1)).banner.text;

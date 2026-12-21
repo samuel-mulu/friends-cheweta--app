@@ -531,22 +531,11 @@ class AppLocalizationsAm extends AppLocalizations {
       'እያንዳንዱ የገንዘብ መጠን አንድ ዓይነት ነው። የሚለየው የተዘረዘረው ብቻ ነው።';
 
   @override
-  String get ludoThreeTriesTitle => 'ለ6 ሶስት ሙከራ';
-
-  @override
-  String get ludoThreeTriesText =>
-      '6 ጠጠር ያወጣል። ሁሉም ጠጠሮችዎ ቤት ውስጥ እያሉ፣ 6 ለማግኘት በአንድ ተራ ሶስት ጊዜ ይጥላሉ።';
-
-  @override
   String get ludoSixToStartTitle => 'ለመጀመር 6';
 
   @override
   String get ludoSixToStartText =>
       'ጠጠር የሚያወጣው 6 ብቻ ነው። በአንድ ተራ አንድ ጊዜ ይጣላል፤ 6፣ መመለስ ወይም ጠጠር ቤት ማስገባት ሌላ ዕድል ይሰጣል። ተከታታይ ሶስት 6 ተራውን ያበቃል።';
-
-  @override
-  String get ludoFirstEntryText =>
-      'የልምምድ ሙከራ፦ የመጀመሪያ ጠጠርዎ እስኪወጣ ድረስ ዳይሱ እኩል ዕድል ያለው መደበኛ ዳይስ አይደለም። ጠጠር የሚያወጣው 6 ብቻ ነው፤ በአንድ ተራ አንድ ጊዜ ይጣላል። 6 የማግኘት ዕድል ባመለጡ ተራዎች ብዛት ይጨምራል፦ በመጀመሪያዎቹ ሁለት ተራዎች 16.7%፣ ከዚያ 20%፣ 25%፣ 30%፣ 35% እና ቢበዛ 40%። 6 መውጣቱ በፍጹም እርግጠኛ አይደለም። ለሁሉም ተጫዋች፣ ለኮምፒውተሩም ጭምር፣ ዕድሉ አንድ ነው። የመጀመሪያ ጠጠርዎ ከወጣ በኋላ እገዛው ለጨዋታው በሙሉ ያበቃል። የመጀመሪያው መጣያ እና ተጨማሪ መጣያዎች ሁልጊዜ በመደበኛ ዳይስ ናቸው። 6፣ መመለስ ወይም ጠጠር ቤት ማስገባት ሌላ ዕድል ይሰጣል። ተከታታይ ሶስት 6 ተራውን ያበቃል።';
 
   @override
   String get lobbyRequestCancelled => 'የጨዋታ ጥያቄዎ ይሰረዛል።';
@@ -2576,16 +2565,6 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String bannerNoMove(String name) {
     return 'ለ$name እንቅስቃሴ የለም';
-  }
-
-  @override
-  String bannerYardTry(int n, int tries) {
-    return 'ለ6 ሙከራ $n ከ$tries';
-  }
-
-  @override
-  String bannerYardTryOther(String name, int n, int tries) {
-    return '$name እንደገና ይሞክራል ($n/$tries)';
   }
 
   @override

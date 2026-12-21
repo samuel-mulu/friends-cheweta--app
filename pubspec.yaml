@@ -1,7 +1,7 @@
 name: friends_game_app
 description: Friends Game Hub Flutter client - F0 to F15 including Ludo realtime gameplay, settlement UX, history, notifications and release readiness.
 publish_to: "none"
-version: 0.4.0+4
+version: 0.4.1+5
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

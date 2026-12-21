@@ -130,10 +130,6 @@ class LudoMatchParticipant {
   }
 }
 
-/// The free-practice experiment with better first-entry odds (see the
-/// server's docs/LUDO-FIRST-ENTRY-V1.md).
-const ludoFirstEntryRuleset = 'FIRST_ENTRY_V1';
-
 class LudoGameState {
   const LudoGameState({
     required this.rulesVersion,
@@ -148,8 +144,6 @@ class LudoGameState {
     required this.legalTokenIds,
     required this.winnerOrder,
     this.tokensToWin = 4,
-    this.yardTries = 1,
-    this.ruleset,
   });
 
   final String rulesVersion;
@@ -166,15 +160,6 @@ class LudoGameState {
 
   /// "First to N home" (1-4); 4 = classic.
   final int tokensToWin;
-
-  /// Rolls per turn while all tokens are in the yard, set by the server for
-  /// the whole match: 3 (LEGACY "three tries") or 1 (one roll per turn).
-  /// Absent on old states = 1, like the server.
-  final int yardTries;
-
-  /// The rule set the server plays this match with (`turnRules.ruleset`);
-  /// null for the original rules. Only used to explain the rules.
-  final String? ruleset;
 
   /// Tokens [userId] has brought home so far.
   int tokensHome(String userId) =>
@@ -196,8 +181,6 @@ class LudoGameState {
         legalTokenIds: (json['legalTokenIds'] as List? ?? const []).map((e) => e.toString()).toList(growable: false),
         winnerOrder: (json['winnerOrder'] as List? ?? const []).map((e) => e.toString()).toList(growable: false),
         tokensToWin: (int.tryParse(json['tokensToWin']?.toString() ?? '') ?? 4).clamp(1, 4).toInt(),
-        yardTries: (int.tryParse(json['yardTries']?.toString() ?? '') ?? 1).clamp(1, 6).toInt(),
-        ruleset: json['turnRules'] is Map ? (json['turnRules'] as Map)['ruleset']?.toString() : null,
       );
 
   LudoGameState copyWith({
@@ -226,8 +209,6 @@ class LudoGameState {
         legalTokenIds: legalTokenIds ?? this.legalTokenIds,
         winnerOrder: winnerOrder ?? this.winnerOrder,
         tokensToWin: tokensToWin,
-        yardTries: yardTries,
-        ruleset: ruleset,
       );
 
   LudoToken? tokenById(String id) {

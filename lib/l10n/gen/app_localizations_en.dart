@@ -541,22 +541,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Each stake is one type. Only what is listed differs.';
 
   @override
-  String get ludoThreeTriesTitle => 'Three tries for a six';
-
-  @override
-  String get ludoThreeTriesText =>
-      'A six brings a token out. While all your tokens are in the yard, you get three rolls per turn to get it.';
-
-  @override
   String get ludoSixToStartTitle => 'A six to start';
 
   @override
   String get ludoSixToStartText =>
       'Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.';
-
-  @override
-  String get ludoFirstEntryText =>
-      'Practice test: these are not ordinary equal dice until your first token is out. Only a six brings it out, with one roll per turn, and the chance of a six grows with the turns you missed: 16.7% on your first two turns, then 20%, 25%, 30%, 35% and 40% at most. A six is never certain. The same odds apply to everyone, computer players too. Once your first token is out the help ends for the whole game. Starting rolls and extra rolls always use ordinary dice. A six, a capture or a token home gives another roll. Three sixes in a row end the turn.';
 
   @override
   String get lobbyRequestCancelled => 'Your game request will be cancelled.';
@@ -2625,16 +2614,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String bannerNoMove(String name) {
     return 'NO MOVE FOR $name';
-  }
-
-  @override
-  String bannerYardTry(int n, int tries) {
-    return 'TRY $n OF $tries FOR A SIX';
-  }
-
-  @override
-  String bannerYardTryOther(String name, int n, int tries) {
-    return '$name TRIES AGAIN ($n/$tries)';
   }
 
   @override

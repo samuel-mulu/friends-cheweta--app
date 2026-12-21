@@ -274,12 +274,10 @@ class MatchPresenter {
           find(playerId)?.color?.color ?? gold,
           mine: playerId == me,
         );
-      case LudoExtraRollScene(:final playerId, :final isYardTry, :final tryNumber, :final tries):
+      case LudoExtraRollScene(:final playerId):
         final mine = playerId == me;
         return TurnBannerData(
-          isYardTry
-              ? (mine ? l.bannerYardTry(tryNumber, tries) : l.bannerYardTryOther(name(playerId), tryNumber, tries))
-              : (mine ? l.bannerExtraRoll : l.bannerRollsAgain(name(playerId))),
+          mine ? l.bannerExtraRoll : l.bannerRollsAgain(name(playerId)),
           find(playerId)?.color?.color ?? gold,
           mine: mine,
         );

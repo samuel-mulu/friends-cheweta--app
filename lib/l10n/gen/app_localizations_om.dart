@@ -550,22 +550,11 @@ class AppLocalizationsOm extends AppLocalizations {
       'Qabsiisni hundi gosa tokko. Kan addaa kan tarreeffame qofa.';
 
   @override
-  String get ludoThreeTriesTitle => 'Ja\'aaf yaalii sadii';
-
-  @override
-  String get ludoThreeTriesText =>
-      'Ja\'i saafa tokko baasa. Yeroo saafonni kee hundi mana keessa jiranitti, isa argachuuf marsaa tokkotti si\'a sadii darbatta.';
-
-  @override
   String get ludoSixToStartTitle => 'Jalqabuuf ja\'a';
 
   @override
   String get ludoSixToStartText =>
       'Saafa kan baasu ja\'a qofa. Marsaa tokkotti si\'a tokko darbatta; ja\'a, deebisuun ykn saafa mana galchuun carraa biraa kenna. Ja\'a sadii walitti aanee marsaa xumura.';
-
-  @override
-  String get ludoFirstEntryText =>
-      'Yaalii shaakalaa: hanga saafni kee jalqabaa ba\'utti daayisiin kun daayisii idilee carraa walqixa qabu miti. Saafa kan baasu ja\'a qofa; marsaa tokkotti si\'a tokko darbatta. Carraan ja\'a argachuu marsaa si darbeen dabala: marsaa lamaan jalqabaatti 16.7%, sana booda 20%, 25%, 30%, 35% fi yoo baay\'ate 40%. Ja\'i ba\'uun isaa gonkumaa mirkanaa\'aa miti. Carraan kun nama hundaaf, kompiitaraafis, tokkuma. Saafni kee jalqabaa erga ba\'ee booda gargaarsi kun tapha guutuuf ni dhaabata. Darbannaan jalqabaa fi darbannaan dabalataa yeroo hunda daayisii idileeti. Ja\'a, deebisuun ykn saafa mana galchuun carraa biraa kenna. Ja\'a sadii walitti aanee marsaa xumura.';
 
   @override
   String get lobbyRequestCancelled => 'Gaaffiin taphaa kee ni haqama.';
@@ -2651,16 +2640,6 @@ class AppLocalizationsOm extends AppLocalizations {
   @override
   String bannerNoMove(String name) {
     return '$name-F SOCHIIN HIN JIRU';
-  }
-
-  @override
-  String bannerYardTry(int n, int tries) {
-    return 'JA\'AAF YAALII $n KAN $tries';
-  }
-
-  @override
-  String bannerYardTryOther(String name, int n, int tries) {
-    return '$name IRRA DEEBI\'EE YAALA ($n/$tries)';
   }
 
   @override

@@ -7,7 +7,6 @@ import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/variant_picker.dart';
-import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_color_picker.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
@@ -66,12 +65,8 @@ final practicePlayersProvider = StateProvider<int>((ref) => 2);
 final practiceMatchIdsProvider = StateProvider<Set<String>>((ref) => const {});
 
 class PracticeLauncher {
-  PracticeLauncher(this._ref, {this.firstEntryTest = const bool.fromEnvironment('LUDO_FIRST_ENTRY_PRACTICE')});
+  PracticeLauncher(this._ref);
   final Ref _ref;
-
-  /// Test builds only (`--dart-define=LUDO_FIRST_ENTRY_PRACTICE=true`): asks
-  /// for the first-entry experiment in Ludo practice. The server decides.
-  final bool firstEntryTest;
   static const _uuid = Uuid();
 
   /// Starts (or resumes) a practice game. A resumed game may be another game
@@ -95,7 +90,6 @@ class PracticeLauncher {
       // players: always drawn by the server.
       if (gameCode == GameCodes.ludo && ludoPlayersChooseColors(players) && _ref.read(playerPreferencesProvider).ludoColor != null)
         'color': _ref.read(playerPreferencesProvider).ludoColor!.wire,
-      if (gameCode == GameCodes.ludo && firstEntryTest) 'ruleset': ludoFirstEntryRuleset,
     });
     final data = ack['data'];
     final matchId = ack['ok'] == true && data is Map ? data['matchId']?.toString() : null;

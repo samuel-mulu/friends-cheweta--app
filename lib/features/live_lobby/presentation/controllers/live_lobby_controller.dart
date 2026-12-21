@@ -42,7 +42,6 @@ class LiveLobbyState {
     this.chatUnread = 0,
     this.tables = const [],
     this.activeTableId,
-    this.ludoYardTries,
   });
 
   /// Set while the lobby screen is open.
@@ -77,10 +76,6 @@ class LiveLobbyState {
 
   /// The Karta table I sit at: the screen opens it.
   final String? activeTableId;
-
-  /// Ludo: rolls per turn while all tokens are in the yard for matches
-  /// starting now (from the server; null = not told).
-  final int? ludoYardTries;
 
   bool get isOpen => gameCode != null;
   bool get isReady => myState == LobbyPlayerState.ready;
@@ -351,7 +346,6 @@ class LiveLobbyState {
     List<KartaTable>? tables,
     String? activeTableId,
     bool clearActiveTable = false,
-    int? ludoYardTries,
   }) {
     return LiveLobbyState(
       gameCode: gameCode ?? this.gameCode,
@@ -373,7 +367,6 @@ class LiveLobbyState {
       chatUnread: chatUnread ?? this.chatUnread,
       tables: tables ?? this.tables,
       activeTableId: clearActiveTable ? null : activeTableId ?? this.activeTableId,
-      ludoYardTries: ludoYardTries ?? this.ludoYardTries,
     );
   }
 
@@ -468,7 +461,6 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         messages: _parseMessages(data['recentMessages']),
         tables: _parseTables(data['tables']),
         activeTableId: activeTable,
-        ludoYardTries: int.tryParse(data['ludoYardTries']?.toString() ?? '') ?? state.ludoYardTries,
       );
       state = base.withNormalizedPlayers(_parsePlayers(data['players']));
       return true;

@@ -335,7 +335,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                     // The match's type (መመለስ ያለበት / የሌለበት / የረሳ ይሸነፋል); tap for what each means.
                     badge: switch (GameVariants.find(game.rulesVersion)) {
                       final variant? => GestureDetector(
-                          onTap: () => showGameTypes(context, GameCodes.ludo, yardTries: game.yardTries, ruleset: game.ruleset),
+                          onTap: () => showGameTypes(context, GameCodes.ludo),
                           child: VariantTag(variant: variant, emphasized: true),
                         ),
                       null => null,

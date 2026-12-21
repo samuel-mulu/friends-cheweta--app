@@ -7,7 +7,6 @@ import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/game_accent.dart';
-import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart' show ludoFirstEntryRuleset;
 import 'package:friends_game_app/features/match/presentation/widgets/crown_icon.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
@@ -404,10 +403,9 @@ class PlayersTag extends StatelessWidget {
 }
 
 /// The types of [gameCode] and what each changes (a game's "How to play" when
-/// its rules sheet is only about the types). Ludo: [yardTries] is what the
-/// server plays (the match's, or the lobby's for new matches); null = the
-/// default (three tries). [ruleset]: the match's rule set, when known.
-Future<void> showGameTypes(BuildContext context, String gameCode, {int? yardTries, String? ruleset}) => showAppSheet<void>(
+/// its rules sheet is only about the types). Ludo adds the turn rules shared
+/// by every type.
+Future<void> showGameTypes(BuildContext context, String gameCode) => showAppSheet<void>(
       context,
       builder: (context) {
         final theme = Theme.of(context);
@@ -425,19 +423,12 @@ Future<void> showGameTypes(BuildContext context, String gameCode, {int? yardTrie
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.casino_outlined, color: theme.colorScheme.primary),
-              title: Text(ludoEntryRule(yardTries, ruleset: ruleset).title),
-              subtitle: Text(ludoEntryRule(yardTries, ruleset: ruleset).text),
+              title: Text(appL10n.ludoSixToStartTitle),
+              subtitle: Text(appL10n.ludoSixToStartText),
             ),
         ]);
       },
     );
-
-/// The Ludo "leaving the yard" rule as the server plays it.
-({String title, String text}) ludoEntryRule(int? yardTries, {String? ruleset}) => ruleset == ludoFirstEntryRuleset
-    ? (title: appL10n.ludoSixToStartTitle, text: appL10n.ludoFirstEntryText)
-    : (yardTries ?? 3) > 1
-    ? (title: appL10n.ludoThreeTriesTitle, text: appL10n.ludoThreeTriesText)
-    : (title: appL10n.ludoSixToStartTitle, text: appL10n.ludoSixToStartText);
 
 /// A player's Ludo goal as a row of small crowns (for lobby rows).
 class GoalCrowns extends StatelessWidget {
