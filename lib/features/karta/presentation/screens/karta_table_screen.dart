@@ -14,6 +14,7 @@ import 'package:friends_game_app/features/karta/domain/karta_table.dart';
 import 'package:friends_game_app/features/karta/presentation/screens/karta_match_screen.dart';
 import 'package:friends_game_app/features/karta/presentation/widgets/karta_cards.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_back_guard.dart';
+import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
 /// A Karta room: who sits where (starter, receiver, the queue), the stake per
@@ -56,8 +57,13 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
     final view = ref.watch(kartaTableControllerProvider);
     final me = ref.watch(authControllerProvider.select((auth) => auth.user?.id));
     final table = view.table;
+    final balance = ref.watch(walletControllerProvider.select((s) => s.wallet?.availableBalance))?.toInt();
 
     ref.listen(kartaTableControllerProvider, (previous, next) {
+      // A round paid out, or I sit out to top up: the balance changed.
+      if (next.table?.last?.round != previous?.table?.last?.round || (next.table?.topUpDeadline(me) != null && previous?.table?.topUpDeadline(me) == null)) {
+        unawaited(ref.read(walletControllerProvider.notifier).refresh());
+      }
       final ended = next.endedReason;
       if (ended != null && previous?.endedReason != ended) {
         ScaffoldMessenger.of(context)
@@ -110,6 +116,7 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
                       onSitIn: () => ref.read(kartaTableControllerProvider.notifier).sitIn(),
                     ),
                   ),
+                  if (!table.practice) KartaMoneyBanner(table: table, me: me, balanceMinor: balance),
                   if (!table.practice && (table.stakesOpen || view.stakes.isNotEmpty))
                     SideStakesPanel(
                       table: table,
@@ -292,6 +299,17 @@ class TableStrip extends StatelessWidget {
             ),
           ],
         ]),
+        if (!table.practice)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                context.l10n.winnerGets(MoneyFormatter.compactEtb(table.winnerGetsMinor)),
+                style: AppType.ui(size: 12, weight: FontWeight.w600, color: AppColors.gold),
+              ),
+            ),
+          ),
         const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -495,6 +513,10 @@ class _CallBannerState extends State<CallBanner> {
         ]),
         const SizedBox(height: 2),
         Text(line, style: AppType.ui(size: 12.5, weight: FontWeight.w600, color: Colors.white70)),
+        Text(
+          context.l10n.winnerGets(MoneyFormatter.compactEtb(table.winnerGetsAt(call.amountMinor))),
+          style: AppType.ui(size: 12.5, weight: FontWeight.w700, color: AppColors.gold),
+        ),
         if (mustAnswer)
           // Wraps on narrow phones instead of overflowing.
           Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
@@ -578,6 +600,74 @@ class _GapCountdownState extends State<GapCountdown> {
   }
 }
 
+/// My money at this room: sitting out to top up (with the time left), or too
+/// little for the next round while in the line. Add funds opens the deposit.
+class KartaMoneyBanner extends StatefulWidget {
+  const KartaMoneyBanner({super.key, required this.table, required this.me, required this.balanceMinor});
+  final KartaTable table;
+  final String? me;
+
+  /// My available balance (null: not known yet).
+  final int? balanceMinor;
+
+  @override
+  State<KartaMoneyBanner> createState() => _KartaMoneyBannerState();
+}
+
+class _KartaMoneyBannerState extends State<KartaMoneyBanner> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && widget.table.topUpDeadline(widget.me) != null) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final table = widget.table;
+    final me = widget.me;
+    final balance = widget.balanceMinor;
+    final stake = MoneyFormatter.compactEtb(table.stakeMinor);
+    final deadline = table.topUpDeadline(me);
+    final left = deadline?.difference(DateTime.now());
+    final String? text;
+    if (left != null && left.inSeconds > 0) {
+      final seconds = left.inSeconds;
+      text = context.l10n.kartaTopUpKeepSeat(stake, '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}');
+    } else if ((table.inLine(me) || deadline != null) && !table.inRound(me) && balance != null && balance < table.stakeMinor) {
+      // In the line, or sitting out past the top-up time while the room waits.
+      text = context.l10n.kartaLowBalanceNext(stake, MoneyFormatter.compactEtb(balance));
+    } else {
+      text = null;
+    }
+    if (text == null) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: AppColors.gold.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.gold),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: AppType.ui(size: 12.5, weight: FontWeight.w600, color: Colors.white))),
+        TextButton(onPressed: () => context.push('/deposit'), child: Text(context.l10n.addFunds)),
+      ]),
+    );
+  }
+}
+
 /// A room that has not started: who is in, and Start for its host.
 class OpenRoomPanel extends StatelessWidget {
   const OpenRoomPanel({
@@ -621,7 +711,7 @@ class OpenRoomPanel extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            context.l10n.openEachRound(MoneyFormatter.compactEtb(table.stakeMinor), MoneyFormatter.compactEtb(table.stakeMinor * 2)),
+            context.l10n.openEachRound(MoneyFormatter.compactEtb(table.stakeMinor), MoneyFormatter.compactEtb(table.winnerGetsMinor)),
             textAlign: TextAlign.center,
             style: AppType.ui(size: 13, weight: FontWeight.w600, color: AppColors.gold),
           ),

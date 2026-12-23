@@ -943,6 +943,28 @@
     }
   },
   "kartaSittingOutFree": "You're sitting out · watching for free",
+  "kartaTopUpKeepSeat": "Your balance is below the {stake} stake. Top up within {time} to keep your seat; you'll be back in line by yourself.",
+  "@kartaTopUpKeepSeat": {
+    "placeholders": {
+      "stake": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kartaLowBalanceNext": "The next round needs {stake}; you have {balance}. Top up to keep playing.",
+  "@kartaLowBalanceNext": {
+    "placeholders": {
+      "stake": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
   "practice": "Practice",
   "waitingForPlayers": "Waiting for players",
   "stakePerRoundAmount": "Stake per round {amount}",

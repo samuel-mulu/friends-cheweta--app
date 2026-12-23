@@ -1343,6 +1343,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kartaSittingOutFree => 'You\'re sitting out · watching for free';
 
   @override
+  String kartaTopUpKeepSeat(String stake, String time) {
+    return 'Your balance is below the $stake stake. Top up within $time to keep your seat; you\'ll be back in line by yourself.';
+  }
+
+  @override
+  String kartaLowBalanceNext(String stake, String balance) {
+    return 'The next round needs $stake; you have $balance. Top up to keep playing.';
+  }
+
+  @override
   String get practice => 'Practice';
 
   @override

@@ -1367,6 +1367,16 @@ class AppLocalizationsOm extends AppLocalizations {
       'Alaa taa\'aa jirta · bilisaan ilaalaa jirta';
 
   @override
+  String kartaTopUpKeepSeat(String stake, String time) {
+    return 'Hafteen kee qabsiisa $stake gadi. Iddoo kee eeggachuuf $time keessatti maallaqa dabali; ofumaan gara tarreetti deebita.';
+  }
+
+  @override
+  String kartaLowBalanceNext(String stake, String balance) {
+    return 'Marsaan itti aanu $stake barbaada; ati $balance qabda. Taphachuu itti fufuuf maallaqa dabali.';
+  }
+
+  @override
   String get practice => 'Shaakala';
 
   @override

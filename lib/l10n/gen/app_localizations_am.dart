@@ -1319,6 +1319,16 @@ class AppLocalizationsAm extends AppLocalizations {
   String get kartaSittingOutFree => 'ተቀምጠው ነዎት · በነጻ እየተመለከቱ';
 
   @override
+  String kartaTopUpKeepSeat(String stake, String time) {
+    return 'ቀሪ ሂሳብዎ ከ$stake መጠኑ ያነሰ ነው። ቦታዎን ለመያዝ በ$time ውስጥ ገንዘብ ይጨምሩ፤ በራስዎ ወደ ተራው ይመለሳሉ።';
+  }
+
+  @override
+  String kartaLowBalanceNext(String stake, String balance) {
+    return 'የሚቀጥለው ዙር $stake ይፈልጋል፤ ያለዎት $balance ነው። መጫወት ለመቀጠል ገንዘብ ይጨምሩ።';
+  }
+
+  @override
   String get practice => 'ልምምድ';
 
   @override

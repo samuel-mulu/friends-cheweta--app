@@ -1315,6 +1315,16 @@ class AppLocalizationsTi extends AppLocalizations {
   String get kartaSittingOutFree => 'ኮፍ ኢልካ ኣለኻ · ብናጻ ትዕዘብ';
 
   @override
+  String kartaTopUpKeepSeat(String stake, String time) {
+    return 'ሕሳብካ ካብ $stake መጠን ይትሕት። ቦታኻ ንምሓዝ ኣብ ውሽጢ $time ገንዘብ ወስኽ፤ ባዕልኻ ናብ መስርዕ ክትምለስ ኢኻ።';
+  }
+
+  @override
+  String kartaLowBalanceNext(String stake, String balance) {
+    return 'እቲ ዝቕጽል ዙር $stake የድልዮ፤ ዘሎካ $balance እዩ። ምጽዋት ንምቕጻል ገንዘብ ወስኽ።';
+  }
+
+  @override
   String get practice => 'ልምምድ';
 
   @override

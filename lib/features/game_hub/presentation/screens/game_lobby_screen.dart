@@ -1397,7 +1397,7 @@ class _ReadyChoices extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: context.l10n.winnerGets(MoneyFormatter.compactEtb(stake.estimatedWinnerPayoutMinor))),
+                TextSpan(text: context.l10n.winnerGets(MoneyFormatter.compactEtb(stake.winnerGetsMinor(isLudo ? prefs.tokensToWin : null)))),
                 TextSpan(text: '  ·  ${context.l10n.secondsPerMove(stake.turnDurationSeconds)}', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
               ]),
               textAlign: TextAlign.center,
@@ -1928,7 +1928,8 @@ class _CustomStakeSheetState extends ConsumerState<_CustomStakeSheet> {
     final balanceEtb = balanceMinor == null ? null : balanceMinor ~/ 100;
     final lobby = ref.read(liveLobbyControllerProvider);
     final stakes = lobby.stakes;
-    final feeBps = stakes.isEmpty ? 0 : stakes.first.platformFeeBps;
+    // Ludo may charge by goal: the fee at my goal.
+    final feeBps = stakes.isEmpty ? 0 : stakes.first.feeBpsFor(ref.read(playerPreferencesProvider).tokensToWin);
     // Everyone in one match puts in the stake (a Karta table round: two).
     final inMatch = widget.players ?? lobby.panelStake?.matchPlayers ?? 2;
 
@@ -2121,7 +2122,7 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
           decoration: BoxDecoration(color: palette.moneyTint, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             Expanded(child: Text(context.l10n.winnerGetsLabel, style: theme.textTheme.bodyMedium)),
-            Text(MoneyFormatter.compactEtb(stake.estimatedWinnerPayoutMinor), style: AppType.money(size: 18, color: palette.money)),
+            Text(MoneyFormatter.compactEtb(stake.winnerGetsMinor(_goal)), style: AppType.money(size: 18, color: palette.money)),
           ]),
         ),
       ],
@@ -2307,7 +2308,7 @@ Future<bool?> _confirmJoinRoom(BuildContext context, LobbyRoom room, GameVariant
       Row(children: [
         StakePill(amountMinor: room.stake.stakeAmountMinor, prefix: context.l10n.stakeLabel, large: true),
         const SizedBox(width: 8),
-        StakePill(amountMinor: room.stake.estimatedWinnerPayoutMinor, prefix: context.l10n.prizeLabel, large: true),
+        StakePill(amountMinor: room.stake.winnerGetsMinor(room.tokensToWin), prefix: context.l10n.prizeLabel, large: true),
       ]),
       const SizedBox(height: 20),
       Consumer(
@@ -2381,7 +2382,7 @@ class _InviteSheet extends ConsumerWidget {
           if (_typeOf(state, stake) case final type?) ...[VariantTag(variant: type, emphasized: true), const SizedBox(width: 8)],
           StakePill(amountMinor: stake.stakeAmountMinor, prefix: context.l10n.stakeLabel),
           const SizedBox(width: 8),
-          StakePill(amountMinor: stake.estimatedWinnerPayoutMinor, prefix: context.l10n.prizeLabel),
+          StakePill(amountMinor: stake.winnerGetsMinor(ref.watch(playerPreferencesProvider).tokensToWin), prefix: context.l10n.prizeLabel),
         ]),
       ],
       const SizedBox(height: 20),
@@ -2457,7 +2458,7 @@ Future<bool?> _confirmStakeChange(
       Row(children: [
         StakePill(amountMinor: stake.stakeAmountMinor, prefix: context.l10n.stakeLabel, large: true),
         const SizedBox(width: 8),
-        StakePill(amountMinor: stake.estimatedWinnerPayoutMinor, prefix: context.l10n.prizeLabel, large: true),
+        StakePill(amountMinor: stake.winnerGetsMinor(theirGoal ?? player.tokensToWin), prefix: context.l10n.prizeLabel, large: true),
       ]),
       const SizedBox(height: 20),
       FilledButton(

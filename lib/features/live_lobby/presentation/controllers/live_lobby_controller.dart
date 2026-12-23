@@ -813,6 +813,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
       enabled: true,
       gameCode: template.gameCode,
       custom: true,
+      goalFeeBps: template.goalFeeBps,
     );
     state = state.copyWith(stakes: [...state.stakes, stake]..sort((a, b) => a.stakeAmountMinor.compareTo(b.stakeAmountMinor)));
   }

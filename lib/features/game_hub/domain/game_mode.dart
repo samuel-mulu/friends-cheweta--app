@@ -18,6 +18,7 @@ class GameMode {
     required this.enabled,
     this.gameCode = 'LUDO',
     this.custom = false,
+    this.goalFeeBps = const [],
   });
 
   final String id;
@@ -37,6 +38,19 @@ class GameMode {
   /// An amount a player chose in the lobby (not a catalog stake).
   final bool custom;
 
+  /// Ludo: the fee per goal 1–4 home (basis points); empty = [platformFeeBps]
+  /// whatever the goal. Each match keeps the fee it starts with.
+  final List<int> goalFeeBps;
+
+  /// The fee of a match at [goal] (Ludo; absent = 4, like the server).
+  int feeBpsFor([int? goal]) {
+    final g = goal ?? 4;
+    return goalFeeBps.length == 4 && g >= 1 && g <= 4 ? goalFeeBps[g - 1] : platformFeeBps;
+  }
+
+  /// What the winner gets at [goal]: the pot less that fee (rounded down, like the server).
+  int winnerGetsMinor([int? goal]) => totalPotMinor - (totalPotMinor * feeBpsFor(goal)) ~/ 10000;
+
   GameMode withGameCode(String code) => GameMode(
         id: id,
         gameId: gameId,
@@ -50,6 +64,7 @@ class GameMode {
         enabled: enabled,
         gameCode: code,
         custom: custom,
+        goalFeeBps: goalFeeBps,
       );
 
   /// This stake as a room of [players] at [amountMinor] (preview: what a room
@@ -67,6 +82,7 @@ class GameMode {
         enabled: enabled,
         gameCode: gameCode,
         custom: true,
+        goalFeeBps: goalFeeBps,
       );
 
   /// Players in one match.
@@ -80,8 +96,9 @@ class GameMode {
 
   int get totalPotMinor => stakeAmountMinor * matchPlayers;
 
-  int get estimatedFeeMinor => (totalPotMinor * platformFeeBps) ~/ 10000;
+  int get estimatedFeeMinor => (totalPotMinor * feeBpsFor()) ~/ 10000;
 
+  /// The winner's share at the default goal (4); see [winnerGetsMinor] for another goal.
   int get estimatedWinnerPayoutMinor => totalPotMinor - estimatedFeeMinor;
 
   Map<String, dynamic> toJson() => {
@@ -97,6 +114,7 @@ class GameMode {
         'enabled': enabled,
         'gameCode': gameCode,
         'custom': custom,
+        'goalFeeBps': goalFeeBps,
       };
 
   factory GameMode.fromJson(Map<String, dynamic> json) {
@@ -113,6 +131,7 @@ class GameMode {
       enabled: json['enabled'] != false,
       gameCode: gameCodeOfMatch(json) ?? json['gameCode']?.toString() ?? 'LUDO',
       custom: json['custom'] == true,
+      goalFeeBps: [for (final v in json['goalFeeBps'] as List? ?? const []) _asInt(v)],
     );
   }
 

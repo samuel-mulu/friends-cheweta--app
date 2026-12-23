@@ -385,6 +385,8 @@
   "kartaYouPlayNextWatching": "ቀጥሎ እርስዎ ይጫወታሉ · እየተመለከቱ",
   "kartaYourPlaceWatching": "በተራ {place} ነዎት · እየተመለከቱ",
   "kartaSittingOutFree": "ተቀምጠው ነዎት · በነጻ እየተመለከቱ",
+  "kartaTopUpKeepSeat": "ቀሪ ሂሳብዎ ከ{stake} መጠኑ ያነሰ ነው። ቦታዎን ለመያዝ በ{time} ውስጥ ገንዘብ ይጨምሩ፤ በራስዎ ወደ ተራው ይመለሳሉ።",
+  "kartaLowBalanceNext": "የሚቀጥለው ዙር {stake} ይፈልጋል፤ ያለዎት {balance} ነው። መጫወት ለመቀጠል ገንዘብ ይጨምሩ።",
   "practice": "ልምምድ",
   "waitingForPlayers": "ተጫዋቾችን በመጠበቅ ላይ",
   "stakePerRoundAmount": "የአንድ ዙር መጠን {amount}",

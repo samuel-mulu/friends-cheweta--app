@@ -28,6 +28,8 @@ class KartaTable {
     this.call,
     this.lastCall,
     this.bench = const [],
+    this.platformFeeBps = 0,
+    this.topUpUntil = const {},
   });
 
   final String id;
@@ -68,6 +70,22 @@ class KartaTable {
 
   /// Seated but sitting out: they watch, play nothing, pay nothing.
   final List<String> bench;
+
+  /// The platform fee on each round's pot (basis points).
+  final int platformFeeBps;
+
+  /// Sitting out because the balance was below the stake: the seat is kept
+  /// until then to top up (back in line by itself once it covers the stake).
+  final Map<String, DateTime> topUpUntil;
+
+  /// What a round's winner gets: both stakes less the fee (rounded down, like the server).
+  int get winnerGetsMinor => winnerGetsAt(stakeMinor);
+
+  /// The same at another stake (a stake call).
+  int winnerGetsAt(int stake) => stake * 2 - (stake * 2 * platformFeeBps) ~/ 10000;
+
+  /// [userId]'s top-up deadline, if they sit out for a low balance.
+  DateTime? topUpDeadline(String? userId) => userId == null ? null : topUpUntil[userId];
 
   bool get isOpen => status == 'OPEN';
   bool get isBetween => status == 'BETWEEN';
@@ -166,6 +184,12 @@ class KartaTable {
       call: json['call'] is Map ? KartaStakeCall.fromJson(Map<String, dynamic>.from(json['call'] as Map)) : null,
       lastCall: json['lastCall'] is Map ? KartaCallResult.fromJson(Map<String, dynamic>.from(json['lastCall'] as Map)) : null,
       bench: [for (final id in json['bench'] as List? ?? const []) id.toString()],
+      platformFeeBps: _int(json['platformFeeBps']),
+      topUpUntil: {
+        if (json['topUpUntil'] case final Map raw)
+          for (final entry in raw.entries)
+            if (_time(entry.value) case final at?) entry.key.toString(): at,
+      },
     );
   }
 

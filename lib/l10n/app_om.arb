@@ -385,6 +385,8 @@
   "kartaYouPlayNextWatching": "Itti aansee ati taphatta · ilaalaa jirta",
   "kartaYourPlaceWatching": "Sarara keessatti {place} dha · ilaalaa jirta",
   "kartaSittingOutFree": "Alaa taa'aa jirta · bilisaan ilaalaa jirta",
+  "kartaTopUpKeepSeat": "Hafteen kee qabsiisa {stake} gadi. Iddoo kee eeggachuuf {time} keessatti maallaqa dabali; ofumaan gara tarreetti deebita.",
+  "kartaLowBalanceNext": "Marsaan itti aanu {stake} barbaada; ati {balance} qabda. Taphachuu itti fufuuf maallaqa dabali.",
   "practice": "Shaakala",
   "waitingForPlayers": "Taphattoota eegaa jira",
   "stakePerRoundAmount": "Qabsiisa marsaa tokkoo {amount}",

@@ -2412,6 +2412,18 @@ abstract class AppLocalizations {
   /// **'You\'re sitting out · watching for free'**
   String get kartaSittingOutFree;
 
+  /// No description provided for @kartaTopUpKeepSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance is below the {stake} stake. Top up within {time} to keep your seat; you\'ll be back in line by yourself.'**
+  String kartaTopUpKeepSeat(String stake, String time);
+
+  /// No description provided for @kartaLowBalanceNext.
+  ///
+  /// In en, this message translates to:
+  /// **'The next round needs {stake}; you have {balance}. Top up to keep playing.'**
+  String kartaLowBalanceNext(String stake, String balance);
+
   /// No description provided for @practice.
   ///
   /// In en, this message translates to:

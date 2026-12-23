@@ -264,7 +264,7 @@ class _Terms extends StatelessWidget {
           row(context.l10n.reqYourStake, Text(MoneyFormatter.compactEtb(stake!.stakeAmountMinor), style: AppType.money(size: 19, color: theme.colorScheme.onSurface))),
           row(
             context.l10n.winnerGetsLabel,
-            Text(MoneyFormatter.compactEtb(stake!.estimatedWinnerPayoutMinor), style: AppType.money(size: 21, color: palette.money)),
+            Text(MoneyFormatter.compactEtb(stake!.winnerGetsMinor(tokensToWin)), style: AppType.money(size: 21, color: palette.money)),
           ),
         ],
         if (tokensToWin != null)

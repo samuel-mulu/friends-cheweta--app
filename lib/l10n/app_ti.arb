@@ -385,6 +385,8 @@
   "kartaYouPlayNextWatching": "ቀጺልካ ትጻወት · ትዕዘብ ኣለኻ",
   "kartaYourPlaceWatching": "ኣብ መስርዕ {place} ኢኻ · ትዕዘብ ኣለኻ",
   "kartaSittingOutFree": "ኮፍ ኢልካ ኣለኻ · ብናጻ ትዕዘብ",
+  "kartaTopUpKeepSeat": "ሕሳብካ ካብ {stake} መጠን ይትሕት። ቦታኻ ንምሓዝ ኣብ ውሽጢ {time} ገንዘብ ወስኽ፤ ባዕልኻ ናብ መስርዕ ክትምለስ ኢኻ።",
+  "kartaLowBalanceNext": "እቲ ዝቕጽል ዙር {stake} የድልዮ፤ ዘሎካ {balance} እዩ። ምጽዋት ንምቕጻል ገንዘብ ወስኽ።",
   "practice": "ልምምድ",
   "waitingForPlayers": "ንተጻወትቲ ይጽበ ኣሎ",
   "stakePerRoundAmount": "መጠን ንሓደ ዙር {amount}",
