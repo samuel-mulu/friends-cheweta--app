@@ -25,7 +25,12 @@ class DamaPresenter {
   bool get canAct => isMyTurn && connected && match.pendingCommandId == null && !match.recovering;
 
   List<DamaMove> get legal => canAct ? match.legalMoves : const [];
-  bool get mustCapture => isMyTurn && match.legalMoves.any((move) => move.isCapture);
+
+  /// This match's capture rule: free (መብላት በምርጫ) or compulsory.
+  bool get freeCapture => game.variant.freeCapture;
+  bool get _hasCapture => isMyTurn && match.legalMoves.any((move) => move.isCapture);
+  bool get mustCapture => !freeCapture && _hasCapture;
+  bool get mayCapture => freeCapture && _hasCapture;
 
   /// Most pieces the compulsory capture takes (shown as "Capture 2!").
   int get captureCount => match.legalMoves.fold(0, (most, move) => move.captured.length > most ? move.captured.length : most);
@@ -37,6 +42,7 @@ class DamaPresenter {
       if (game.isDraw) return appL10n.bannerDraw;
       return iWon ? appL10n.bannerYouWon : appL10n.bannerNameWon(opponentName().toUpperCase());
     }
+    if (mayCapture) return appL10n.bannerMayCapture;
     if (isMyTurn) return mustCapture ? (captureCount > 1 ? appL10n.bannerCaptureCount(captureCount) : appL10n.bannerCapture) : appL10n.bannerYourMove;
     return appL10n.bannerNameMove(opponentName().toUpperCase());
   }
@@ -58,6 +64,7 @@ class DamaPresenter {
     if (mustCapture) {
       return captureCount > 1 ? appL10n.damaCaptureMost : appL10n.damaCaptureCompulsory;
     }
+    if (mayCapture) return appL10n.damaCaptureOptional;
     return appL10n.damaTapPiece;
   }
 
@@ -71,6 +78,10 @@ class DamaPresenter {
     return appL10n.damaPieceCantMove;
   }
 
-  /// Draw-rule progress: plies left without a capture or man move (shown late).
-  int get pliesBeforeDraw => 40 - game.pliesSinceProgress;
+  /// Draw rule: moves left without a capture or a man moving.
+  int get pliesBeforeDraw => game.drawLimit - game.pliesSinceProgress;
+
+  /// The countdown is shown for the last 10 moves. At 0 the game only goes on
+  /// because the player to move has a capture, so there is nothing to count.
+  bool get showDrawCountdown => !game.finished && pliesBeforeDraw > 0 && pliesBeforeDraw <= 10;
 }

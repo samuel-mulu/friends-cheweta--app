@@ -100,6 +100,8 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
             final players = match.participants.length;
             final place = mine?.resultPosition ?? (me == null ? 0 : match.winnerOrder.indexOf(me) + 1);
             final settlement = match.settlement;
+            // A draw may share the platform fee: each pays it on their own stake.
+            final drawFee = draw && players > 0 ? (settlement?.platformFeeMinor ?? 0) ~/ players : 0;
             final processing = match.status == 'FINISHING' || settlement == null;
             return SafeArea(
               child: ListView(
@@ -130,7 +132,7 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
                   const SizedBox(height: 6),
                   Text(
                     draw
-                        ? context.l10n.resultDrawText
+                        ? (drawFee > 0 ? context.l10n.resultDrawFeeText : context.l10n.resultDrawText)
                         : won
                             ? context.l10n.resultConfirmedYours
                             : context.l10n.resultConfirmed,
@@ -154,7 +156,11 @@ class _MatchResultScreenState extends ConsumerState<MatchResultScreen> {
                           _ResultRow(label: context.l10n.stakeLabel, value: MoneyFormatter.minorToEtb(BigInt.from(match.stakeAmountMinor))),
                           if (settlement != null) ...[
                             _ResultRow(label: context.l10n.resultPot, value: MoneyFormatter.minorToEtb(BigInt.from(settlement.potAmountMinor))),
-                            if (draw)
+                            if (draw && drawFee > 0) ...[
+                              _ResultRow(label: context.l10n.resultYourFee, value: MoneyFormatter.minorToEtb(BigInt.from(drawFee))),
+                              _ResultRow(
+                                  label: context.l10n.resultYouGetBack, value: MoneyFormatter.minorToEtb(BigInt.from(match.stakeAmountMinor - drawFee))),
+                            ] else if (draw)
                               _ResultRow(label: context.l10n.resultStakes, value: context.l10n.resultReturned)
                             else ...[
                               _ResultRow(label: context.l10n.resultPlatformFee, value: MoneyFormatter.minorToEtb(BigInt.from(settlement.platformFeeMinor))),

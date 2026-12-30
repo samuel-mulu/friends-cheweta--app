@@ -6,7 +6,8 @@ import 'package:friends_game_app/features/match/application/match_reactions_cont
 import 'package:friends_game_app/features/match/presentation/widgets/match_chat_sheet.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
-/// Quick reactions picker; sends the chosen one to the match.
+/// Quick reactions picker: phrases as chips on top, the emojis as big tiles
+/// below. Sends the chosen one to the match.
 Future<void> showMatchReactionPicker(BuildContext context, WidgetRef ref) async {
   final reaction = await showModalBottomSheet<MatchReaction>(
     context: context,
@@ -14,22 +15,83 @@ Future<void> showMatchReactionPicker(BuildContext context, WidgetRef ref) async 
     builder: (context) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            for (final r in MatchReaction.values)
-              ActionChip(
-                label: Text(r.display, style: TextStyle(fontSize: r.isEmoji ? 22 : 14, fontWeight: FontWeight.w700)),
-                onPressed: () => Navigator.pop(context, r),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final r in MatchReaction.values.where((r) => !r.isEmoji))
+                ActionChip(
+                  label: Text(r.display, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                  onPressed: () => Navigator.pop(context, r),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(children: [
+            for (final r in MatchReaction.values.where((r) => r.isEmoji))
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: _EmojiTile(reaction: r, onTap: () => Navigator.pop(context, r)),
+                ),
               ),
-          ],
-        ),
+          ]),
+        ]),
       ),
     ),
   );
   if (reaction != null) await ref.read(matchReactionsProvider.notifier).send(reaction);
+}
+
+/// One emoji in the picker: a square tile that bounces when pressed.
+class _EmojiTile extends StatefulWidget {
+  const _EmojiTile({required this.reaction, required this.onTap});
+  final MatchReaction reaction;
+  final VoidCallback onTap;
+
+  @override
+  State<_EmojiTile> createState() => _EmojiTileState();
+}
+
+class _EmojiTileState extends State<_EmojiTile> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: widget.reaction.display,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? 0.85 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutBack,
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(widget.reaction.display, style: const TextStyle(fontSize: 28)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Match chat; unread counting pauses while it is open.

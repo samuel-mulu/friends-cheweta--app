@@ -7,6 +7,7 @@ import 'package:friends_game_app/features/ludo/application/ludo_match_controller
 import 'package:friends_game_app/features/ludo/application/ludo_timeline_controller.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board.dart';
+import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_geometry.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_token.dart';
 import 'support/fake_socket.dart';
 import 'support/ludo_fixtures.dart';
@@ -81,6 +82,23 @@ void main() {
     });
   });
 
+  testWidgets('every token is one size: in the yard, on the path, and when I can move it', (tester) async {
+    await tester.pumpWidget(_board([
+      for (final color in LudoColor.values) ...[
+        LudoBoardTokenView(id: '${color.name}-1', color: color, progress: -1, baseIndex: 0),
+        LudoBoardTokenView(id: '${color.name}-2', color: color, progress: 5, baseIndex: 1),
+      ],
+      LudoBoardTokenView(id: 'mine', color: LudoColor.red, progress: 9, baseIndex: 2, highlighted: true, onTap: () {}),
+    ]));
+    final cell = tester.getSize(find.byType(LudoBoard)).width / 15;
+    final pieces = tester.widgetList<LudoTokenPiece>(find.byType(LudoTokenPiece)).toList();
+    expect(pieces, hasLength(9));
+    for (final piece in pieces) {
+      expect(piece.size / cell, closeTo(LudoBoardGeometry.token, 0.01));
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   group('commands fail fast', () {
     late FakeSocket socket;
     late ProviderContainer container;
@@ -103,6 +121,22 @@ void main() {
       expect(state().pendingCommandId, isNull);
       expect(state().error, contains('Reconnecting'));
       expect(timeline().spinningPlayerId, isNull, reason: 'a rejected roll stops the optimistic spin');
+    });
+
+    test('a tapped token walks before the server answers, and goes back if it is refused', () async {
+      final ack = _joinAck();
+      ((ack['state'] as Map)['game'] as Map).addAll(<String, Object>{'turnPhase': 'WAITING_FOR_MOVE', 'diceValue': 4, 'legalTokenIds': ['RED-1']});
+      ack['legalMoves'] = [
+        {'tokenId': 'RED-1', 'toProgress': 7, 'captures': <String>[], 'safe': false}
+      ];
+      socket.reply = (event, _) => event == 'ludo:move' ? {'ok': false, 'code': 'ILLEGAL_LUDO_MOVE'} : ack;
+      await container.read(ludoMatchControllerProvider.notifier).join('m1');
+      final walking = <String?>[];
+      container.listen(ludoTimelineProvider, (_, next) => walking.add(next.localTokenId));
+      expect(await container.read(ludoMatchControllerProvider.notifier).move('RED-1'), isFalse);
+      expect(walking, contains('RED-1'));
+      expect(timeline().idle, isTrue);
+      expect(timeline().presented!.game.tokenById('RED-1')!.progress, 3);
     });
 
     test('a timed-out command resyncs from the server instead of guessing', () async {

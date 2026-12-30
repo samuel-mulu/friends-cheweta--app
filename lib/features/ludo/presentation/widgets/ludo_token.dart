@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
+import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_geometry.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
-/// Map-pin style token: white pin, colored core, dark outline. Readable on
-/// both colored yards and white track cells. Movable tokens bob and show a
+/// Map-pin style token: white pin, colored core, dark outline, standing in an
+/// open ring in its square (nothing filled, so a safe star shows through).
+/// Readable on both colored yards and white track cells. Movable tokens bob and show a
 /// pulsing ring on the cell so "what can I tap" is obvious at a glance.
 class LudoTokenPiece extends StatefulWidget {
   const LudoTokenPiece({
@@ -13,9 +15,10 @@ class LudoTokenPiece extends StatefulWidget {
     required this.size,
     required this.baseIndex,
     this.highlighted = false,
-    this.emphasized = false,
     this.pending = false,
     this.finished = false,
+    this.sharing = false,
+    this.onColor = false,
     this.onTap,
     double? hitSize,
   }) : hitSize = hitSize ?? size;
@@ -24,10 +27,19 @@ class LudoTokenPiece extends StatefulWidget {
   final double size;
   final int baseIndex;
   final bool highlighted;
-  final bool emphasized;
   final bool pending;
   final bool finished;
+
+  /// Others stand on the same square: a smaller ring, so each stays inside it.
+  final bool sharing;
+
+  /// The square under it is coloured: a movable token's ring pulses white
+  /// there, and in the player's colour on a white square.
+  final bool onColor;
   final VoidCallback? onTap;
+
+  /// Where the pin meets its cell: scaling keeps this point still.
+  static const tipAlignment = Alignment(0, 0.44); // 0.72 of the height
 
   /// Touch target (>= [size]); the pin is drawn centred inside it.
   final double hitSize;
@@ -76,16 +88,12 @@ class _LudoTokenPieceState extends State<LudoTokenPiece> with SingleTickerProvid
     final label = StringBuffer(l.tokenLabel(widget.color.label, widget.baseIndex + 1));
     label.write(', ${widget.finished ? l.tokenFinished : widget.pending ? l.tokenPending : selectable ? l.tokenLegal : l.tokenNotSelectable}');
 
-    final scale = widget.emphasized
-        ? 1.18
-        : widget.pending
-            ? 1.08
-            : _pressed
-                ? 0.92
-                : 1.0;
+    // One size always; it only gives a little under my finger.
+    final scale = _pressed ? 0.92 : 1.0;
 
     final pin = AnimatedScale(
       scale: scale,
+      alignment: LudoTokenPiece.tipAlignment,
       duration: const Duration(milliseconds: 140),
       curve: Curves.easeOut,
       child: SizedBox.square(
@@ -98,6 +106,8 @@ class _LudoTokenPieceState extends State<LudoTokenPiece> with SingleTickerProvid
               highlighted: widget.highlighted,
               pending: widget.pending,
               finished: widget.finished,
+              sharing: widget.sharing,
+              onColor: widget.onColor,
               phase: _bob.value,
             ),
           ),
@@ -134,6 +144,8 @@ class _PinPainter extends CustomPainter {
     required this.highlighted,
     required this.pending,
     required this.finished,
+    required this.sharing,
+    required this.onColor,
     required this.phase,
   });
 
@@ -141,6 +153,8 @@ class _PinPainter extends CustomPainter {
   final bool highlighted;
   final bool pending;
   final bool finished;
+  final bool sharing;
+  final bool onColor;
   final double phase;
 
   static const _outline = Color(0xFF16202E);
@@ -151,49 +165,33 @@ class _PinPainter extends CustomPainter {
     final h = size.height;
     final wave = math.sin(phase * math.pi * 2);
     final lift = highlighted && !pending ? (0.5 + 0.5 * wave) * h * 0.1 : 0.0;
-    final tip = Offset(w / 2, h * 0.84);
-    final base = Rect.fromCenter(center: tip, width: w * 0.82, height: h * 0.38);
+    // The square's middle: the ring goes round it, the pin's tip stands on it.
+    final middle = Offset(w / 2, h * 0.72);
+    final tip = middle + Offset(0, h * 0.03);
+    final cell = w / LudoBoardGeometry.token;
+    final edge = cell * (sharing ? 0.07 : 0.1);
+    // Outer edge of the ring, inside the square's lines.
+    final ring = cell * (sharing ? 0.23 : 0.4) - edge / 2;
 
-    // Pulsing ring around the base of a movable token.
+    // An open dark ring, as on the classic board.
+    void circle(double radius, double width, Color color) => canvas.drawCircle(
+          middle,
+          radius,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = width
+            ..color = color,
+        );
+    circle(ring, edge, _outline);
+    // A movable token's ring pulses (inside the square too).
     if (highlighted || pending) {
-      final glow = 0.45 + 0.35 * (0.5 + 0.5 * wave);
-      canvas.drawOval(
-        base.inflate(w * 0.09),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = w * 0.07
-          ..color = (pending ? Colors.white : color.color).withValues(alpha: glow),
-      );
+      circle(ring, edge, (onColor ? Colors.white : color.boardColor).withValues(alpha: pending ? 0.8 : 0.35 + 0.35 * wave));
     }
-
-    // The base: a solid disc in the player's colour, white rim, dark edge,
-    // so whose token it is reads at a glance on any cell.
-    canvas.drawOval(
-      base.shift(Offset(0, h * 0.03)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.3)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.04),
-    );
-    canvas.drawOval(base, Paint()..color = color.color);
-    canvas.drawOval(
-      base.deflate(w * 0.03),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.05
-        ..color = Colors.white,
-    );
-    canvas.drawOval(
-      base,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.0, w * 0.035)
-        ..color = _outline,
-    );
 
     canvas.save();
     canvas.translate(0, -lift);
-    final headCenter = Offset(w / 2, h * 0.34);
-    final r = w * 0.3;
+    final headCenter = Offset(w / 2, h * 0.29);
+    final r = w * 0.265;
     // Teardrop: head circle blended into a point at the tip.
     final pin = Path()
       ..moveTo(tip.dx, tip.dy - h * 0.02)
@@ -206,21 +204,24 @@ class _PinPainter extends CustomPainter {
       pin,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.0, w * 0.06)
+        ..strokeWidth = math.max(1.0, w * 0.045)
         ..color = _outline,
     );
 
-    // Colored core with a soft highlight.
+    // Flat coloured core.
     final core = r * 0.62;
     canvas.drawCircle(
       headCenter,
       core,
+      Paint()..color = color.boardColor,
+    );
+    canvas.drawCircle(
+      headCenter,
+      core,
       Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.35, -0.4),
-          colors: [Color.lerp(color.color, Colors.white, 0.3)!, color.color, color.deepColor],
-          stops: const [0, 0.55, 1],
-        ).createShader(Rect.fromCircle(center: headCenter, radius: core)),
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(0.8, w * 0.025)
+        ..color = _outline,
     );
     if (finished) {
       canvas.drawPath(_star(headCenter, core * 0.7, core * 0.3), Paint()..color = Colors.white);
@@ -245,5 +246,7 @@ class _PinPainter extends CustomPainter {
       old.highlighted != highlighted ||
       old.pending != pending ||
       old.finished != finished ||
+      old.sharing != sharing ||
+      old.onColor != onColor ||
       old.phase != phase;
 }

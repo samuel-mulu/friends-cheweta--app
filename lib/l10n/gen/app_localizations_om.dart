@@ -557,6 +557,13 @@ class AppLocalizationsOm extends AppLocalizations {
       'Saafa kan baasu ja\'a qofa. Marsaa tokkotti si\'a tokko darbatta; ja\'a, deebisuun ykn saafa mana galchuun carraa biraa kenna. Ja\'a sadii walitti aanee marsaa xumura.';
 
   @override
+  String get ludoEntryHelpTitle => 'Ja\'a dabalataa hundaaf';
+
+  @override
+  String get ludoEntryHelpText =>
+      'Yeroo dheeraaf ja\'a yoo hin darbatin, carraan ja\'a marsaa kee itti aanutti ni dabala: 6 keessaa tokko, achi 20%, 25%, 30% fi 35%. Hanga saafni kee jalqabaa ba\'utti hanga 40% ga\'uu danda\'a. Mirkanaa\'aa miti. Ja\'a yoo darbatte ammas 6 keessaa tokko irraa jalqaba. Darbannaan dabalataa fi darbannaan eenyu akka jalqabu murteessu yeroo hunda 6 keessaa tokko. Taphattoota hundaaf tokkuma.';
+
+  @override
   String get lobbyRequestCancelled => 'Gaaffiin taphaa kee ni haqama.';
 
   @override
@@ -632,6 +639,24 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get addFunds => 'Maallaqa dabali';
+
+  @override
+  String get fundsShortTitle => 'Haftee gahaa hin qabdu';
+
+  @override
+  String fundsShortText(String need, String stake, String balance) {
+    return '${stake}n taphachuuf $need dabalataa si barbaachisa. Hafteen kee $balance.';
+  }
+
+  @override
+  String fundsDepositAmount(String amount) {
+    return '$amount galchi';
+  }
+
+  @override
+  String depositToPlay(String amount) {
+    return 'Taphachuuf yoo xiqqaate $amount galchi. Akkuma herrega kee irratti galeen gara taphaatti deebita.';
+  }
 
   @override
   String lobbyNeedForRound(String amount) {
@@ -2237,6 +2262,16 @@ class AppLocalizationsOm extends AppLocalizations {
       'Yeroo kana mo\'ataan hin jiru. Qabsiisni taphattoota lamaaniif deebi\'eera.';
 
   @override
+  String get resultDrawFeeText =>
+      'Yeroo kana mo\'ataan hin jiru. Taphataan hundi qooda kaffaltii tajaajilaa isaa irraa hir\'ifamee qabsiisni isaa ni deebi\'aaf.';
+
+  @override
+  String get resultYourFee => 'Qooda kaffaltii kee';
+
+  @override
+  String get resultYouGetBack => 'Kan siif deebi\'u';
+
+  @override
   String get resultConfirmedYours => 'Bu\'aan kee sarvariin mirkanaa\'eera.';
 
   @override
@@ -2968,7 +3003,7 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get damaRuleDrawText =>
-      'Tokkoon tokkoon sochii 20 osoo hin nyaatin fi saafni idilee osoo hin sochoo\'in walqixa; qabsiisni ni deebi\'a.';
+      'Tokkoon tokkoon sochii 15 osoo hin nyaatin fi saafni idilee osoo hin sochoo\'in walqixa. Taphataan saafa xiqqaa qabu mootii dabalatee 3 ykn isaa gadi yoo qabaate: tokkoon tokkoon sochii 10. Saafa walqixa (tokkoon tokkoon 3 ykn isaa gadi) fi mootii walqixa: tokkoon tokkoon sochii 5. Mootii 1 fi mootota 2: tokkoon tokkoon sochii 5. Mootii 1 fi mootii 1: yeruma sana. Kaffaltiin tajaajilaa irraa hir\'ifamee qabsiisni kee siif deebi\'a.';
 
   @override
   String get bannerDraw => 'WALQIXA';
@@ -3013,7 +3048,7 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get damaDrawRule =>
-      'Walqixa: tokkoon tokkoon sochii 20 osoo hin nyaatin. Qabsiisni ni deebi\'a.';
+      'Walqixa: sochiin baay\'een osoo hin nyaatin darbe.';
 
   @override
   String get matchFinished => 'Taphni xumurameera.';
@@ -3028,6 +3063,40 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get sendingMove => 'Sochii kee ergaa jira…';
+
+  @override
+  String get captureRuleLabel => 'Nyaachuu';
+
+  @override
+  String get captureMust => 'Nyaachuun dirqama';
+
+  @override
+  String get captureFree => 'Nyaachuun filannoo';
+
+  @override
+  String get captureFreeRule =>
+      'Nyaachuun dirqama miti: sochii biraa taphachuu ykn erga nyaattee booda dhaabuu dandeessa.';
+
+  @override
+  String get bannerMayCapture => 'NYAACHUU DANDEESSA';
+
+  @override
+  String get damaCaptureOptional => 'Nyaadhu, ykn kan biraa taphadhu.';
+
+  @override
+  String damaChainMore(int n) {
+    return '$n nyaatte. Kan biraas nyaachuu dandeessa.';
+  }
+
+  @override
+  String get damaStopHere => 'Asitti dhaabi';
+
+  @override
+  String get damaChainTap => 'Iddoo itti aanu tuqi, ykn asitti dhaabi.';
+
+  @override
+  String get damaRuleFreeText =>
+      'Nyaachuu ykn sochii biraa taphachuu dandeessa. Erga nyaattee booda dhaabuu ykn itti fufuu dandeessa. Yeroon yoo dhume kan nyaatte ni lakkaa\'ama.';
 
   @override
   String get damaCaptureMost => 'Nyaachuun dirqama: saafota baay\'ee nyaadhu.';
@@ -3289,16 +3358,17 @@ class AppLocalizationsOm extends AppLocalizations {
   String get settlement => 'Kaffaltii';
 
   @override
-  String get viewTimeline => 'Tarree yeroo taphaa ilaali';
+  String get viewTimeline => 'Taphicha irra deebi\'ii ilaali';
 
   @override
-  String get matchTimeline => 'Tarree yeroo taphaa';
+  String get matchTimeline => 'Irra deebii';
 
   @override
-  String get timelineLoadFailed => 'Tarree yeroo taphaa fe\'uu hin dandeenye.';
+  String get timelineLoadFailed => 'Irra deebii fe\'uu hin dandeenye.';
 
   @override
-  String get timelineEmpty => 'Taphaa kanaaf taateen galmeeffame hin jiru.';
+  String get timelineEmpty =>
+      'Sochiin guyyoota 30f, shaakala keessatti guyyaa 1f ni kuufama.';
 
   @override
   String get navHistory => 'Seenaa';
@@ -3386,4 +3456,40 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get lobbyStop => 'Dhaabi';
+
+  @override
+  String get replayGone => 'Irra deebiin kun kana booda hin jiru';
+
+  @override
+  String get filterHuman => 'Nama waliin';
+
+  @override
+  String get filterAll => 'Hunda';
+
+  @override
+  String get filterAllResults => 'Bu\'aa hunda';
+
+  @override
+  String get noMatchesFiltered => 'Filannoo kanaaf taphni hin jiru';
+
+  @override
+  String get replayPlay => 'Taphachiisi';
+
+  @override
+  String get replayPause => 'Yeroof dhaabi';
+
+  @override
+  String get replayPrevious => 'Sochii duraa';
+
+  @override
+  String get replayNext => 'Sochii itti aanu';
+
+  @override
+  String get replayStart => 'Gara jalqabaa';
+
+  @override
+  String get replayEnd => 'Gara dhumaa';
+
+  @override
+  String get replaySpeed => 'Saffisa';
 }

@@ -7,6 +7,7 @@ import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_theme.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/utils/money_formatter.dart';
+import 'package:friends_game_app/features/game_hub/domain/lobby_stakes.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/karta/application/karta_table_controller.dart';
@@ -887,7 +888,7 @@ class _StakeRow extends StatelessWidget {
   }
 }
 
-/// Common amounts, in birr, offered as quick picks.
+/// Small amounts, in birr, offered as quick picks for a side stake.
 const _quickBirr = [5, 10, 20, 50, 100, 200, 500, 1000];
 
 /// Choose a new stake (up or down) for the next rounds.
@@ -911,7 +912,7 @@ class _StakeChangeSheetState extends State<StakeChangeSheet> {
   @override
   Widget build(BuildContext context) {
     final current = widget.currentMinor;
-    final options = [for (final birr in _quickBirr) birr * 100]..removeWhere((v) => v == current);
+    final options = [for (final birr in lobbyStakesEtb) birr * 100]..removeWhere((v) => v == current);
     final customBirr = int.tryParse(_custom.text.trim());
     return SafeArea(
       child: Padding(

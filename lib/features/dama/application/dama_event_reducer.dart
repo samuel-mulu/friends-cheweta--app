@@ -32,6 +32,7 @@ DamaGame reduceDamaEvent(DamaGame game, RealtimeEvent event, int version) {
         lastMove: move,
         plyCount: game.plyCount + 1,
         pliesSinceProgress: move.isCapture || movedMan ? 0 : game.pliesSinceProgress + 1,
+        drawLimit: int.tryParse(data['drawLimit']?.toString() ?? ''),
         // The turn passes; TURN_STARTED or MATCH_FINISHED (same version) follows.
         currentPlayerId: mover == null ? game.currentPlayerId : game.playerOf(mover.opponent),
       );

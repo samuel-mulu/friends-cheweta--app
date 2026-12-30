@@ -19,6 +19,7 @@ import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_color_p
 import 'package:friends_game_app/features/game_hub/presentation/widgets/variant_picker.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_mode.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
+import 'package:friends_game_app/features/game_hub/domain/lobby_stakes.dart';
 import 'package:friends_game_app/features/game_hub/presentation/controllers/game_hub_controller.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/game_grid.dart';
 import 'package:friends_game_app/features/karta/application/karta_table_controller.dart';
@@ -28,15 +29,29 @@ import 'package:friends_game_app/features/live_lobby/domain/lobby_player.dart';
 import 'package:friends_game_app/features/live_lobby/presentation/controllers/live_lobby_controller.dart';
 import 'package:friends_game_app/features/match/application/practice_launcher.dart';
 import 'package:friends_game_app/features/profile/presentation/controllers/preferences_controller.dart';
+import 'package:friends_game_app/features/wallet/presentation/add_funds_to_play.dart';
 import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
 /// A lobby offers a type picker and type badges once two or more of its game's
-/// types have stakes (Dama እግረኛ / ታንከኛ; Ludo መመለስ ያለበት / የሌለበት / የረሳ ይሸነፋል).
-bool _typed(LiveLobbyState state) => state.offeredVariants.length > 1;
+/// types have stakes (Dama እግረኛ / ታንከኛ; Ludo መመለስ ያለበት / የሌለበት / የረሳ ይሸነፋል),
+/// and in Dama when players choose the capture rule.
+bool _typed(LiveLobbyState state) => state.offeredVariants.length > 1 || state.freeCapture;
 
 /// The type of a stake, in a lobby that offers types (null otherwise).
 GameVariant? _typeOf(LiveLobbyState state, GameMode? stake) => _typed(state) ? GameVariants.find(stake?.rulesVersion) : null;
+
+/// Sit at [amountMinor] in the panel (1v1 or my table size), of type [rules]
+/// (null: the type I play): the catalog stake of that amount, else a custom one.
+Future<void> _playAmount(LiveLobbyController controller, LiveLobbyState state, int amountMinor, {String? rules}) {
+  final type = rules ?? (_typed(state) ? state.myRules : null);
+  final players = state.panelPlayers;
+  final catalog = state.stakes
+      .where((s) => !s.custom && s.stakeAmountMinor == amountMinor && s.playerCount == players && (type == null || s.rulesVersion == type))
+      .firstOrNull;
+  if (catalog != null) return controller.changeStake(catalog.id);
+  return controller.playCustomStake(amountMinor, rulesVersion: type, playerCount: players);
+}
 
 /// One game's live lobby: practice, every stake's players (filterable), chat,
 /// and the player's own stake + Ready in the thumb zone.
@@ -72,7 +87,43 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
     final stakes = ref.read(gameHubControllerProvider).modesFor(widget.gameCode);
     if (stakes.isEmpty) return;
     _opened = true;
-    unawaited(_lobby.open(widget.gameCode, stakes: stakes, stakeId: widget.initialStakeId ?? _lastVariantStake(stakes)));
+    if (widget.gameCode == GameCodes.ludo) {
+      final preferences = ref.read(playerPreferencesProvider.notifier);
+      unawaited(preferences.setTokensToWin(2));
+      unawaited(preferences.setLudoColor(null)); // random
+    }
+    unawaited(_openLobby(stakes));
+  }
+
+  /// Open on 50 ETB (the grid's first amount) in one join: its catalog stake,
+  /// else a custom stake when my balance covers it, else the usual start (the
+  /// panel then asks for a deposit). Ludo always starts on classic; what I
+  /// change holds while I'm in the lobby.
+  Future<bool> _openLobby(List<GameMode> stakes) {
+    final wanted = widget.initialStakeId;
+    if (wanted != null) return _lobby.open(widget.gameCode, stakes: stakes, stakeId: wanted);
+    final usual = _lastVariantStake(stakes);
+    final catalog = stakes.where((s) => !s.custom && s.playerCount == 2);
+    final classic = GameVariants.ludoClassic.rulesVersion;
+    // Dama with free capture last time: again, though it may have no stake yet.
+    final last = ref.read(playerPreferencesProvider).variantFor(widget.gameCode);
+    final rules = widget.gameCode == GameCodes.ludo && catalog.any((s) => s.rulesVersion == classic)
+        ? classic
+        : last != null && last.freeCapture
+            ? last.rulesVersion
+            : stakes.where((s) => s.id == usual).firstOrNull?.rulesVersion;
+    final first = catalog.where((s) => s.stakeAmountMinor == firstLobbyStakeMinor && (rules == null || s.rulesVersion == rules)).firstOrNull;
+    if (first != null) return _lobby.open(widget.gameCode, stakes: stakes, stakeId: first.id);
+    final balance = ref.read(walletControllerProvider).wallet?.availableBalance;
+    final covered = balance != null && balance >= BigInt.from(firstLobbyStakeMinor);
+    return _lobby.open(
+      widget.gameCode,
+      stakes: stakes,
+      stakeId: usual,
+      customStakeMinor: covered ? firstLobbyStakeMinor : null,
+      rulesVersion: covered ? rules : null,
+      orStake: true,
+    );
   }
 
   /// A game with types opens on the type played last (its classic type the
@@ -82,7 +133,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
     final offered = GameVariants.of(widget.gameCode).where((v) => catalog.any((s) => s.rulesVersion == v.rulesVersion));
     if (offered.length < 2) return null;
     final variant = ref.read(playerPreferencesProvider).variantFor(widget.gameCode);
-    final ofType = catalog.where((stake) => stake.rulesVersion == variant?.rulesVersion).toList()
+    final ofType = catalog.where((stake) => stake.rulesVersion == variant?.type.rulesVersion).toList()
       ..sort((a, b) => a.stakeAmountMinor.compareTo(b.stakeAmountMinor));
     return ofType.isEmpty ? null : ofType.first.id;
   }
@@ -176,7 +227,8 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
     final stakes = ref.read(gameHubControllerProvider).modesFor(widget.gameCode);
     final current = ref.read(liveLobbyControllerProvider);
     if (stakes.isEmpty) return true;
-    return _lobby.open(widget.gameCode, stakes: stakes, stakeId: current.myStakeId ?? widget.initialStakeId);
+    final mine = current.myStakeId;
+    return mine == null ? _openLobby(stakes) : _lobby.open(widget.gameCode, stakes: stakes, stakeId: mine);
   }
 
   @override
@@ -344,7 +396,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
           ),
         ]),
         // The thumb zone: what I picked, and the one big "I'm ready".
-        bottomNavigationBar: showTabs ? _Composer(state: state, onOtherAmount: () => _pickCustomStake(context), onStop: _lobby.unready) : null,
+        bottomNavigationBar: showTabs ? _Composer(state: state, onStop: _lobby.unready) : null,
       ),
     );
   }
@@ -376,7 +428,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text(context.l10n.lobbyNeedToPlay(MoneyFormatter.compactEtb(theirs.stakeAmountMinor), player.displayName)),
-          action: SnackBarAction(label: context.l10n.addFunds, onPressed: () => context.push('/deposit')),
+          action: SnackBarAction(label: context.l10n.addFunds, onPressed: () => context.push(depositFor(theirs.stakeAmountMinor))),
         ));
       return;
     }
@@ -406,7 +458,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text(context.l10n.lobbyNeedForRound(MoneyFormatter.compactEtb(table.stakeMinor))),
-          action: SnackBarAction(label: context.l10n.addFunds, onPressed: () => context.push('/deposit')),
+          action: SnackBarAction(label: context.l10n.addFunds, onPressed: () => context.push(depositFor(table.stakeMinor))),
         ));
       return;
     }
@@ -422,7 +474,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text(context.l10n.lobbyNeedToJoinRoom(MoneyFormatter.compactEtb(room.stake.stakeAmountMinor))),
-          action: SnackBarAction(label: context.l10n.addFunds, onPressed: () => context.push('/deposit')),
+          action: SnackBarAction(label: context.l10n.addFunds, onPressed: () => context.push(depositFor(room.stake.stakeAmountMinor))),
         ));
       return;
     }
@@ -476,16 +528,6 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
       ),
     );
     _lobby.setChatOpen(false);
-  }
-
-  /// Any amount: the stake appears in the lobby for everyone while I sit at it.
-  Future<void> _pickCustomStake(BuildContext context) async {
-    if (ref.read(liveLobbyControllerProvider).isChallenged) return;
-    final amount = await showAppSheet<int>(context, builder: (_) => const _CustomStakeSheet());
-    if (amount == null) return;
-    // In a typed Dama lobby the custom stake is of the type I play.
-    final state = ref.read(liveLobbyControllerProvider);
-    await _lobby.playCustomStake(amount, rulesVersion: _typed(state) ? state.myRules : null, playerCount: state.panelPlayers);
   }
 
   Future<void> _showInvite(BuildContext context) async {
@@ -977,7 +1019,7 @@ class _RoomRow extends StatelessWidget {
               const SizedBox(height: 4),
               Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 PlayersTag(count: room.seats),
-                if (type != null) VariantTag(variant: type!),
+                if (type != null) VariantTags(variant: type!),
                 GoalCrowns(goal: room.tokensToWin),
                 if (showStake || mine) Text(MoneyFormatter.compactEtb(room.stake.stakeAmountMinor), style: AppType.money(size: 16, color: palette.money)),
                 _SeatDots(filled: room.players.length, seats: room.seats, colors: [for (final p in room.players) p.color]),
@@ -1097,7 +1139,8 @@ class _PlayerRow extends StatelessWidget {
                 const SizedBox(height: 4),
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   // Another type than mine stands out: playing them switches my type.
-                  if (type != null) VariantTag(variant: type!, emphasized: myType != null && type != myType),
+                  if (type != null) VariantTag(variant: type!, emphasized: myType != null && type!.type != myType!.type),
+                  if (type?.hasCaptureChoice ?? false) CaptureTag(free: type!.freeCapture),
                   // Ludo: the goal they play (first to N home).
                   if (player.tokensToWin != null) GoalCrowns(goal: player.tokensToWin!),
                   // Ludo: the colour they asked for; in 1v1 I get the corner across.
@@ -1204,9 +1247,8 @@ class _StakeLabel extends StatelessWidget {
 /// player stake: "Create room" or "Join room"). Ready: what I wait for, and
 /// Stop looking. Auto-match lives in the sidebar and the ⋮ menu.
 class _Composer extends ConsumerStatefulWidget {
-  const _Composer({required this.state, required this.onOtherAmount, required this.onStop});
+  const _Composer({required this.state, required this.onStop});
   final LiveLobbyState state;
-  final VoidCallback onOtherAmount;
 
   /// Stop waiting (and change my terms).
   final VoidCallback onStop;
@@ -1217,10 +1259,28 @@ class _Composer extends ConsumerStatefulWidget {
 
 class _ComposerState extends ConsumerState<_Composer> {
   /// Folded: one line of what I picked with Change, then the big "I'm ready".
-  /// Change (or the arrow) opens every choice.
-  bool _folded = true;
+  /// Change (or the arrow) opens every choice. Open at first, to set up.
+  bool _folded = false;
 
   static bool _waiting(LiveLobbyState state) => state.isReady || state.isChallenged;
+
+  /// The stake I last moved off (so it is moved once, not on every build).
+  String? _movedFrom;
+
+  /// A stake that isn't on the grid (an old 10 or 20) moves once to the
+  /// smallest grid amount, when my balance covers it. Until then the panel
+  /// shows that amount and asks for a deposit.
+  void _keepOnGrid(LiveLobbyState state, BigInt? balance) {
+    if (_waiting(state) || state.busy || state.loading || state.isRecovering) return;
+    if (balance == null || balance < BigInt.from(firstLobbyStakeMinor)) return;
+    final stake = state.panelStake;
+    if (stake == null || isLobbyStake(stake.stakeAmountMinor) || _movedFrom == stake.id) return;
+    _movedFrom = stake.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _playAmount(ref.read(liveLobbyControllerProvider.notifier), ref.read(liveLobbyControllerProvider), firstLobbyStakeMinor);
+    });
+  }
 
   @override
   void didUpdateWidget(covariant _Composer old) {
@@ -1235,6 +1295,7 @@ class _ComposerState extends ConsumerState<_Composer> {
     final palette = AppPalette.of(context);
     final state = widget.state;
     final waiting = _waiting(state);
+    _keepOnGrid(state, ref.watch(walletControllerProvider.select((s) => s.wallet?.availableBalance)));
     return AnimatedSize(
       duration: AppMotion.sheet,
       curve: AppMotion.curve,
@@ -1261,7 +1322,6 @@ class _ComposerState extends ConsumerState<_Composer> {
                     padding: EdgeInsets.fromLTRB(16, _folded ? 16 : 0, 16, 14),
                     child: _ReadyChoices(
                       state: state,
-                      onOtherAmount: widget.onOtherAmount,
                       folded: _folded,
                       onChange: () => setState(() => _folded = false),
                     ),
@@ -1309,9 +1369,8 @@ class _FoldArrow extends StatelessWidget {
 
 /// Everything to choose before getting ready, and the gold "I'm ready".
 class _ReadyChoices extends ConsumerWidget {
-  const _ReadyChoices({required this.state, required this.onOtherAmount, this.folded = false, this.onChange});
+  const _ReadyChoices({required this.state, this.folded = false, this.onChange});
   final LiveLobbyState state;
-  final VoidCallback onOtherAmount;
 
   /// One line of what I picked (with Change), then the big action.
   final bool folded;
@@ -1328,18 +1387,39 @@ class _ReadyChoices extends ConsumerWidget {
     final preferences = ref.read(playerPreferencesProvider.notifier);
     final isLudo = state.gameCode == GameCodes.ludo;
     // 1v1 (or a Karta table): rooms are made in their own sheet.
-    final stake = state.panelStake;
+    final seat = state.panelStake;
     final balance = ref.watch(walletControllerProvider.select((s) => s.wallet?.availableBalance));
     bool canCover(GameMode mode) => balance == null || balance >= BigInt.from(mode.stakeAmountMinor);
-    final affordable = stake == null || canCover(stake);
     final locked = state.busy || state.isRecovering;
     final typed = _typed(state);
 
-    // Catalog stakes of my type and table size, plus the custom amount I sit at.
+    // The fixed grid, at my type and table size. An amount with a stake shows
+    // it (and who waits there); the rest are made when picked.
+    final pool = state.stakesOf(rules: typed ? state.myRules : null, players: state.panelPlayers);
+    final template = seat ?? pool.firstOrNull;
     final stakes = [
-      for (final mode in state.stakesOf(rules: typed ? state.myRules : null, players: state.panelPlayers))
-        if (!mode.custom || mode.id == state.myStakeId) mode,
+      if (template != null)
+        for (final etb in lobbyStakesEtb)
+          (pool.where((m) => m.stakeAmountMinor == etb * 100).toList()..sort((a, b) => (a.custom ? 1 : 0) - (b.custom ? 1 : 0))).firstOrNull ??
+              template.asRoom(players: state.panelPlayers, amountMinor: etb * 100),
     ];
+    // What "I'm ready" plays. My seat, unless it isn't on the grid (an old 10
+    // or 20): then the smallest amount, which I sit at when I press.
+    final stake = seat != null && isLobbyStake(seat.stakeAmountMinor) ? seat : stakes.firstOrNull;
+    final affordable = stake == null || canCover(stake);
+
+    Future<void> getReady(GameMode stake) async {
+      HapticFeedback.mediumImpact();
+      var id = stake.id;
+      if (seat == null || seat.stakeAmountMinor != stake.stakeAmountMinor) {
+        await _playAmount(controller, state, stake.stakeAmountMinor);
+        final now = ref.read(liveLobbyControllerProvider).panelStake;
+        if (now?.stakeAmountMinor != stake.stakeAmountMinor) return; // the move failed; the error is shown
+        id = now!.id;
+      }
+      await controller.readyAt(id, tokensToWin: isLudo ? prefs.tokensToWin : null, autoMatch: prefs.autoMatch);
+    }
+
     final sizes = [
       for (final size in state.offeredPlayerCounts)
         if (!state.roomSizes.contains(size)) size
@@ -1351,19 +1431,20 @@ class _ReadyChoices extends ConsumerWidget {
     final ButtonStyle readyStyle = FilledButton.styleFrom(
       backgroundColor: accent.cta,
       foregroundColor: Colors.white,
-      minimumSize: const Size(64, 58),
+      minimumSize: const Size(64, 48),
       padding: const EdgeInsets.symmetric(horizontal: 22),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      textStyle: AppType.display(size: 21),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      textStyle: AppType.display(size: 17),
     );
     final ButtonStyle actionStyle = FilledButton.styleFrom(
-      minimumSize: const Size(64, 58),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      minimumSize: const Size(64, 48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      textStyle: AppType.display(size: 17), // like readyStyle: one turns into the other
     );
     final Widget action = !affordable
         ? FilledButton.icon(
             style: actionStyle,
-            onPressed: () => context.push('/deposit'),
+            onPressed: () => context.push(depositFor(stake.stakeAmountMinor)),
             icon: const Icon(Icons.add_rounded),
             label: Text(context.l10n.addFunds),
           )
@@ -1371,14 +1452,11 @@ class _ReadyChoices extends ConsumerWidget {
             style: readyStyle,
             onPressed: locked || stake == null
                 ? null
-                : () {
-                    HapticFeedback.mediumImpact();
-                    controller.readyAt(stake.id, tokensToWin: isLudo ? prefs.tokensToWin : null, autoMatch: prefs.autoMatch);
-                  },
+                : () => getReady(stake),
             child: state.busy
                 ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                 : Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.casino_outlined, size: 20),
+                    const Icon(Icons.casino_outlined, size: 17),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
@@ -1415,7 +1493,7 @@ class _ReadyChoices extends ConsumerWidget {
           Expanded(
             child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               if (color != null) LudoColorTag(color: color),
-              if (variant != null) VariantTag(variant: variant),
+              if (variant != null) VariantTags(variant: variant),
               if (stake != null && stake.playerCount > 2) PlayersTag(count: stake.playerCount),
               // The goal, in crowns and in words.
               if (isLudo)
@@ -1456,17 +1534,47 @@ class _ReadyChoices extends ConsumerWidget {
       ]);
     }
 
+    final mine = GameVariants.find(state.myRules);
+    final free = mine?.freeCapture ?? false;
+
+    // My amount stays in the other type (made if it has no such stake).
+    Future<void> switchTo(GameVariant variant) async {
+      final amount = stake?.stakeAmountMinor;
+      final same = state.stakeFor(rules: variant.rulesVersion, players: state.panelPlayers, amountMinor: amount);
+      if (amount == null || same?.stakeAmountMinor == amount) return controller.switchRules(variant.rulesVersion);
+      if (affordable) return _playAmount(controller, state, amount, rules: variant.rulesVersion);
+      if (same != null) return controller.switchRules(variant.rulesVersion);
+      // Nothing of this type to sit at until the balance covers a stake.
+      if (await addFundsToPlay(context, ref, amount) && context.mounted) {
+        await _playAmount(controller, ref.read(liveLobbyControllerProvider), amount, rules: variant.rulesVersion);
+      }
+    }
+
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (typed) ...[
+      if (state.offeredVariants.length > 1) ...[
         VariantPicker(
           compact: true,
           variants: state.offeredVariants,
-          selected: GameVariants.find(state.myRules),
-          readyCounts: {for (final variant in state.offeredVariants) variant: state.readyCountOfRules(variant.rulesVersion)},
+          selected: mine?.type,
+          readyCounts: {
+            for (final variant in state.offeredVariants) variant: state.readyCountOfRules(variant.withCapture(free: free).rulesVersion),
+          },
           enabled: !locked,
-          onChanged: (variant) => controller.switchRules(variant.rulesVersion),
+          onChanged: (variant) => switchTo(variant.withCapture(free: free)),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
+      ],
+      // Dama: must capture, or capture by choice.
+      if (state.freeCapture && mine != null) ...[
+        CaptureChoice(
+          free: free,
+          readyCounts: {
+            for (final option in const [false, true]) option: state.readyCountOfRules(mine.withCapture(free: option).rulesVersion),
+          },
+          enabled: !locked,
+          onChanged: (option) => switchTo(mine.withCapture(free: option)),
+        ),
+        const SizedBox(height: 6),
       ],
       if (sizes.length > 1) ...[
         PlayerCountChips(
@@ -1476,29 +1584,34 @@ class _ReadyChoices extends ConsumerWidget {
           enabled: !locked,
           onChanged: controller.switchPlayers,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
       ],
       if (isLudo) ...[
         GoalChips(selected: prefs.tokensToWin, enabled: !locked, onChanged: preferences.setTokensToWin),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         LudoColorPicker(
           selected: ludoPlayersChooseColors(state.panelPlayers) ? prefs.ludoColor : null,
           enabled: !locked && ludoPlayersChooseColors(state.panelPlayers),
           onChanged: preferences.setLudoColor,
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         LudoColorDeal(selected: prefs.ludoColor, drawn: !ludoPlayersChooseColors(state.panelPlayers)),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
       ],
       _StakeGrid(
         pick: accent.pick,
         stakes: stakes,
-        selectedId: stake?.id,
+        selectedId: stakes.where((m) => m.stakeAmountMinor == stake?.stakeAmountMinor).firstOrNull?.id,
         enabled: !locked,
         canCover: canCover,
-        readyAt: state.readyCountAt,
-        onPick: controller.changeStake,
-        onOther: onOtherAmount,
+        readyAt: (stake) =>
+            state.readyCountAtAmount(stake.stakeAmountMinor, rules: typed ? state.myRules : null, players: state.panelPlayers),
+        onPick: (id) => _playAmount(controller, state, stakes.firstWhere((m) => m.id == id).stakeAmountMinor),
+        onShort: (mode) async {
+          if (await addFundsToPlay(context, ref, mode.stakeAmountMinor) && context.mounted) {
+            await _playAmount(controller, ref.read(liveLobbyControllerProvider), mode.stakeAmountMinor);
+          }
+        },
       ),
       const SizedBox(height: 10),
       action,
@@ -1550,7 +1663,7 @@ class _WaitingBar extends ConsumerWidget {
               Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.display(size: 19, color: palette.live)),
               const SizedBox(height: 4),
               Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                if (type != null) VariantTag(variant: type),
+                if (type != null) VariantTags(variant: type),
                 if (goal != null) GoalCrowns(goal: goal),
                 if (stake != null) Text(MoneyFormatter.compactEtb(stake.stakeAmountMinor), style: AppType.money(size: 16, color: palette.money)),
                 if (seats != null)
@@ -1753,7 +1866,31 @@ class _TableRow extends StatelessWidget {
   }
 }
 
-/// Stakes as chips in a grid, then "Other amount". The chosen one is gold.
+/// How many wait at a stake, on its card's corner.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFF22C07A),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Text(
+            count > 9 ? '9+' : '$count',
+            textScaler: TextScaler.noScaling,
+            style: AppType.money(size: 10.5, color: const Color(0xFF06281A)),
+          ),
+        ),
+      );
+}
+
+/// Stakes as small chips in a grid. The chosen one is in the game's colour.
 class _StakeGrid extends StatelessWidget {
   const _StakeGrid({
     required this.pick,
@@ -1763,7 +1900,7 @@ class _StakeGrid extends StatelessWidget {
     required this.canCover,
     required this.readyAt,
     required this.onPick,
-    this.onOther,
+    this.onShort,
   });
 
   /// The game's colour for the picked stake.
@@ -1772,35 +1909,38 @@ class _StakeGrid extends StatelessWidget {
   final String? selectedId;
   final bool enabled;
   final bool Function(GameMode stake) canCover;
-  final int Function(String stakeId) readyAt;
+
+  /// Players waiting at a stake: the number on its badge (0 = none).
+  final int Function(GameMode stake) readyAt;
   final ValueChanged<String> onPick;
 
-  /// "Other amount" (custom stake); null hides it.
-  final VoidCallback? onOther;
+  /// A stake my balance can't cover was tapped (e.g. offer a deposit); null
+  /// leaves such stakes disabled.
+  final ValueChanged<GameMode>? onShort;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(builder: (context, constraints) {
-      const gap = 8.0;
+      const gap = 6.0;
       final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-      final columns = (constraints.maxWidth / (68 * textScale)).floor().clamp(3, 6);
+      final columns = (constraints.maxWidth / (44 * textScale)).floor().clamp(3, 7);
       final cell = (constraints.maxWidth - gap * (columns - 1)) / columns;
-      final otherSpan = columns >= 4 ? 2 : columns;
-      return Wrap(spacing: gap, runSpacing: gap, children: [
+      return Wrap(spacing: gap, runSpacing: 10, children: [
         for (final stake in stakes)
           Builder(builder: (context) {
             final selected = stake.id == selectedId;
             final covered = canCover(stake);
-            final ready = readyAt(stake.id);
+            final ready = readyAt(stake);
             final amount = _chipAmount(stake.stakeAmountMinor);
             return SizedBox(
               width: cell,
-              child: Semantics(
+              child: Stack(clipBehavior: Clip.none, fit: StackFit.passthrough, children: [
+                Semantics(
                 button: true,
                 selected: selected,
-                enabled: enabled && covered,
+                enabled: enabled && (covered || onShort != null),
                 label: [
                   MoneyFormatter.compactEtb(stake.stakeAmountMinor),
                   if (ready > 0) context.l10n.pickerReadyCount(ready),
@@ -1810,200 +1950,57 @@ class _StakeGrid extends StatelessWidget {
                 child: Material(
                   color: selected ? GameAccent.tint(context, pick) : scheme.surface,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: selected ? pick : palette.border, width: selected ? 2 : 1),
+                    borderRadius: BorderRadius.circular(10),
+                    side: BorderSide(color: selected ? pick : palette.border, width: selected ? 1.5 : 1),
                   ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: enabled && covered && !selected
-                        ? () {
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: !enabled || selected || (!covered && onShort == null)
+                        ? null
+                        : () {
                             HapticFeedback.selectionClick();
-                            onPick(stake.id);
-                          }
-                        : null,
+                            covered ? onPick(stake.id) : onShort!(stake);
+                          },
                     child: Container(
-                      constraints: const BoxConstraints(minHeight: 46),
+                      constraints: const BoxConstraints(minHeight: 30),
                       alignment: Alignment.center,
-                      child: Stack(clipBehavior: Clip.none, children: [
-                        Text(
-                          amount,
-                          maxLines: 1,
-                          style: AppType.money(
-                            size: 19,
-                            color: selected
-                                ? GameAccent.ink(context, pick)
-                                : covered
-                                    ? scheme.onSurface
-                                    : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            amount,
+                            maxLines: 1,
+                            style: AppType.money(
+                              size: 12.5,
+                              color: selected
+                                  ? GameAccent.ink(context, pick)
+                                  : covered
+                                      ? scheme.onSurface
+                                      : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                            ),
                           ),
                         ),
-                        if (ready > 0) Positioned(right: -9, top: -2, child: LiveDot(size: 6, color: palette.live)),
-                      ]),
                     ),
                   ),
                 ),
-              ),
+                ),
+                if (ready > 0) Positioned(right: -4, top: -8, child: IgnorePointer(child: _CountBadge(count: ready))),
+              ]),
             );
           }),
-        if (onOther != null)
-          SizedBox(
-            width: cell * otherSpan + gap * (otherSpan - 1),
-            child: Material(
-              color: scheme.surfaceContainerLowest,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: palette.border)),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: enabled ? onOther : null,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 46),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.edit_outlined, size: 16, color: scheme.onSurfaceVariant),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          context.l10n.otherAmount,
-                          maxLines: 1,
-                          style: AppType.ui(size: 14.5, weight: FontWeight.w600, color: scheme.onSurface),
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          ),
       ]);
     });
   }
 
-  /// 50, 100, 1K, 2.5K, 10K: whole birr, short on a chip (ETB is implied).
+  /// 50, 100, 1000, 10000, 25K: whole birr on a chip (ETB is implied),
+  /// short above 10,000.
   static String _chipAmount(int amountMinor) {
     final etb = amountMinor / 100;
-    if (etb >= 1000) {
+    if (etb > 10000) {
       final k = etb / 1000;
       return '${k == k.roundToDouble() ? k.toStringAsFixed(0) : k.toStringAsFixed(1)}K';
     }
     return etb == etb.roundToDouble() ? etb.toStringAsFixed(0) : etb.toStringAsFixed(2);
-  }
-}
-
-const _customMinEtb = 5;
-const _customMaxEtb = 10000;
-
-/// Type any whole amount (5 to 10,000 ETB) up to the balance.
-class _CustomStakeSheet extends ConsumerStatefulWidget {
-  const _CustomStakeSheet({this.players});
-
-  /// A room's size (its prize); null: the stake I play in the panel.
-  final int? players;
-
-  @override
-  ConsumerState<_CustomStakeSheet> createState() => _CustomStakeSheetState();
-}
-
-class _CustomStakeSheetState extends ConsumerState<_CustomStakeSheet> {
-  final _amount = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _amount.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = AppPalette.of(context);
-    final balanceMinor = ref.watch(walletControllerProvider.select((s) => s.wallet?.availableBalance))?.toInt();
-    final balanceEtb = balanceMinor == null ? null : balanceMinor ~/ 100;
-    final lobby = ref.read(liveLobbyControllerProvider);
-    final stakes = lobby.stakes;
-    // Ludo may charge by goal: the fee at my goal.
-    final feeBps = stakes.isEmpty ? 0 : stakes.first.feeBpsFor(ref.read(playerPreferencesProvider).tokensToWin);
-    // Everyone in one match puts in the stake (a Karta table round: two).
-    final inMatch = widget.players ?? lobby.panelStake?.matchPlayers ?? 2;
-
-    final etb = int.tryParse(_amount.text);
-    final String? problem = switch (etb) {
-      null => null,
-      final value when value < _customMinEtb => context.l10n.stakeSmallest(_customMinEtb),
-      final value when value > _customMaxEtb => context.l10n.stakeLargest(MoneyFormatter.compactEtb(_customMaxEtb * 100)),
-      final value when balanceEtb != null && value > balanceEtb => context.l10n.stakeYourBalance(MoneyFormatter.compactEtb(balanceMinor!)),
-      _ => null,
-    };
-    final valid = etb != null && problem == null;
-    final prizeMinor = valid ? etb * 100 * inMatch - (etb * 100 * inMatch * feeBps ~/ 10000) : null;
-
-    final quick = [100, 200, 500, 1000].where((v) => balanceEtb == null || v <= balanceEtb).toList();
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(context.l10n.stakeAnyAmountTitle, style: theme.textTheme.titleLarge),
-      const SizedBox(height: 4),
-      Text(
-        context.l10n.stakeAnyAmountText,
-        style: theme.textTheme.bodySmall,
-      ),
-      const SizedBox(height: 18),
-      TextField(
-        controller: _amount,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
-        textAlign: TextAlign.center,
-        style: theme.textTheme.headlineMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-        decoration: InputDecoration(
-          hintText: '0',
-          suffixText: 'ETB',
-          errorText: problem,
-          helperText: balanceMinor == null ? null : context.l10n.balanceAmount(MoneyFormatter.compactEtb(balanceMinor)),
-        ),
-      ),
-      if (quick.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, children: [
-          for (final value in quick)
-            ActionChip(
-              label: Text(context.l10n.amountEtb(value)),
-              onPressed: () => _amount.text = '$value',
-            ),
-        ]),
-      ],
-      const SizedBox(height: 16),
-      AnimatedOpacity(
-        duration: const Duration(milliseconds: 150),
-        opacity: prizeMinor == null ? 0 : 1,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(color: palette.moneyTint, borderRadius: BorderRadius.circular(14)),
-          child: Row(children: [
-            Expanded(child: Text(context.l10n.winnerGetsLabel, style: theme.textTheme.bodyMedium)),
-            Text(
-              prizeMinor == null ? '' : MoneyFormatter.compactEtb(prizeMinor),
-              style: theme.textTheme.titleMedium?.copyWith(color: palette.money, fontFeatures: const [FontFeature.tabularFigures()]),
-            ),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 16),
-      FilledButton(
-        onPressed: valid ? () => Navigator.pop(context, etb * 100) : null,
-        child: Text(valid ? context.l10n.playForAmount(MoneyFormatter.compactEtb(etb * 100)) : context.l10n.enterAnAmount),
-      ),
-      if (balanceMinor != null && balanceEtb! < _customMinEtb) ...[
-        const SizedBox(height: 8),
-        TextButton(onPressed: () => context.push('/deposit'), child: Text(context.l10n.addFunds)),
-      ],
-    ]);
   }
 }
 
@@ -2023,20 +2020,12 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
   late int _goal;
   int? _amount;
 
-  /// An amount typed under "Other amount" (shown as one more chip).
-  int? _other;
-
   @override
   void initState() {
     super.initState();
     final sizes = ref.read(liveLobbyControllerProvider).roomSizes;
     _size = sizes.isEmpty ? 4 : sizes.last;
     _goal = ref.read(playerPreferencesProvider).tokensToWin;
-  }
-
-  Future<void> _pickOther() async {
-    final amount = await showAppSheet<int>(context, builder: (_) => _CustomStakeSheet(players: _size));
-    if (amount != null && mounted) setState(() => _amount = _other = amount);
   }
 
   @override
@@ -2050,18 +2039,15 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
     final sizes = lobby.roomSizes;
     final templates = lobby.roomTemplates;
     final template = templates.firstOrNull ?? lobby.panelStake;
-    // The 1v1 amounts (and an amount I typed), as this room size.
-    final amounts = {for (final t in templates) t.stakeAmountMinor, if (_other != null) _other!}.toList()..sort();
+    // Rooms are Ludo's: the same fixed amounts as the panel, as this room size.
+    final amounts = [for (final etb in lobbyStakesEtb) etb * 100];
     final choices = [
       if (template != null)
         for (final amount in amounts) template.asRoom(players: _size, amountMinor: amount)
     ];
     final stake = choices.where((c) => c.stakeAmountMinor == _amount).firstOrNull ?? choices.where(canCover).firstOrNull ?? choices.firstOrNull;
     final open = stake == null ? null : lobby.roomAt(players: _size, amountMinor: stake.stakeAmountMinor, tokensToWin: _goal);
-    int roomsAt(String id) {
-      final amount = choices.where((c) => c.id == id).firstOrNull?.stakeAmountMinor;
-      return lobby.rooms.where((room) => room.seats == _size && room.stake.stakeAmountMinor == amount).length;
-    }
+    int waitingAt(GameMode choice) => lobby.readyCountAtAmount(choice.stakeAmountMinor, rules: lobby.myRules, players: _size);
 
     Widget label(String text) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -2111,9 +2097,10 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
         selectedId: stake?.id,
         enabled: true,
         canCover: canCover,
-        readyAt: roomsAt,
+        readyAt: waitingAt,
         onPick: (id) => setState(() => _amount = choices.firstWhere((c) => c.id == id).stakeAmountMinor),
-        onOther: _pickOther,
+        // Too much for my balance: pick it anyway; the button then offers the deposit.
+        onShort: (mode) => setState(() => _amount = mode.stakeAmountMinor),
       ),
       if (stake != null) ...[
         const SizedBox(height: 14),
@@ -2131,7 +2118,7 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
         FilledButton.icon(
           onPressed: () {
             Navigator.pop(context);
-            context.push('/deposit');
+            context.push(depositFor(stake.stakeAmountMinor));
           },
           icon: const Icon(Icons.add_rounded),
           label: Text(context.l10n.addFunds),
@@ -2172,14 +2159,6 @@ class _CreateKartaRoomSheetState extends ConsumerState<_CreateKartaRoomSheet> {
   int _seats = 4;
   int? _amount;
 
-  /// An amount typed under "Other amount" (shown as one more chip).
-  int? _other;
-
-  Future<void> _pickOther() async {
-    final amount = await showAppSheet<int>(context, builder: (_) => const _CustomStakeSheet(players: 2));
-    if (amount != null && mounted) setState(() => _amount = _other = amount);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -2188,10 +2167,10 @@ class _CreateKartaRoomSheetState extends ConsumerState<_CreateKartaRoomSheet> {
     final balance = ref.watch(walletControllerProvider.select((s) => s.wallet?.availableBalance));
     bool canCover(GameMode mode) => balance == null || balance >= BigInt.from(mode.stakeAmountMinor);
 
-    // The game's 1v1 amounts (and an amount I typed), as chips.
+    // The same fixed amounts as the panel.
     final templates = lobby.roomTemplates;
     final template = templates.firstOrNull ?? lobby.panelStake;
-    final amounts = {for (final t in templates) t.stakeAmountMinor, if (_other != null) _other!}.toList()..sort();
+    final amounts = [for (final etb in lobbyStakesEtb) etb * 100];
     final choices = [
       if (template != null)
         for (final amount in amounts) template.asRoom(players: 2, amountMinor: amount)
@@ -2221,9 +2200,13 @@ class _CreateKartaRoomSheetState extends ConsumerState<_CreateKartaRoomSheet> {
         selectedId: stake?.id,
         enabled: true,
         canCover: canCover,
-        readyAt: (_) => 0,
+        // Players in open rooms of this size and stake.
+        readyAt: (choice) => lobby.tablesHere
+            .where((table) => table.maxSeats == _seats && table.stakeMinor == choice.stakeAmountMinor)
+            .fold(0, (sum, table) => sum + table.seated),
         onPick: (id) => setState(() => _amount = choices.firstWhere((c) => c.id == id).stakeAmountMinor),
-        onOther: _pickOther,
+        // Too much for my balance: pick it anyway; the button then offers the deposit.
+        onShort: (mode) => setState(() => _amount = mode.stakeAmountMinor),
       ),
       if (stake != null) ...[
         const SizedBox(height: 14),
@@ -2241,7 +2224,7 @@ class _CreateKartaRoomSheetState extends ConsumerState<_CreateKartaRoomSheet> {
         FilledButton.icon(
           onPressed: () {
             Navigator.pop(context);
-            context.push('/deposit');
+            context.push(depositFor(stake.stakeAmountMinor));
           },
           icon: const Icon(Icons.add_rounded),
           label: Text(context.l10n.addFunds),
@@ -2378,8 +2361,11 @@ class _InviteSheet extends ConsumerWidget {
       ),
       if (stake != null) ...[
         const SizedBox(height: 12),
+        if (_typeOf(state, stake) case final type?) ...[
+          Center(child: VariantTags(variant: type, emphasized: true)),
+          const SizedBox(height: 8),
+        ],
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (_typeOf(state, stake) case final type?) ...[VariantTag(variant: type, emphasized: true), const SizedBox(width: 8)],
           StakePill(amountMinor: stake.stakeAmountMinor, prefix: context.l10n.stakeLabel),
           const SizedBox(width: 8),
           StakePill(amountMinor: stake.winnerGetsMinor(ref.watch(playerPreferencesProvider).tokensToWin), prefix: context.l10n.prizeLabel),
@@ -2448,10 +2434,10 @@ Future<bool?> _confirmStakeChange(
       if (newType != null) ...[
         Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           if (myType != null) ...[
-            VariantTag(variant: myType, large: true),
+            VariantTags(variant: myType, large: true),
             Icon(Icons.arrow_forward_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
           ],
-          VariantTag(variant: newType, emphasized: true, large: true),
+          VariantTags(variant: newType, emphasized: true, large: true),
         ]),
         const SizedBox(height: 10),
       ],

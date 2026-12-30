@@ -32,6 +32,15 @@ class MatchDetailScreen extends ConsumerWidget {
               Text(won ? context.l10n.youWon : matchStatusText(match.status), style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 6),
               Text(match.modeName, style: Theme.of(context).textTheme.bodyLarge),
+              // A running match has no replay yet, a cancelled one no moves.
+              if (match.status == 'FINISHED') ...[
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => context.push('/history/$matchId/replay'),
+                  icon: const Icon(Icons.play_circle_outline_rounded),
+                  label: Text(context.l10n.viewTimeline),
+                ),
+              ],
               const SizedBox(height: 24),
               _Row(label: context.l10n.stakeLabel, value: MoneyFormatter.minorToEtb(BigInt.from(match.stakeAmountMinor))),
               _Row(label: context.l10n.created, value: DateFormat('MMM d, y · h:mm a').format(match.createdAt.toLocal())),
@@ -53,8 +62,6 @@ class MatchDetailScreen extends ConsumerWidget {
                     title: Text(p.userId == me ? context.l10n.nameYou(p.fullName) : p.fullName),
                     trailing: p.resultPosition == null ? null : Text('#${p.resultPosition}'),
                   )),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(onPressed: () => context.push('/history/$matchId/replay'), icon: const Icon(Icons.receipt_long_outlined), label: Text(context.l10n.viewTimeline)),
             ],
           );
         },

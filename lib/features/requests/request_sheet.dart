@@ -6,6 +6,7 @@ import 'package:friends_game_app/core/theme/app_colors.dart';
 import 'package:friends_game_app/core/theme/app_type.dart';
 import 'package:friends_game_app/core/utils/money_formatter.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
+import 'package:friends_game_app/features/game_hub/presentation/widgets/game_accent.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/variant_picker.dart';
 import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
@@ -20,8 +21,9 @@ import 'package:friends_game_app/features/match/presentation/widgets/crown_icon.
 import 'package:friends_game_app/features/requests/request_center.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
-/// Shows the open game request over whatever screen is up, and opens the
-/// match once a request is accepted. Sits once above the app's navigator.
+/// Shows the open game request as a card in the middle of whatever screen is
+/// up, and opens the match once a request is accepted. Sits once above the
+/// app's navigator.
 class RequestSheetHost extends ConsumerStatefulWidget {
   const RequestSheetHost({super.key, required this.child, this.blocked = false});
   final Widget child;
@@ -33,7 +35,7 @@ class RequestSheetHost extends ConsumerStatefulWidget {
 
 class _RequestSheetHostState extends ConsumerState<RequestSheetHost> {
   String? _shownId;
-  ModalBottomSheetRoute<void>? _requestRoute;
+  DialogRoute<void>? _requestRoute;
 
   BuildContext? get _navigatorContext => ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
 
@@ -74,16 +76,22 @@ class _RequestSheetHostState extends ConsumerState<RequestSheetHost> {
     _shownId = request.id;
     if (request.opponentId == ref.read(authControllerProvider).user?.id) HapticFeedback.heavyImpact();
     final navigator = Navigator.of(context, rootNavigator: true);
-    final route = ModalBottomSheetRoute<void>(
-      isScrollControlled: true,
-      isDismissible: false,
-      enableDrag: false,
-      useSafeArea: true,
-      capturedThemes: InheritedTheme.capture(from: context, to: navigator.context),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: const SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 20), child: _RequestSheet(),
+    // A card in the middle: Accept and Decline sit inside it, clear of the
+    // phone's navigation bar.
+    final route = DialogRoute<void>(
+      context: navigator.context,
+      barrierDismissible: false,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: const SingleChildScrollView(
+            padding: EdgeInsets.all(20),
+            child: _RequestSheet(),
+          ),
         ),
       ),
     );
@@ -255,6 +263,7 @@ class _Terms extends StatelessWidget {
         row(context.l10n.reqGame, Text(game, style: bold)),
         if (type != null) ...[
           row(context.l10n.reqType, VariantTag(variant: type, emphasized: true, large: true)),
+          if (type.hasCaptureChoice) row(context.l10n.captureRuleLabel, CaptureTag(free: type.freeCapture, large: true)),
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Align(alignment: Alignment.centerRight, child: Text(type.rule, textAlign: TextAlign.end, style: theme.textTheme.bodySmall)),
@@ -280,9 +289,9 @@ class _Terms extends StatelessWidget {
           row(
             context.l10n.colorYouPlay,
             Row(mainAxisSize: MainAxisSize.min, children: [
-              LudoColorDot(color: color!, size: 16),
-              const SizedBox(width: 6),
-              Text(color!.label, style: bold),
+              LudoColorDot(color: color!, size: 22),
+              const SizedBox(width: 8),
+              Text(color!.label, style: AppType.ui(size: 17, weight: FontWeight.w800, color: GameAccent.ink(context, color!.color))),
             ]),
           ),
       ]),

@@ -12,10 +12,11 @@ class MatchHistoryRepository {
   MatchHistoryRepository(this._api);
   final ApiClient _api;
 
-  Future<MatchHistoryPage> mine({int limit = 20, String? cursor}) async {
+  Future<MatchHistoryPage> mine({int limit = 20, String? cursor, MatchFilters filters = const MatchFilters()}) async {
     final response = await _api.request<Map<String, dynamic>>('/matches/me', queryParameters: {
       'limit': limit,
       if (cursor != null) 'cursor': cursor,
+      ...filters.toQuery(),
     });
     final data = response.data ?? const {};
     return MatchHistoryPage(

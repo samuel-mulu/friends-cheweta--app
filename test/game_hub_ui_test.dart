@@ -65,10 +65,13 @@ class _Hub extends GameHubController {
 }
 
 class _Wallet extends WalletController {
+  _Wallet(this.balanceMinor);
+  final int balanceMinor;
+
   @override
   WalletViewState build() => WalletViewState(
           wallet: Wallet(
-        availableBalance: BigInt.from(24550),
+        availableBalance: BigInt.from(balanceMinor),
         lockedBalance: BigInt.zero,
         currency: 'ETB',
       ));
@@ -90,6 +93,34 @@ const _lobbyReply = {
   },
 };
 
+/// The server's answer to joining: at a custom amount it makes that stake.
+Map<String, dynamic> _join(Map<String, dynamic> payload, {GameMode base = _mode}) {
+  final custom = payload['customStakeMinor'];
+  final data = {...(_lobbyReply['data']! as Map<String, Object>)};
+  if (custom != null) {
+    data['gameModeId'] = 'custom-$custom';
+    data['stakes'] = [base.toJson(), {...base.toJson(), 'id': 'custom-$custom', 'stakeAmountMinor': '$custom', 'custom': true}];
+  } else {
+    data['gameModeId'] = payload['gameModeId'] ?? base.id;
+  }
+  return {'ok': true, 'data': data};
+}
+
+GameMode _stake(String game, String rules, int amountMinor) => GameMode(
+      id: '$game-$rules-$amountMinor',
+      gameId: game,
+      code: '${game}_$amountMinor',
+      name: '$game $amountMinor',
+      playerCount: 2,
+      stakeAmountMinor: amountMinor,
+      platformFeeBps: 500,
+      turnDurationSeconds: 40,
+      rulesVersion: rules,
+      enabled: true,
+    );
+
+const _grid = ['50', '100', '200', '300', '400', '500', '700', '1000', '2000', '3000', '4000', '5000', '7000', '10000'];
+
 Future<void> _showHub(
   WidgetTester tester, {
   required _Hub hub,
@@ -98,10 +129,12 @@ Future<void> _showHub(
   double textScale = 1,
   bool settle = true,
   AppLanguage language = AppLanguage.en,
+  String at = '/ludo',
+  int balanceMinor = 24550,
 }) async {
   AppLanguage.current = language;
   addTearDown(() => AppLanguage.current = AppLanguage.en);
-  final router = GoRouter(initialLocation: lobby ? '/ludo' : '/home', routes: [
+  final router = GoRouter(initialLocation: lobby ? at : '/home', routes: [
     StatefulShellRoute.indexedStack(
       builder: (_, __, shell) => MainShell(navigationShell: shell),
       branches: [
@@ -119,6 +152,9 @@ Future<void> _showHub(
     GoRoute(
         path: '/dama',
         builder: (_, __) => const GameLobbyScreen(gameCode: 'DAMA')),
+    GoRoute(
+        path: '/karta',
+        builder: (_, __) => const GameLobbyScreen(gameCode: 'KARTA')),
   ]);
   addTearDown(router.dispose);
   await tester.pumpWidget(ProviderScope(
@@ -127,7 +163,7 @@ Future<void> _showHub(
       communicationsRepositoryProvider.overrideWithValue(EmptyCommunications()),
       gameHubControllerProvider.overrideWith(() => hub),
       gameSocketServiceProvider.overrideWithValue(socket),
-      walletControllerProvider.overrideWith(_Wallet.new),
+      walletControllerProvider.overrideWith(() => _Wallet(balanceMinor)),
     ],
     child: MaterialApp.router(
       routerConfig: router,
@@ -167,8 +203,8 @@ void main() {
         (tester) async {
       final hub = _Hub(state);
       final socket = FakeSocket()
-        ..reply = (event, _) =>
-            event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+        ..reply = (event, payload) =>
+            event == 'lobby:join_game' ? _join(payload) : {'ok': true};
       await _showHub(tester, hub: hub, socket: socket, lobby: true);
 
       expect(find.text(message), findsOneWidget);
@@ -217,7 +253,7 @@ void main() {
     final hub = _Hub(_catalog);
     var attempts = 0;
     final socket = FakeSocket()
-      ..reply = (event, _) {
+      ..reply = (event, payload) {
         if (event != 'lobby:join_game') return {'ok': true};
         if (++attempts == 1) {
           return {
@@ -225,7 +261,7 @@ void main() {
             'message': 'The lobby is temporarily unavailable.'
           };
         }
-        return _lobbyReply;
+        return _join(payload);
       };
     await _showHub(tester, hub: hub, socket: socket, lobby: true);
     expect(find.text('The lobby is temporarily unavailable.'), findsOneWidget);
@@ -238,7 +274,7 @@ void main() {
   });
 
   testWidgets(
-      'narrow hub and lobby fit larger text and keep custom stake in the stake grid',
+      'narrow hub and lobby fit larger text and show every stake of the grid',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 700);
@@ -246,7 +282,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final socket = FakeSocket()
       ..reply =
-          (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+          (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, textScale: 1.3);
 
     expect(tester.takeException(), isNull);
@@ -260,17 +296,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('Lobby chat'), findsOneWidget);
-    // The panel opens folded; Change shows the stake grid, where "Other
-    // amount" opens the custom stake.
+    // The panel opens with every choice; the amounts are fixed.
+    for (final amount in _grid) {
+      expect(find.text(amount), findsOneWidget);
+    }
     expect(find.text('Other amount'), findsNothing);
-    await tester.tap(find.text('Change'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Play for any amount'), findsNothing);
-    await tester.tap(find.text('Other amount'));
-    await tester.pumpAndSettle();
-    expect(find.text('Play for any amount'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('after "I\'m ready" I am listed with my stake; the panel says so, with a small Stop', (tester) async {
@@ -278,30 +308,26 @@ void main() {
     final socket = FakeSocket()
       ..reply = (event, payload) {
         if (event == 'lobby:ready') readies.add(payload);
-        return event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+        return event == 'lobby:join_game' ? _join(payload) : {'ok': true};
       };
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
 
     // Ludo: the goal is chosen in the panel (crowns); auto-match is in the sidebar.
     expect(find.text('Auto-match'), findsNothing);
-    await tester.tap(find.text('Change'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('First to 2 home'));
-    await tester.pumpAndSettle();
     await tester.tap(find.textContaining("I'm ready", findRichText: true));
     await tester.pump();
     expect(readies.single, allOf(containsPair('tokensToWin', 2), containsPair('autoMatch', true)));
 
     // The server confirms: I'm ready → my row in the list, the panel one line.
     socket.push('lobby:player_ready', {
-      'gameModeId': 'ludo-10',
-      'player': {'userId': 'me', 'displayName': 'Me', 'state': 'READY', 'gameModeId': 'ludo-10', 'tokensToWin': 2, 'autoMatch': true},
+      'gameModeId': 'custom-5000',
+      'player': {'userId': 'me', 'displayName': 'Me', 'state': 'READY', 'gameModeId': 'custom-5000', 'tokensToWin': 2, 'autoMatch': true},
     });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Looking for a player…'), findsOneWidget);
     expect(find.text('Me (you)'), findsOneWidget);
-    expect(find.text('Other amount'), findsNothing);
+    expect(find.text('10000'), findsNothing);
     expect(tester.takeException(), isNull);
 
     socket.sent.clear();
@@ -312,26 +338,124 @@ void main() {
     await tester.pumpWidget(const SizedBox()); // stop the waiting loader
   });
 
-  testWidgets('the panel opens folded; Change shows every choice, the arrow folds it; "I\'m ready" stays in reach', (tester) async {
-    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+  testWidgets('the panel opens with every choice; the arrow folds it, Change opens it; "I\'m ready" stays in reach', (tester) async {
+    final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
-    expect(find.text('Other amount'), findsNothing);
+    expect(find.text('10000'), findsOneWidget);
+    expect(find.textContaining("I'm ready", findRichText: true), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Hide the panel'));
+    await tester.pumpAndSettle();
+    expect(find.text('10000'), findsNothing);
     expect(find.textContaining("I'm ready", findRichText: true), findsOneWidget);
 
     await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();
-    expect(find.text('Other amount'), findsOneWidget);
+    expect(find.text('10000'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
 
-    await tester.tap(find.bySemanticsLabel('Hide the panel'));
+  const damaRules = ['DAMA_ET_FORWARD_V1', 'DAMA_ET_V1'];
+  for (final (game, path, rules) in [('DAMA', '/dama', damaRules), ('KARTA', '/karta', ['KARTA_LATLAT_V1'])]) {
+    GameHubState catalog(List<int> amounts) => GameHubState(modesByGame: {
+          game: [for (final r in rules) for (final a in amounts) _stake(game, r, a)],
+        });
+
+    testWidgets('$game has the same fixed stakes as Ludo and opens once on 50', (tester) async {
+      final joins = <Map<String, dynamic>>[];
+      final socket = FakeSocket()
+        ..reply = (event, payload) {
+          if (event != 'lobby:join_game') return {'ok': true};
+          joins.add(payload);
+          return _join(payload, base: _stake(game, rules.last, 1000));
+        };
+      await _showHub(tester, hub: _Hub(catalog([1000, 2000, 5000])), socket: socket, lobby: true, at: path);
+      expect(joins.single['gameModeId'], endsWith('-5000'));
+      for (final amount in _grid) {
+        expect(find.text(amount), findsOneWidget);
+      }
+      expect(find.text('10'), findsNothing);
+      expect(find.text('Other amount'), findsNothing);
+      expect(find.textContaining("I'm ready · 50", findRichText: true), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('$game without a 50 stake makes it in the one join', (tester) async {
+      final joins = <Map<String, dynamic>>[];
+      final socket = FakeSocket()
+        ..reply = (event, payload) {
+          if (event != 'lobby:join_game') return {'ok': true};
+          joins.add(payload);
+          return _join(payload, base: _stake(game, rules.last, 1000));
+        };
+      await _showHub(tester, hub: _Hub(catalog([1000])), socket: socket, lobby: true, at: path);
+      expect(joins.single['customStakeMinor'], 5000);
+      expect(find.textContaining("I'm ready · 50", findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('$game with less than 50 ETB: one join, then "Add funds", never ready at 10', (tester) async {
+      final joins = <Map<String, dynamic>>[];
+      final socket = FakeSocket()
+        ..reply = (event, payload) {
+          if (event != 'lobby:join_game') return {'ok': true};
+          joins.add(payload);
+          return _join(payload, base: _stake(game, rules.last, 1000));
+        };
+      await _showHub(tester, hub: _Hub(catalog([1000])), socket: socket, lobby: true, at: path, balanceMinor: 3000);
+      expect(joins, hasLength(1));
+      expect(joins.single, isNot(contains('customStakeMinor')));
+      expect(find.text('Add funds'), findsOneWidget);
+      expect(find.textContaining("I'm ready", findRichText: true), findsNothing);
+    });
+  }
+
+  testWidgets('Dama: "Capture optional" plays the same amount and type with free capture', (tester) async {
+    final joins = <Map<String, dynamic>>[];
+    final socket = FakeSocket()
+      ..reply = (event, payload) {
+        if (event != 'lobby:join_game') return {'ok': true};
+        joins.add(payload);
+        final ack = _join(payload, base: _stake('DAMA', payload['rulesVersion']?.toString() ?? 'DAMA_ET_V1', 1000));
+        return {...ack, 'data': {...ack['data'] as Map, 'freeCapture': true}};
+      };
+    final hub = GameHubState(modesByGame: {
+      'DAMA': [for (final r in damaRules) _stake('DAMA', r, 5000)],
+    });
+    await _showHub(tester, hub: _Hub(hub), socket: socket, lobby: true, at: '/dama');
+    expect(find.text('Must capture'), findsOneWidget);
+
+    await tester.tap(find.text('Capture optional'));
     await tester.pumpAndSettle();
-    expect(find.text('Other amount'), findsNothing);
-    expect(find.text('Change'), findsOneWidget);
-    expect(find.textContaining("I'm ready", findRichText: true), findsOneWidget);
+    expect(joins.last, containsPair('rulesVersion', 'DAMA_ET_FREE_V1'));
+    expect(joins.last, containsPair('customStakeMinor', 5000));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Dama: a server without free capture shows no choice', (tester) async {
+    final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload, base: _stake('DAMA', 'DAMA_ET_V1', 1000)) : {'ok': true};
+    final hub = GameHubState(modesByGame: {
+      'DAMA': [for (final r in damaRules) _stake('DAMA', r, 5000)],
+    });
+    await _showHub(tester, hub: _Hub(hub), socket: socket, lobby: true, at: '/dama');
+    expect(find.text('Capture optional'), findsNothing);
+  });
+
+  testWidgets('the server refuses the 50 for my balance: the usual stake is joined instead', (tester) async {
+    final joins = <Map<String, dynamic>>[];
+    final socket = FakeSocket()
+      ..reply = (event, payload) {
+        if (event != 'lobby:join_game') return {'ok': true};
+        joins.add(payload);
+        if (joins.length == 1) return {'ok': false, 'code': 'INSUFFICIENT_BALANCE_FOR_MATCH', 'message': 'no'};
+        return _join(payload);
+      };
+    await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
+    expect(joins[1], isNot(contains('customStakeMinor')));
+    expect(find.text('Dawit Gebremariam'), findsOneWidget);
   });
 
   testWidgets('chat is a header icon with the unread count; it opens over the list', (tester) async {
-    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
     expect(find.text('Chat'), findsNothing);
 
@@ -389,7 +513,7 @@ void main() {
     expect(find.text('Play'), findsNothing);
     // The bottom panel is 1v1 only: no size chips, plain "I'm ready".
     expect(find.bySemanticsLabel('Players'), findsNothing);
-    expect(find.textContaining("I'm ready · 10", findRichText: true), findsOneWidget);
+    expect(find.textContaining("I'm ready · 50", findRichText: true), findsOneWidget);
 
     await tester.tap(find.text('Join'));
     await tester.pumpAndSettle();
@@ -421,10 +545,10 @@ void main() {
     Map<String, dynamic> roomStake(String id, int players) => {
           'id': id,
           'gameId': 'ludo',
-          'code': 'LUDO_${players}P_CUSTOM_1000',
-          'name': 'Ludo $players players - 10 ETB',
+          'code': 'LUDO_${players}P_CUSTOM_5000',
+          'name': 'Ludo $players players - 50 ETB',
           'playerCount': players,
-          'stakeAmountMinor': '1000',
+          'stakeAmountMinor': '5000',
           'platformFeeBps': 500,
           'turnDurationSeconds': 30,
           'rulesVersion': 'LUDO_CLASSIC_V3',
@@ -437,13 +561,13 @@ void main() {
         if (event == 'lobby:ready') readies.add(payload);
         if (event != 'lobby:join_game') return {'ok': true};
         joins.add(payload);
-        final made = payload['customStakeMinor'] != null;
+        final made = payload['playerCount'] == 3;
         return {
           'ok': true,
           'data': {
-            'gameModeId': made ? 'ludo-3p-new' : payload['gameModeId'] ?? 'ludo-10',
+            'gameModeId': made ? 'ludo-3p-new' : payload['gameModeId'] ?? 'ludo-50',
             'myState': 'ONLINE',
-            'stakes': [_mode.toJson(), roomStake('ludo-4p-c', 4), if (made) roomStake('ludo-3p-new', 3)],
+            'stakes': [_mode.toJson(), _stake('LUDO', 'LUDO_CLASSIC_V3', 5000).toJson()..['id'] = 'ludo-50', roomStake('ludo-4p-c', 4), if (made) roomStake('ludo-3p-new', 3)],
             'players': [
               {'userId': 'opponent', 'displayName': 'Dawit Gebremariam', 'gameModeId': 'ludo-4p-c', 'state': 'READY', 'tokensToWin': 2},
             ],
@@ -459,11 +583,7 @@ void main() {
     await tester.tap(find.text('3–4 players'));
     await tester.pumpAndSettle();
     expect(find.text('Create a room'), findsOneWidget);
-    // 4 players, all 4 home, 10 ETB: nobody waits at those terms.
-    expect(find.textContaining('Create room', findRichText: true), findsOneWidget);
-    // Dawit waits at 4 players, first to 2: the sheet joins his room.
-    await tester.tap(find.bySemanticsLabel('First to 2 home').last);
-    await tester.pumpAndSettle();
+    // Dawit waits at 4 players, first to 2, 50 ETB (what the sheet opens on): join his room.
     expect(find.textContaining("Join Dawit's room 1/4", findRichText: true), findsOneWidget);
     // 3 players: a new room, made from the 1v1 stake by the server.
     await tester.tap(find.bySemanticsLabel('3 players'));
@@ -473,12 +593,12 @@ void main() {
 
     await tester.tap(find.textContaining('Create room', findRichText: true));
     await tester.pumpAndSettle();
-    expect(joins.last, allOf(containsPair('customStakeMinor', 1000), containsPair('playerCount', 3)));
+    expect(joins.last, allOf(containsPair('customStakeMinor', 5000), containsPair('playerCount', 3)));
     expect(readies.single, allOf(containsPair('tokensToWin', 2), containsPair('autoMatch', true)));
   });
 
   testWidgets('the sidebar turns auto-match off', (tester) async {
-    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket);
     // Home: my avatar opens the sidebar.
     await tester.tap(find.byTooltip('Profile and settings'));
@@ -496,7 +616,7 @@ void main() {
   });
 
   testWidgets('the lobby header: Back, the game, ready players under a live count; no balance', (tester) async {
-    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.byTooltip('Menu'), findsNothing);
@@ -520,13 +640,9 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'home');
       expect(find.text(lookupAppLocalizations(language.locale).playNow), findsOneWidget);
 
-      final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+      final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
       await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true, language: language);
       expect(tester.takeException(), isNull, reason: 'lobby');
-      await tester.tap(find.text(lookupAppLocalizations(language.locale).commonChange));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'lobby panel');
-
       await _showHub(tester, hub: _Hub(_catalog), socket: FakeSocket(), language: language);
       await tester.tap(find.byTooltip(lookupAppLocalizations(language.locale).navProfile));
       await tester.pumpAndSettle();
@@ -536,7 +652,7 @@ void main() {
   }
 
   testWidgets('refresh reloads the lobby gently; taps in a row count once', (tester) async {
-    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
     final joins = socket.sent.where((e) => e == 'lobby:join_game').length;
 
@@ -568,7 +684,7 @@ void main() {
   });
 
   testWidgets('the title switches games: idle, it goes straight there and leaves Ludo once', (tester) async {
-    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
 
     await tester.tap(find.bySemanticsLabel('Ludo, switch game'));
@@ -618,11 +734,8 @@ void main() {
   });
 
   testWidgets('Ludo colour: Random by default; picking Red is sent when I get ready', (tester) async {
-    final socket = FakeSocket()..reply = (event, _) => event == 'lobby:join_game' ? _lobbyReply : {'ok': true};
+    final socket = FakeSocket()..reply = (event, payload) => event == 'lobby:join_game' ? _join(payload) : {'ok': true};
     await _showHub(tester, hub: _Hub(_catalog), socket: socket, lobby: true);
-    await tester.tap(find.text('Change'));
-    await tester.pumpAndSettle();
-
     expect(find.bySemanticsLabel('Random colour'), findsOneWidget);
     expect(find.text('Random: colours are drawn when the game starts.'), findsOneWidget);
 

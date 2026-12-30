@@ -199,6 +199,11 @@ void main() {
       expect(custom.stakeAmountMinor, 50000);
       expect(custom.custom, isTrue);
       expect(state().readyCountAt('c500'), 1);
+      // The badge counts by amount, whichever stake holds it.
+      expect(state().readyCountAtAmount(50000), 1);
+      expect(state().readyCountAtAmount(50000, players: 4), 0);
+      expect(state().readyCountAtAmount(2000), 1);
+      expect(state().readyCountAtAmount(1000), 0); // Sara is only online
 
       socket.push('lobby:player_left', {'gameModeId': 'c500', 'player': {'userId': 'dawit'}});
       await flush();

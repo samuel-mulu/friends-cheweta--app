@@ -85,6 +85,17 @@ final class LudoMoveScene extends LudoScene {
   Duration get nominal => LudoMotion.moveDuration(move);
 }
 
+/// The server confirmed a move whose walk already played at the tap: the
+/// token is where it says, only the state catches up.
+final class LudoLandedScene extends LudoScene {
+  const LudoLandedScene(super.event, {required this.move});
+  final LudoMoveResolution move;
+  @override
+  bool get appliesAtEnd => true;
+  @override
+  Duration get nominal => Duration.zero;
+}
+
 final class LudoCaptureScene extends LudoScene {
   const LudoCaptureScene(super.event, {required this.attackerTokenId, required this.capturedTokenIds});
   final String attackerTokenId;
@@ -95,18 +106,9 @@ final class LudoCaptureScene extends LudoScene {
   bool get appliesAtEnd => true;
   @override
   bool get widgetDriven => true;
-  /// The hit (the captured token shakes), then its flight home.
+  /// The hit (bumped, then dizzy), then its flight home.
   @override
   Duration get nominal => LudoMotion.captureHit + LudoMotion.captureFlight;
-}
-
-final class LudoFinishScene extends LudoScene {
-  const LudoFinishScene(super.event, {required this.tokenId});
-  final String tokenId;
-  @override
-  bool get blocking => true;
-  @override
-  Duration get nominal => LudoMotion.home;
 }
 
 /// Another roll, earned by a six, a capture or a token home.
@@ -162,7 +164,6 @@ List<LudoScene> scenesForEvent(RealtimeEvent event) {
         LudoMoveScene(event, move: move, includeCaptures: !move.captures),
         if (move.captures)
           LudoCaptureScene(event, attackerTokenId: move.tokenId, capturedTokenIds: move.capturedTokenIds),
-        if (move.finishes) LudoFinishScene(event, tokenId: move.tokenId),
       ];
     case 'ludo:token_captured':
     case 'ludo:token_finished':

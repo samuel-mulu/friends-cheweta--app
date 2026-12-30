@@ -76,8 +76,10 @@ const _forwardedServerEvents = <String>[
 enum GameSocketStatus { disconnected, connecting, connected, recovering }
 
 /// Sent in the socket handshake (see the server's `recordClient`):
-/// Ludo rules per match, and Karta rooms with side stakes.
-const kClientFeatures = ['ludo-rulesets', 'karta-rooms'];
+/// the rules this app explains to players (Ludo's help to get out, Dama's draws
+/// with a shared fee), and Karta rooms with side stakes. The server refuses
+/// paid Ludo or Dama without theirs. `ludo-rulesets` is for servers from before.
+const kClientFeatures = ['ludo-rulesets', 'ludo-entry-help', 'dama-draws', 'dama-free-capture', 'karta-rooms'];
 
 class GameSocketService {
   GameSocketService(this._storage, {Future<String?> Function()? refreshToken}) : _refreshToken = refreshToken;
@@ -128,7 +130,7 @@ class GameSocketService {
           .setTransports(['websocket'])
           .disableAutoConnect()
           // `features`: what this app understands, so the server can require
-          // it (e.g. `ludo-rulesets`: shows Ludo's rules as the match plays them).
+          // it (e.g. `dama-draws`: explains Dama's draw rules).
           .setAuth({'token': token, 'features': kClientFeatures, 'lang': AppLanguage.current.code})
           .enableReconnection()
           .build(),

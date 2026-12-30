@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/socket/realtime_event.dart';
 import 'package:friends_game_app/features/game_hub/data/game_hub_repository.dart';
+import 'package:friends_game_app/features/karta/application/karta_event_reducer.dart';
 import 'package:friends_game_app/features/karta/domain/karta_models.dart';
 import 'package:friends_game_app/features/match/domain/turn_timing.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
@@ -234,14 +235,12 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
     }
     _openVersion = incoming;
 
+    final next = reduceKartaEvent(game, event, incoming);
+
     // The dealer reshuffled: a new sealed deck; the chooser keeps their clock.
     if (event.name == 'karta:deck_shuffled') {
       state = state.copyWith(
-        game: game.copyWith(
-          version: incoming,
-          deckCommitment: data['deckCommitment']?.toString(),
-          shuffles: int.tryParse(data['shuffles']?.toString() ?? '') ?? (game.shuffles ?? 0) + 1,
-        ),
+        game: next,
         timing: state.timing.copyWith(version: incoming),
         shuffleSeq: state.shuffleSeq + 1,
         shuffledBy: data['playerId']?.toString(),
@@ -249,51 +248,15 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
       return;
     }
 
-    var next = game.copyWith(version: incoming);
     KartaRoundEnd? roundEnd;
-    switch (event.name) {
-      case 'karta:rank_called':
-        // Now the starter deals; the first card goes to the chooser.
-        next = next.copyWith(calledRank: data['rank']?.toString(), calling: false, currentPlayerId: game.starterId, receiverId: game.callerId);
-      case 'karta:card_flipped':
-        final receiver = data['playerId']?.toString() ?? '';
-        next = next.copyWith(
-          dealt: [...game.dealt, KartaDealt(KartaCard.parse(data['card']?.toString() ?? 'AS'), receiver)],
-          receiverId: game.otherThan(receiver),
-        );
-      case 'karta:round_won':
-        final result = KartaRoundResult.fromJson(data['result']);
-        next = next.copyWith(scores: _scores(data['scores']) ?? game.scores, lastRound: result, clearCurrentPlayer: true, clearReceiver: true);
-        if (result != null) {
-          roundEnd = KartaRoundEnd(
-            result: result,
-            dealt: game.dealt,
-            verified: sha256.convert(utf8.encode(result.seed)).toString() == game.deckCommitment,
-            seq: (state.roundEnd?.seq ?? 0) + 1,
-          );
-        }
-      case 'karta:round_started':
-        next = next.copyWith(
-          round: int.tryParse(data['round']?.toString() ?? '') ?? game.round + 1,
-          starterId: data['starterId']?.toString(),
-          callerId: data['callerId']?.toString(),
-          calling: true,
-          clearCalledRank: true,
-          clearReceiver: true,
-          currentPlayerId: data['callerId']?.toString(),
-          dealt: const [],
-          deckCommitment: data['deckCommitment']?.toString(),
-          shuffles: game.shuffles == null ? null : 0,
-          scores: _scores(data['scores']),
-        );
-      case 'match:finished':
-        next = next.copyWith(
-          finished: true,
-          clearCurrentPlayer: true,
-          winnerOrder: (data['winnerOrder'] as List? ?? const []).map((e) => e.toString()).toList(),
-          finishReason: data['reason']?.toString(),
-          scores: _scores(data['scores']),
-        );
+    if (event.name == 'karta:round_won' && KartaRoundResult.fromJson(data['result']) != null) {
+      final result = next.lastRound!;
+      roundEnd = KartaRoundEnd(
+        result: result,
+        dealt: game.dealt,
+        verified: sha256.convert(utf8.encode(result.seed)).toString() == game.deckCommitment,
+        seq: (state.roundEnd?.seq ?? 0) + 1,
+      );
     }
 
     // Every accepted action restarts the clock of whoever must act next.
@@ -308,9 +271,6 @@ class KartaMatchController extends Notifier<KartaMatchViewState> {
             : null;
     state = state.copyWith(game: next, timing: timing, roundEnd: roundEnd, clearPending: true, clearError: true);
   }
-
-  Map<String, int>? _scores(Object? raw) =>
-      raw is Map ? raw.map((key, value) => MapEntry(key.toString(), int.tryParse(value.toString()) ?? 0)) : null;
 
   void _applySnapshot(Map<String, dynamic> ack) {
     if (ack['ok'] != true || ack['state'] is! Map) {

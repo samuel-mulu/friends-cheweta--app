@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/reaction_bubble.dart';
 import 'package:friends_game_app/features/match/domain/table_scene.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/heritage_backdrop.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/signal_bars.dart';
@@ -235,7 +236,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     final canAct = myTurn && connected && match.pendingCommandId == null && !match.recovering;
     final calledRank = shown?.result.rank ?? game.calledRank;
 
-    Widget seat(String? userId) => _Seat(
+    Widget seat(String? userId) => KartaSeat(
           userId: userId,
           isMe: userId == me,
           name: userId == me ? context.l10n.commonYou : match.nameOf(userId),
@@ -285,7 +286,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                   child: Column(children: [
                     seat(opponent),
                     const SizedBox(height: 8),
-                    _Lane(
+                    KartaLane(
                         cards: [for (final (i, d) in dealt.indexed) if (d.playerId == opponent) (i, d.card)],
                         thrownIndex: _thrownIndex,
                         deckCenter: _deckCenter,
@@ -295,7 +296,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                         // Both shrink to the height left (a room's strip takes some).
                         FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: _Deck(
+                          child: KartaDeck(
                             key: _deckKey,
                             cardsLeft: 52 - dealt.length,
                             enabled: canAct && !game.calling,
@@ -312,7 +313,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                             fit: BoxFit.scaleDown,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 170),
-                              child: _CalledRank(
+                              child: KartaCalledRank(
                                 rank: calledRank,
                                 caller: calledRank == null ? null : (game.callerId == me ? context.l10n.commonYou : match.nameOf(game.callerId)),
                                 left: shown == null ? game.calledLeft : null,
@@ -323,7 +324,7 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
                         ),
                       ]),
                     ),
-                    _Lane(
+                    KartaLane(
                         cards: [for (final (i, d) in dealt.indexed) if (d.playerId == bottom) (i, d.card)],
                         thrownIndex: _thrownIndex,
                         deckCenter: _deckCenter,
@@ -478,8 +479,9 @@ class _Rule extends StatelessWidget {
       );
 }
 
-class _Seat extends StatelessWidget {
-  const _Seat({
+class KartaSeat extends StatelessWidget {
+  const KartaSeat({
+    super.key,
     this.userId,
     this.isMe = false,
     required this.name,
@@ -562,14 +564,7 @@ class _Seat extends StatelessWidget {
               ],
               if (reaction != null) ...[
                 const SizedBox(width: 8),
-                TweenAnimationBuilder<double>(
-                  key: ValueKey(reactionSeq),
-                  tween: Tween(begin: 0.4, end: 1),
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.elasticOut,
-                  builder: (context, s, child) => Transform.scale(scale: s, child: child),
-                  child: Text(reaction!, style: const TextStyle(fontSize: 18)),
-                ),
+                ReactionBubble(key: ValueKey(reactionSeq), text: reaction!, compact: true),
               ],
             ]),
           ),
@@ -619,8 +614,8 @@ class _Seat extends StatelessWidget {
 }
 
 /// One player's cards this round, overlapped, newest on the right.
-class _Lane extends StatelessWidget {
-  const _Lane({required this.cards, required this.deckCenter, this.thrownIndex, this.winning});
+class KartaLane extends StatelessWidget {
+  const KartaLane({super.key, required this.cards, required this.deckCenter, this.thrownIndex, this.winning});
 
   /// This player's cards with their place in the deal (oldest first).
   final List<(int, KartaCard)> cards;
@@ -668,8 +663,8 @@ class _Lane extends StatelessWidget {
 /// release (or flick it toward a lane) to lat it. While the chooser picks a
 /// rank, the dealer gets a small Shuffle button; a shuffle (mine or the
 /// dealer's) riffles the deck on both phones.
-class _Deck extends StatefulWidget {
-  const _Deck({
+class KartaDeck extends StatefulWidget {
+  const KartaDeck({
     super.key,
     required this.cardsLeft,
     required this.enabled,
@@ -692,10 +687,10 @@ class _Deck extends StatefulWidget {
   final int shufflesLeft;
 
   @override
-  State<_Deck> createState() => _DeckState();
+  State<KartaDeck> createState() => _DeckState();
 }
 
-class _DeckState extends State<_Deck> with SingleTickerProviderStateMixin {
+class _DeckState extends State<KartaDeck> with SingleTickerProviderStateMixin {
   late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
   bool _pressed = false;
   bool _shuffling = false;
@@ -707,7 +702,7 @@ class _DeckState extends State<_Deck> with SingleTickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(covariant _Deck oldWidget) {
+  void didUpdateWidget(covariant KartaDeck oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.enabled != widget.enabled) _syncGlow();
     if (oldWidget.shuffleSeq != widget.shuffleSeq) _shuffling = true;
@@ -882,8 +877,8 @@ class _DeckChip extends StatelessWidget {
 }
 
 /// The called rank as a big glowing card (face down until it is called).
-class _CalledRank extends StatelessWidget {
-  const _CalledRank({required this.rank, required this.caller, required this.left, required this.round});
+class KartaCalledRank extends StatelessWidget {
+  const KartaCalledRank({super.key, required this.rank, required this.caller, required this.left, required this.round});
   final String? rank;
   final String? caller;
   final int? left;

@@ -16,14 +16,23 @@ import 'package:friends_game_app/features/payments/data/payment_repository.dart'
 import 'package:friends_game_app/features/payments/domain/payment.dart';
 import 'package:friends_game_app/features/payments/domain/telebirr_sms.dart';
 import 'package:friends_game_app/features/payments/presentation/controllers/payment_controller.dart';
+import 'package:friends_game_app/features/wallet/presentation/add_funds_to_play.dart';
+import 'package:friends_game_app/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
 /// Deposit in two steps: choose how you pay, then send and confirm. Step two
 /// shows the number to send to (one copy icon, the receiver's name under it),
 /// then, for telebirr, two ways to confirm: paste the whole SMS (the app reads
 /// the transaction number and amount) or type them (Regular).
+///
+/// Opened for a game ([needMinor], see [depositFor]): the missing amount is
+/// filled in, and the screen goes back to the game (with true) by itself once
+/// the balance covers it.
 class DepositScreen extends ConsumerStatefulWidget {
-  const DepositScreen({super.key});
+  const DepositScreen({super.key, this.needMinor});
+
+  /// The balance a game needs (a stake), if a game opened this screen.
+  final int? needMinor;
 
   @override
   ConsumerState<DepositScreen> createState() => _DepositScreenState();
@@ -42,6 +51,18 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
   TelebirrSms _parsed = TelebirrSms.parse('');
   String? _preview;
   bool _previewing = false;
+
+  /// What a game still needs, in minor units (0: nothing, or not from a game).
+  int _shortMinor = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final need = widget.needMinor;
+    if (need == null) return;
+    _shortMinor = shortfallMinor(need, ref.read(walletControllerProvider).wallet?.availableBalance);
+    if (_shortMinor > 0) _amount.text = '${_shortMinor ~/ 100}';
+  }
 
   @override
   void dispose() {
@@ -126,6 +147,14 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     };
     if (latest != null && !latest.canCheck) pending.remove(latest.id);
 
+    // From a game: back to it as soon as the balance covers what it needs.
+    final need = widget.needMinor;
+    if (need != null) {
+      ref.listen(walletControllerProvider.select((s) => s.wallet?.availableBalance), (_, balance) {
+        if (balance != null && balance >= BigInt.from(need) && context.canPop()) context.pop(true);
+      });
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.depositTitle), actions: [
         IconButton(tooltip: context.l10n.depositHistory, icon: const Icon(Icons.history_rounded), onPressed: () => context.push('/deposit-history')),
@@ -134,6 +163,10 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 8, AppSpacing.screen, AppSpacing.screen),
           children: [
+            if (_shortMinor > 0) ...[
+              _Banner(message: context.l10n.depositToPlay(MoneyFormatter.compactEtb(_shortMinor)), icon: Icons.sports_esports_outlined, neutral: true),
+              const SizedBox(height: 12),
+            ],
             if (attempts.hasError)
               TextButton.icon(
                 onPressed: () => ref.invalidate(activeDepositAttemptsProvider),

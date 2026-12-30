@@ -1092,6 +1092,18 @@ abstract class AppLocalizations {
   /// **'Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.'**
   String get ludoSixToStartText;
 
+  /// No description provided for @ludoEntryHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More sixes for everyone'**
+  String get ludoEntryHelpTitle;
+
+  /// No description provided for @ludoEntryHelpText.
+  ///
+  /// In en, this message translates to:
+  /// **'The longer you go without a six, the likelier it is on your next turn: 1 in 6, then 20%, 25%, 30% and 35%. Until your first token is out it can reach 40%. Never certain. Any six starts it again at 1 in 6. Extra rolls and the roll to start are always 1 in 6. The same for every player.'**
+  String get ludoEntryHelpText;
+
   /// No description provided for @lobbyRequestCancelled.
   ///
   /// In en, this message translates to:
@@ -1211,6 +1223,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add funds'**
   String get addFunds;
+
+  /// No description provided for @fundsShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough balance'**
+  String get fundsShortTitle;
+
+  /// No description provided for @fundsShortText.
+  ///
+  /// In en, this message translates to:
+  /// **'You need {need} more to play for {stake}. Your balance is {balance}.'**
+  String fundsShortText(String need, String stake, String balance);
+
+  /// No description provided for @fundsDepositAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit {amount}'**
+  String fundsDepositAmount(String amount);
+
+  /// No description provided for @depositToPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least {amount} to play. You\'ll go back to the game as soon as it\'s in your balance.'**
+  String depositToPlay(String amount);
 
   /// No description provided for @lobbyNeedForRound.
   ///
@@ -3828,6 +3864,24 @@ abstract class AppLocalizations {
   /// **'No winner this time. Stakes are returned to both players.'**
   String get resultDrawText;
 
+  /// No description provided for @resultDrawFeeText.
+  ///
+  /// In en, this message translates to:
+  /// **'No winner this time. Each player gets the stake back, less their share of the platform fee.'**
+  String get resultDrawFeeText;
+
+  /// No description provided for @resultYourFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Your share of the fee'**
+  String get resultYourFee;
+
+  /// No description provided for @resultYouGetBack.
+  ///
+  /// In en, this message translates to:
+  /// **'You get back'**
+  String get resultYouGetBack;
+
   /// No description provided for @resultConfirmedYours.
   ///
   /// In en, this message translates to:
@@ -5097,7 +5151,7 @@ abstract class AppLocalizations {
   /// No description provided for @damaRuleDrawText.
   ///
   /// In en, this message translates to:
-  /// **'20 moves each with no capture and no man moving is a draw; stakes are returned.'**
+  /// **'No capture and no man moving for 15 moves each is a draw. If the side with fewer pieces has 3 or less with a king: 10 moves each. The same pieces (3 or less each) and the same kings: 5 moves each. 1 king against 2 kings: 5 moves each. 1 king against 1 king: at once. You get your stake back, less the platform fee on it.'**
   String get damaRuleDrawText;
 
   /// No description provided for @bannerDraw.
@@ -5169,7 +5223,7 @@ abstract class AppLocalizations {
   /// No description provided for @damaDrawRule.
   ///
   /// In en, this message translates to:
-  /// **'Draw: 20 moves each without a capture. Stakes are returned.'**
+  /// **'Draw: too many moves without a capture.'**
   String get damaDrawRule;
 
   /// No description provided for @matchFinished.
@@ -5195,6 +5249,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sending your move…'**
   String get sendingMove;
+
+  /// No description provided for @captureRuleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Capturing'**
+  String get captureRuleLabel;
+
+  /// No description provided for @captureMust.
+  ///
+  /// In en, this message translates to:
+  /// **'Must capture'**
+  String get captureMust;
+
+  /// No description provided for @captureFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture optional'**
+  String get captureFree;
+
+  /// No description provided for @captureFreeRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Capturing is optional: play another move if you like, or stop after any capture.'**
+  String get captureFreeRule;
+
+  /// No description provided for @bannerMayCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'YOU CAN CAPTURE'**
+  String get bannerMayCapture;
+
+  /// No description provided for @damaCaptureOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture, or play another move.'**
+  String get damaCaptureOptional;
+
+  /// No description provided for @damaChainMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} taken. You can take more.'**
+  String damaChainMore(int n);
+
+  /// No description provided for @damaStopHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop here'**
+  String get damaStopHere;
+
+  /// No description provided for @damaChainTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the next square, or stop here.'**
+  String get damaChainTap;
+
+  /// No description provided for @damaRuleFreeText.
+  ///
+  /// In en, this message translates to:
+  /// **'You may capture or play another move. After a capture you can stop or take more. If time runs out, the captures you made count.'**
+  String get damaRuleFreeText;
 
   /// No description provided for @damaCaptureMost.
   ///
@@ -5673,25 +5787,25 @@ abstract class AppLocalizations {
   /// No description provided for @viewTimeline.
   ///
   /// In en, this message translates to:
-  /// **'View match timeline'**
+  /// **'Watch replay'**
   String get viewTimeline;
 
   /// No description provided for @matchTimeline.
   ///
   /// In en, this message translates to:
-  /// **'Match timeline'**
+  /// **'Replay'**
   String get matchTimeline;
 
   /// No description provided for @timelineLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load the match timeline.'**
+  /// **'Could not load the replay.'**
   String get timelineLoadFailed;
 
   /// No description provided for @timelineEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No replay events were recorded for this match.'**
+  /// **'Moves are kept for 30 days, and for 1 day in practice.'**
   String get timelineEmpty;
 
   /// No description provided for @navHistory.
@@ -5855,6 +5969,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop'**
   String get lobbyStop;
+
+  /// No description provided for @replayGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This replay is no longer available'**
+  String get replayGone;
+
+  /// No description provided for @filterHuman.
+  ///
+  /// In en, this message translates to:
+  /// **'Human'**
+  String get filterHuman;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @filterAllResults.
+  ///
+  /// In en, this message translates to:
+  /// **'All results'**
+  String get filterAllResults;
+
+  /// No description provided for @noMatchesFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches for this filter'**
+  String get noMatchesFiltered;
+
+  /// No description provided for @replayPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get replayPlay;
+
+  /// No description provided for @replayPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get replayPause;
+
+  /// No description provided for @replayPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous move'**
+  String get replayPrevious;
+
+  /// No description provided for @replayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next move'**
+  String get replayNext;
+
+  /// No description provided for @replayStart.
+  ///
+  /// In en, this message translates to:
+  /// **'To the start'**
+  String get replayStart;
+
+  /// No description provided for @replayEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'To the end'**
+  String get replayEnd;
+
+  /// No description provided for @replaySpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get replaySpeed;
 }
 
 class _AppLocalizationsDelegate

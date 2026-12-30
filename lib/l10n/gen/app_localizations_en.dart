@@ -548,6 +548,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.';
 
   @override
+  String get ludoEntryHelpTitle => 'More sixes for everyone';
+
+  @override
+  String get ludoEntryHelpText =>
+      'The longer you go without a six, the likelier it is on your next turn: 1 in 6, then 20%, 25%, 30% and 35%. Until your first token is out it can reach 40%. Never certain. Any six starts it again at 1 in 6. Extra rolls and the roll to start are always 1 in 6. The same for every player.';
+
+  @override
   String get lobbyRequestCancelled => 'Your game request will be cancelled.';
 
   @override
@@ -623,6 +630,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addFunds => 'Add funds';
+
+  @override
+  String get fundsShortTitle => 'Not enough balance';
+
+  @override
+  String fundsShortText(String need, String stake, String balance) {
+    return 'You need $need more to play for $stake. Your balance is $balance.';
+  }
+
+  @override
+  String fundsDepositAmount(String amount) {
+    return 'Deposit $amount';
+  }
+
+  @override
+  String depositToPlay(String amount) {
+    return 'Add at least $amount to play. You\'ll go back to the game as soon as it\'s in your balance.';
+  }
 
   @override
   String lobbyNeedForRound(String amount) {
@@ -2213,6 +2238,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'No winner this time. Stakes are returned to both players.';
 
   @override
+  String get resultDrawFeeText =>
+      'No winner this time. Each player gets the stake back, less their share of the platform fee.';
+
+  @override
+  String get resultYourFee => 'Your share of the fee';
+
+  @override
+  String get resultYouGetBack => 'You get back';
+
+  @override
   String get resultConfirmedYours => 'Your result is confirmed by the server.';
 
   @override
@@ -2940,7 +2975,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get damaRuleDrawText =>
-      '20 moves each with no capture and no man moving is a draw; stakes are returned.';
+      'No capture and no man moving for 15 moves each is a draw. If the side with fewer pieces has 3 or less with a king: 10 moves each. The same pieces (3 or less each) and the same kings: 5 moves each. 1 king against 2 kings: 5 moves each. 1 king against 1 king: at once. You get your stake back, less the platform fee on it.';
 
   @override
   String get bannerDraw => 'DRAW';
@@ -2984,8 +3019,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get damaResignedYou => 'You resigned.';
 
   @override
-  String get damaDrawRule =>
-      'Draw: 20 moves each without a capture. Stakes are returned.';
+  String get damaDrawRule => 'Draw: too many moves without a capture.';
 
   @override
   String get matchFinished => 'Match finished.';
@@ -3000,6 +3034,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendingMove => 'Sending your move…';
+
+  @override
+  String get captureRuleLabel => 'Capturing';
+
+  @override
+  String get captureMust => 'Must capture';
+
+  @override
+  String get captureFree => 'Capture optional';
+
+  @override
+  String get captureFreeRule =>
+      'Capturing is optional: play another move if you like, or stop after any capture.';
+
+  @override
+  String get bannerMayCapture => 'YOU CAN CAPTURE';
+
+  @override
+  String get damaCaptureOptional => 'Capture, or play another move.';
+
+  @override
+  String damaChainMore(int n) {
+    return '$n taken. You can take more.';
+  }
+
+  @override
+  String get damaStopHere => 'Stop here';
+
+  @override
+  String get damaChainTap => 'Tap the next square, or stop here.';
+
+  @override
+  String get damaRuleFreeText =>
+      'You may capture or play another move. After a capture you can stop or take more. If time runs out, the captures you made count.';
 
   @override
   String get damaCaptureMost => 'Capture is compulsory: take the most pieces.';
@@ -3258,16 +3326,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settlement => 'Settlement';
 
   @override
-  String get viewTimeline => 'View match timeline';
+  String get viewTimeline => 'Watch replay';
 
   @override
-  String get matchTimeline => 'Match timeline';
+  String get matchTimeline => 'Replay';
 
   @override
-  String get timelineLoadFailed => 'Could not load the match timeline.';
+  String get timelineLoadFailed => 'Could not load the replay.';
 
   @override
-  String get timelineEmpty => 'No replay events were recorded for this match.';
+  String get timelineEmpty =>
+      'Moves are kept for 30 days, and for 1 day in practice.';
 
   @override
   String get navHistory => 'History';
@@ -3355,4 +3424,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lobbyStop => 'Stop';
+
+  @override
+  String get replayGone => 'This replay is no longer available';
+
+  @override
+  String get filterHuman => 'Human';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterAllResults => 'All results';
+
+  @override
+  String get noMatchesFiltered => 'No matches for this filter';
+
+  @override
+  String get replayPlay => 'Play';
+
+  @override
+  String get replayPause => 'Pause';
+
+  @override
+  String get replayPrevious => 'Previous move';
+
+  @override
+  String get replayNext => 'Next move';
+
+  @override
+  String get replayStart => 'To the start';
+
+  @override
+  String get replayEnd => 'To the end';
+
+  @override
+  String get replaySpeed => 'Speed';
 }

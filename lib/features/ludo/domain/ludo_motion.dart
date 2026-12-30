@@ -5,13 +5,12 @@ import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 /// server's; a missing or unusable value keeps its default.
 class LudoMotionConfig {
   const LudoMotionConfig({
-    this.step = 0.19,
-    this.settle = 0.16,
-    this.dice = 0.65,
-    this.home = 0.7,
-    this.captureHit = 0.25,
-    this.captureFlight = 0.8,
-    this.turn = 0.35,
+    this.step = 0.13,
+    this.settle = 0.08,
+    this.dice = 0.5,
+    this.captureHit = 0.75,
+    this.captureFlight = 0.65,
+    this.turn = 0.25,
     this.extraRoll = 0.4,
     this.notice = 1.4,
     this.out = 1.8,
@@ -25,10 +24,7 @@ class LudoMotionConfig {
   final double settle;
   final double dice;
 
-  /// A token arriving home.
-  final double home;
-
-  /// Send-back: the captured token shakes ([captureHit]), then arcs home.
+  /// Send-back: the captured token is bumped and dizzy ([captureHit]), then flies home.
   final double captureHit;
   final double captureFlight;
 
@@ -59,7 +55,6 @@ class LudoMotionConfig {
       step: read('stepSeconds', d.step, 0.08, 0.6),
       settle: read('settleSeconds', d.settle, 0, 0.6),
       dice: read('diceSeconds', d.dice, 0.3, 2),
-      home: read('homeSeconds', d.home, 0.2, 2),
       captureHit: read('captureHitSeconds', d.captureHit, 0, 1),
       captureFlight: read('captureFlightSeconds', d.captureFlight, 0.2, 2),
       turn: read('turnSeconds', d.turn, 0, 1.5),
@@ -76,7 +71,6 @@ class LudoMotionConfig {
         'stepSeconds': step,
         'settleSeconds': settle,
         'diceSeconds': dice,
-        'homeSeconds': home,
         'captureHitSeconds': captureHit,
         'captureFlightSeconds': captureFlight,
         'turnSeconds': turn,
@@ -107,7 +101,6 @@ abstract final class LudoMotion {
   static Duration get stepDuration => _scaled(config.step);
   static Duration get settle => _scaled(config.settle);
   static Duration get diceRoll => _scaled(config.dice);
-  static Duration get home => _scaled(config.home);
   static Duration get captureHit => _scaled(config.captureHit);
   static Duration get captureFlight => _scaled(config.captureFlight);
   static Duration get turn => _scaled(config.turn);

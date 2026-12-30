@@ -10,6 +10,7 @@ class GameVariant {
     required this.gameCode,
     required this.rulesVersion,
     this.isDefault = false,
+    this.baseRules,
   });
 
   /// LUDO, DAMA, …
@@ -18,16 +19,44 @@ class GameVariant {
   /// The server rules version of stakes of this type.
   final String rulesVersion;
 
-  /// The name players know it by (in Amharic: the type's own name).
-  String get name => _texts(appL10n).name;
+  /// Dama with free capture (መብላት በምርጫ): the rules version of the same type
+  /// with compulsory capture. Null for every other type.
+  final String? baseRules;
+
+  /// Capturing is optional and may stop after any jump.
+  bool get freeCapture => baseRules != null;
+
+  /// Dama only: players also choose between compulsory and free capture.
+  bool get hasCaptureChoice => gameCode == 'DAMA';
+
+  /// The type itself, with compulsory capture (this one when it already is).
+  GameVariant get type => freeCapture ? GameVariants.find(baseRules)! : this;
+
+  /// The same type with [free] or compulsory capture (games without the
+  /// choice: this one).
+  GameVariant withCapture({required bool free}) =>
+      free ? GameVariants.freeCaptureOf(type) ?? this : type;
+
+  /// The type's own name (in Amharic: the one players know it by).
+  String get typeName => _texts(appL10n).name;
+
+  /// [typeName], and free capture when it is.
+  String get name => freeCapture ? '$typeName · ${appL10n.captureFree}' : typeName;
 
   /// Short description under the name.
   String get hint => _texts(appL10n).hint;
 
-  /// What differs, in a sentence (rules sheets, requests).
-  String get rule => _texts(appL10n).rule;
+  /// What the type changes, in a sentence.
+  String get typeRule => _texts(appL10n).rule;
 
-  ({String name, String hint, String rule}) _texts(AppLocalizations l) => switch (rulesVersion) {
+  /// [typeRule] and, in Dama, whether capturing is compulsory (requests).
+  String get rule => switch ((hasCaptureChoice, freeCapture)) {
+        (false, _) => typeRule,
+        (_, true) => '$typeRule ${appL10n.captureFreeRule}',
+        _ => '$typeRule ${appL10n.damaCaptureCompulsory}',
+      };
+
+  ({String name, String hint, String rule}) _texts(AppLocalizations l) => switch (baseRules ?? rulesVersion) {
         'DAMA_ET_FORWARD_V1' => (name: l.variantDamaForwardName, hint: l.variantDamaForwardHint, rule: l.variantDamaForwardRule),
         'DAMA_ET_V1' => (name: l.variantDamaClassicName, hint: l.variantDamaClassicHint, rule: l.variantDamaClassicRule),
         'LUDO_NO_CAPTURE_V1' => (name: l.variantLudoNoCaptureName, hint: l.variantLudoNoCaptureHint, rule: l.variantLudoNoCaptureRule),
@@ -61,6 +90,27 @@ abstract final class GameVariants {
     rulesVersion: 'DAMA_ET_V1',
     isDefault: true,
   );
+
+  // The same two with free capture: a second choice, not listed as types.
+  static const damaForwardFree = GameVariant(
+    gameCode: 'DAMA',
+    rulesVersion: 'DAMA_ET_FORWARD_FREE_V1',
+    baseRules: 'DAMA_ET_FORWARD_V1',
+  );
+  static const damaClassicFree = GameVariant(
+    gameCode: 'DAMA',
+    rulesVersion: 'DAMA_ET_FREE_V1',
+    baseRules: 'DAMA_ET_V1',
+  );
+  static const _freeCapture = [damaForwardFree, damaClassicFree];
+
+  /// [type] with free capture; null for a type without that choice.
+  static GameVariant? freeCaptureOf(GameVariant type) {
+    for (final variant in _freeCapture) {
+      if (variant.baseRules == type.rulesVersion) return variant;
+    }
+    return null;
+  }
 
   // Ludo: what happens when a token lands on an opponent.
   static const ludoClassic = GameVariant(
@@ -100,7 +150,7 @@ abstract final class GameVariants {
   /// The type of a rules version; null for a version that isn't a named type.
   static GameVariant? find(String? rulesVersion) {
     if (rulesVersion == null) return null;
-    for (final variants in _byGame.values) {
+    for (final variants in [..._byGame.values, _freeCapture]) {
       for (final variant in variants) {
         if (variant.rulesVersion == rulesVersion) return variant;
       }

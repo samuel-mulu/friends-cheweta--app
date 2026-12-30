@@ -77,6 +77,88 @@ void main() {
     });
   });
 
+  group('my move walks at the tap, before the server answers', () {
+    // RED-1 at 3 to 9, where YELLOW-1 stands.
+    LudoMoveResolution move({List<String> captured = const []}) => LudoMoveResolution.fromJson(
+        (moveEvent(playerId: 'me', tokenId: 'RED-1', color: 'RED', from: 3, to: 9, dice: 6, captured: captured).data['move'] as Map)
+            .cast<String, dynamic>());
+    void tap({List<String> captured = const []}) {
+      timeline().seed(snapshotWith(red: [3, -1], yellow: [35, -1], turnPhase: 'WAITING_FOR_MOVE', dice: 6, legal: ['RED-1']));
+      timeline().startLocalMove(move(captured: captured));
+    }
+
+    void confirm({List<String> captured = const []}) => timeline().enqueue(
+        moveEvent(playerId: 'me', tokenId: 'RED-1', color: 'RED', from: 3, to: 9, dice: 6, captured: captured, version: 8));
+
+    test('confirmed while walking: one walk, then the send-back', () {
+      fakeAsync((async) {
+        tap(captured: ['YELLOW-1']);
+        final walk = state().current;
+        expect(walk, isA<LudoMoveScene>());
+        confirm(captured: ['YELLOW-1']);
+        expect(state().current, same(walk));
+        timeline().completeScene(state().sequence);
+        expect(state().current, isA<LudoCaptureScene>());
+        expect(progressOf('RED-1'), 9);
+        expect(progressOf('YELLOW-1'), 35);
+        timeline().completeScene(state().sequence);
+        expect(state().idle, isTrue);
+        expect(progressOf('YELLOW-1'), -1);
+        expect(state().presented!.game.version, 8);
+        expect(state().localTokenId, isNull);
+      });
+    });
+
+    test('confirmed after the walk: it does not walk again', () {
+      fakeAsync((async) {
+        tap();
+        timeline().completeScene(state().sequence);
+        expect(progressOf('RED-1'), 9);
+        expect(state().localTokenId, 'RED-1'); // no taps until the server confirms
+        confirm();
+        expect(state().idle, isTrue);
+        expect(state().localTokenId, isNull);
+        expect(state().presented!.game.version, 8);
+      });
+    });
+
+    test('refused: the token is back where it was, walking or landed', () {
+      fakeAsync((async) {
+        for (final landed in [false, true]) {
+          tap();
+          if (landed) timeline().completeScene(state().sequence);
+          timeline().cancelLocalMove();
+          expect(state().idle, isTrue);
+          expect(progressOf('RED-1'), 3);
+          expect(state().localTokenId, isNull);
+          async.elapse(const Duration(seconds: 5));
+          expect(progressOf('RED-1'), 3);
+        }
+      });
+    });
+
+    test('the server played another token (time ran out): that one is shown', () {
+      fakeAsync((async) {
+        tap();
+        timeline().enqueue(moveEvent(playerId: 'me', tokenId: 'RED-2', color: 'RED', from: -1, to: 0, dice: 6, version: 8));
+        expect(progressOf('RED-1'), 3);
+        timeline().completeScene(state().sequence);
+        expect(progressOf('RED-1'), 3);
+        expect(progressOf('RED-2'), 0);
+      });
+    });
+
+    test('a late refusal changes nothing once confirmed', () {
+      fakeAsync((async) {
+        tap();
+        confirm();
+        timeline().cancelLocalMove();
+        timeline().completeScene(state().sequence);
+        expect(progressOf('RED-1'), 9);
+      });
+    });
+  });
+
   test('a widget that never reports is finished by the safety timer', () {
     fakeAsync((async) {
       timeline().seed(snapshotWith());
@@ -101,7 +183,7 @@ void main() {
   test('a backlog plays fast and never skips a walk', () {
     fakeAsync((async) {
       timeline().seed(snapshotWith(red: [0, -1]));
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 7; i++) {
         timeline().enqueue(moveEvent(playerId: 'me', tokenId: 'RED-1', color: 'RED', from: i * 6, to: (i + 1) * 6, dice: 6, version: 8 + i));
       }
       expect(state().isCatchingUp, isTrue);
@@ -114,8 +196,8 @@ void main() {
         walks++;
         timeline().completeScene(state().sequence);
       }
-      expect(walks, 5);
-      expect(progressOf('RED-1'), 30);
+      expect(walks, 7);
+      expect(progressOf('RED-1'), 42);
       expect(state().isCatchingUp, isFalse);
       expect(state().speedFactor, 1.0);
     });
@@ -184,15 +266,13 @@ void main() {
     });
   });
 
-  test('a move home adds a finish scene after the walk', () {
+  test('a move home is only the walk: no celebration, no wait', () {
     fakeAsync((async) {
       timeline().seed(snapshotWith(red: [55, -1]));
       timeline().enqueue(moveEvent(playerId: 'me', tokenId: 'RED-1', color: 'RED', from: 55, to: 56, dice: 1));
       expect(state().current, isA<LudoMoveScene>());
       timeline().completeScene(state().sequence);
-      expect(state().current, isA<LudoFinishScene>());
       expect(state().presented!.game.tokenById('RED-1')!.state, LudoTokenState.finished);
-      async.elapse(const Duration(milliseconds: 800));
       expect(state().idle, isTrue);
     });
   });

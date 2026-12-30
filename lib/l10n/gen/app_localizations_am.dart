@@ -538,6 +538,13 @@ class AppLocalizationsAm extends AppLocalizations {
       'ጠጠር የሚያወጣው 6 ብቻ ነው። በአንድ ተራ አንድ ጊዜ ይጣላል፤ 6፣ መመለስ ወይም ጠጠር ቤት ማስገባት ሌላ ዕድል ይሰጣል። ተከታታይ ሶስት 6 ተራውን ያበቃል።';
 
   @override
+  String get ludoEntryHelpTitle => 'ለሁሉም ተጨማሪ 6';
+
+  @override
+  String get ludoEntryHelpText =>
+      '6 ሳይጥሉ በቆዩ ቁጥር በሚቀጥለው ተራዎ 6 የመጣል ዕድሉ ይጨምራል፦ ከ6 አንድ፣ ከዚያ 20%፣ 25%፣ 30% እና 35%። የመጀመሪያ ጠጠርዎ እስኪወጣ ድረስ እስከ 40% ሊደርስ ይችላል። እርግጠኛ አይደለም። 6 ሲጥሉ እንደገና ከ6 አንድ ይጀምራል። ተጨማሪ ውርወራዎች እና የመጀመሪያው ማን ይጀምራል ውርወራ ሁልጊዜ ከ6 አንድ ናቸው። ለሁሉም ተጫዋች አንድ ነው።';
+
+  @override
   String get lobbyRequestCancelled => 'የጨዋታ ጥያቄዎ ይሰረዛል።';
 
   @override
@@ -613,6 +620,24 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get addFunds => 'ገንዘብ ጨምር';
+
+  @override
+  String get fundsShortTitle => 'በቂ ቀሪ ሂሳብ የለም';
+
+  @override
+  String fundsShortText(String need, String stake, String balance) {
+    return 'በ$stake ለመጫወት ተጨማሪ $need ያስፈልግዎታል። ቀሪ ሂሳብዎ $balance ነው።';
+  }
+
+  @override
+  String fundsDepositAmount(String amount) {
+    return '$amount ያስገቡ';
+  }
+
+  @override
+  String depositToPlay(String amount) {
+    return 'ለመጫወት ቢያንስ $amount ያስገቡ። ሂሳብዎ ላይ እንደገባ ወደ ጨዋታው ይመለሳሉ።';
+  }
 
   @override
   String lobbyNeedForRound(String amount) {
@@ -2173,6 +2198,16 @@ class AppLocalizationsAm extends AppLocalizations {
   String get resultDrawText => 'በዚህ ጊዜ አሸናፊ የለም። መጠኖቹ ለሁለቱም ተጫዋቾች ተመልሰዋል።';
 
   @override
+  String get resultDrawFeeText =>
+      'በዚህ ጊዜ አሸናፊ የለም። እያንዳንዱ ተጫዋች የአገልግሎት ክፍያ ድርሻው ተቀንሶ መጠኑ ይመለስለታል።';
+
+  @override
+  String get resultYourFee => 'የእርስዎ የክፍያ ድርሻ';
+
+  @override
+  String get resultYouGetBack => 'የሚመለስልዎት';
+
+  @override
   String get resultConfirmedYours => 'ውጤትዎ በሰርቨሩ ተረጋግጧል።';
 
   @override
@@ -2878,7 +2913,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get damaRuleDrawText =>
-      'እያንዳንዳቸው 20 እንቅስቃሴዎች ያለ መብላት እና ያለ ተራ ጠጠር እንቅስቃሴ አቻ ነው፤ መጠኖቹ ይመለሳሉ።';
+      'እያንዳንዳቸው 15 እንቅስቃሴዎች ያለ መብላት እና ያለ ተራ ጠጠር እንቅስቃሴ አቻ ነው። ያነሰ ጠጠር ያለው ተጫዋች ንጉሥን ጨምሮ 3 ወይም ከዚያ በታች ካለው፦ እያንዳንዳቸው 10 እንቅስቃሴዎች። እኩል ጠጠር (እያንዳንዳቸው 3 ወይም ከዚያ በታች) እና እኩል ንጉሥ፦ እያንዳንዳቸው 5 እንቅስቃሴዎች። 1 ንጉሥ ከ2 ንጉሦች ጋር፦ እያንዳንዳቸው 5 እንቅስቃሴዎች። 1 ንጉሥ ከ1 ንጉሥ ጋር፦ ወዲያውኑ። የአገልግሎት ክፍያው ተቀንሶ መጠንዎ ይመለስልዎታል።';
 
   @override
   String get bannerDraw => 'አቻ';
@@ -2922,7 +2957,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get damaResignedYou => 'አቋርጠዋል።';
 
   @override
-  String get damaDrawRule => 'አቻ፤ እያንዳንዳቸው 20 እንቅስቃሴዎች ያለ መብላት። መጠኖቹ ይመለሳሉ።';
+  String get damaDrawRule => 'አቻ፤ ያለ መብላት ብዙ እንቅስቃሴዎች ተደርገዋል።';
 
   @override
   String get matchFinished => 'ጨዋታው አብቅቷል።';
@@ -2937,6 +2972,40 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get sendingMove => 'እንቅስቃሴዎን በመላክ ላይ…';
+
+  @override
+  String get captureRuleLabel => 'መብላት';
+
+  @override
+  String get captureMust => 'መብላት ግዴታ';
+
+  @override
+  String get captureFree => 'መብላት በምርጫ';
+
+  @override
+  String get captureFreeRule =>
+      'መብላት ግዴታ አይደለም፤ ሌላ እንቅስቃሴ መጫወት ወይም ከበሉ በኋላ ማቆም ይችላሉ።';
+
+  @override
+  String get bannerMayCapture => 'መብላት ይችላሉ';
+
+  @override
+  String get damaCaptureOptional => 'ይብሉ፣ ወይም ሌላ ይጫወቱ።';
+
+  @override
+  String damaChainMore(int n) {
+    return '$n በልተዋል። ሌላም መብላት ይችላሉ።';
+  }
+
+  @override
+  String get damaStopHere => 'እዚህ አቁም';
+
+  @override
+  String get damaChainTap => 'ቀጣዩን ቦታ ይንኩ፣ ወይም እዚህ ያቁሙ።';
+
+  @override
+  String get damaRuleFreeText =>
+      'መብላት ወይም ሌላ እንቅስቃሴ መጫወት ይችላሉ። ከበሉ በኋላ ማቆም ወይም መቀጠል ይችላሉ። ጊዜው ካለቀ የበሉት ይቆጠራል።';
 
   @override
   String get damaCaptureMost => 'መብላት ግዴታ ነው፤ ብዙ ጠጠሮችን ይብሉ።';
@@ -3192,16 +3261,16 @@ class AppLocalizationsAm extends AppLocalizations {
   String get settlement => 'ክፍያ';
 
   @override
-  String get viewTimeline => 'የጨዋታውን የጊዜ ሰሌዳ ይመልከቱ';
+  String get viewTimeline => 'ጨዋታውን እንደገና ይመልከቱ';
 
   @override
-  String get matchTimeline => 'የጨዋታ የጊዜ ሰሌዳ';
+  String get matchTimeline => 'ድጋሚ እይታ';
 
   @override
-  String get timelineLoadFailed => 'የጨዋታውን የጊዜ ሰሌዳ መጫን አልተቻለም።';
+  String get timelineLoadFailed => 'ድጋሚ እይታውን መጫን አልተቻለም።';
 
   @override
-  String get timelineEmpty => 'ለዚህ ጨዋታ የተመዘገበ ክስተት የለም።';
+  String get timelineEmpty => 'እንቅስቃሴዎች ለ30 ቀናት፣ በልምምድ ደግሞ ለ1 ቀን ይቀመጣሉ።';
 
   @override
   String get navHistory => 'ታሪክ';
@@ -3288,4 +3357,40 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get lobbyStop => 'አቁም';
+
+  @override
+  String get replayGone => 'ይህ ድጋሚ እይታ ከእንግዲህ የለም';
+
+  @override
+  String get filterHuman => 'ከሰው ጋር';
+
+  @override
+  String get filterAll => 'ሁሉም';
+
+  @override
+  String get filterAllResults => 'ሁሉም ውጤቶች';
+
+  @override
+  String get noMatchesFiltered => 'ለዚህ ምርጫ ምንም ጨዋታ የለም';
+
+  @override
+  String get replayPlay => 'አጫውት';
+
+  @override
+  String get replayPause => 'ለአፍታ አቁም';
+
+  @override
+  String get replayPrevious => 'ያለፈው እንቅስቃሴ';
+
+  @override
+  String get replayNext => 'ቀጣይ እንቅስቃሴ';
+
+  @override
+  String get replayStart => 'ወደ መጀመሪያ';
+
+  @override
+  String get replayEnd => 'ወደ መጨረሻ';
+
+  @override
+  String get replaySpeed => 'ፍጥነት';
 }

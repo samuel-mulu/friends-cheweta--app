@@ -23,15 +23,15 @@ void main() {
   LudoTimelineState state() => container.read(ludoTimelineProvider);
 
   test('recommended timings until the admin sets any; bad values keep the recommended one', () {
-    expect(LudoMotion.stepDuration, const Duration(milliseconds: 190));
-    expect(LudoMotion.captureHit + LudoMotion.captureFlight, const Duration(milliseconds: 1050));
+    expect(LudoMotion.stepDuration, const Duration(milliseconds: 130));
+    expect(LudoMotion.captureHit + LudoMotion.captureFlight, const Duration(milliseconds: 1400));
     expect(LudoMotion.notice, const Duration(milliseconds: 1400));
 
     LudoMotion.config = LudoMotionConfig.fromJson({'stepSeconds': 0.25, 'captureFlightSeconds': 1, 'noticeSeconds': 99, 'turnSeconds': 'x'});
     expect(LudoMotion.stepDuration, const Duration(milliseconds: 250));
     expect(LudoMotion.captureFlight, const Duration(seconds: 1));
     expect(LudoMotion.notice, const Duration(milliseconds: 1400));
-    expect(LudoMotion.turn, const Duration(milliseconds: 350));
+    expect(LudoMotion.turn, const Duration(milliseconds: 250));
   });
 
   test('an opponent turn with a send-back plays at normal speed (it used to play 2.5× faster)', () {

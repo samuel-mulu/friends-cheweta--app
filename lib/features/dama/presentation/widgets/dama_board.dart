@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/features/dama/application/dama_selection.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
@@ -11,7 +12,8 @@ import 'package:friends_game_app/features/match/presentation/widgets/celebration
 ///
 /// No move hints: it never marks which pieces can move or where they can go.
 /// Only the player's own picks show (the tapped piece and, in a multi-capture,
-/// the landing squares chosen so far), plus the last move.
+/// the landing squares chosen so far), plus the last move. The one exception
+/// is free capture, where [canCapture] rings the pieces that could capture.
 class DamaBoard extends StatefulWidget {
   const DamaBoard({
     super.key,
@@ -21,6 +23,8 @@ class DamaBoard extends StatefulWidget {
     this.lastMove,
     this.lastMovePromoted = false,
     this.selection = DamaSelection.none,
+    this.pending,
+    this.canCapture = const {},
     this.onTapSquare,
     this.onHop,
     this.hopMs = 230,
@@ -32,6 +36,14 @@ class DamaBoard extends StatefulWidget {
   final DamaMove? lastMove;
   final bool lastMovePromoted;
   final DamaSelection selection;
+
+  /// Free capture: jumps I already made in a multi-capture that is still open
+  /// (or on its way to the server). Shown as played; the pieces taken stay
+  /// faint until the move ends, since they still block.
+  final DamaMove? pending;
+
+  /// Pieces to ring because they can capture (free capture only).
+  final Set<int> canCapture;
   final ValueChanged<int>? onTapSquare;
 
   /// Each landing during a move animation (true when that hop captured).
@@ -49,6 +61,9 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
   String? _fromBoard;
   DamaMove? _animating;
   int _lastHop = 0;
+
+  /// Hops of [_animating] already shown (an open multi-capture goes on from there).
+  int _startHop = 0;
   int? _crownBurstSquare;
   int _crownBurstSeq = 0;
 
@@ -65,14 +80,43 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
   void didUpdateWidget(DamaBoard old) {
     super.didUpdateWidget(old);
     final move = widget.lastMove;
+    final before = old.pending;
     if (widget.version > old.version && move != null && move != old.lastMove && old.board != widget.board) {
-      // A move arriving mid-animation starts from the board after the previous one.
-      _fromBoard = old.board;
-      _animating = move;
-      _lastHop = 0;
-      _move
-        ..duration = Duration(milliseconds: widget.hopMs * (move.path.length - 1))
-        ..forward(from: 0);
+      final shown = before != null && move.startsWith(before.path) ? before.path.length - 1 : 0;
+      if (shown == move.path.length - 1) {
+        // I saw every hop as I made it: let the last one end, then it's done.
+        if (_animating == null) _celebrateCrown(move);
+      } else {
+        // A move arriving mid-animation starts from the board after the previous one.
+        _start(move, old.board, shown);
+      }
+    } else if (widget.pending != before) {
+      final pending = widget.pending;
+      if (pending != null && (before == null || pending.startsWith(before.path))) {
+        _start(pending, widget.board, before == null ? 0 : before.path.length - 1);
+      } else {
+        // The move was refused: back to the server's board.
+        _move.stop();
+        _animating = null;
+        _fromBoard = null;
+      }
+    }
+  }
+
+  void _start(DamaMove move, String board, int shownHops) {
+    _fromBoard = board;
+    _animating = move;
+    _startHop = shownHops;
+    _lastHop = shownHops;
+    _move
+      ..duration = Duration(milliseconds: widget.hopMs * (move.path.length - 1 - shownHops))
+      ..forward(from: 0);
+  }
+
+  void _celebrateCrown(DamaMove? move) {
+    if (move != null && widget.lastMovePromoted && widget.lastMove == move) {
+      _crownBurstSquare = move.to;
+      _crownBurstSeq++;
     }
   }
 
@@ -80,7 +124,7 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
     final move = _animating;
     if (move == null) return;
     final hops = move.path.length - 1;
-    final reached = (_move.value * hops).floor().clamp(0, hops);
+    final reached = (_startHop + _move.value * (hops - _startHop)).floor().clamp(0, hops);
     while (_lastHop < reached) {
       _lastHop++;
       widget.onHop?.call(move.isCapture); // in a capture every hop takes a piece
@@ -90,10 +134,7 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
   void _finishMove() {
     final move = _animating;
     setState(() {
-      if (move != null && widget.lastMovePromoted && widget.lastMove == move) {
-        _crownBurstSquare = move.to;
-        _crownBurstSeq++;
-      }
+      _celebrateCrown(move);
       _animating = null;
       _fromBoard = null;
     });
@@ -127,7 +168,10 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
                         geometry: geometry,
                         board: _fromBoard ?? widget.board,
                         animating: _animating,
+                        startHop: _startHop,
                         progress: _move,
+                        pending: widget.pending,
+                        canCapture: widget.canCapture,
                         selection: widget.selection,
                         lastMove: _animating == null ? widget.lastMove : null,
                       ),
@@ -151,7 +195,10 @@ class _DamaBoardPainter extends CustomPainter {
     required this.geometry,
     required this.board,
     required this.animating,
+    required this.startHop,
     required this.progress,
+    required this.pending,
+    required this.canCapture,
     required this.selection,
     required this.lastMove,
   }) : super(repaint: progress);
@@ -159,7 +206,10 @@ class _DamaBoardPainter extends CustomPainter {
   final DamaBoardGeometry geometry;
   final String board;
   final DamaMove? animating;
+  final int startHop;
   final Animation<double> progress;
+  final DamaMove? pending;
+  final Set<int> canCapture;
   final DamaSelection selection;
   final DamaMove? lastMove;
 
@@ -176,9 +226,10 @@ class _DamaBoardPainter extends CustomPainter {
       }
     }
 
-    final moving = animating;
+    // The move on its way, or an open multi-capture resting on its last landing.
+    final moving = animating ?? pending;
     final hops = moving == null ? 0 : moving.path.length - 1;
-    final t = moving == null ? 0.0 : progress.value * hops;
+    final t = animating == null ? hops.toDouble() : startHop + progress.value * (hops - startHop);
 
     for (var square = 0; square < 64; square++) {
       final piece = DamaPiece.fromCell(board[square]);
@@ -187,12 +238,34 @@ class _DamaBoardPainter extends CustomPainter {
       if (moving != null) {
         final index = moving.captured.indexOf(square);
         // The i-th captured piece fades during hop i+1 (it stays until jumped).
-        if (index >= 0) opacity = (1 - (t - index).clamp(0.0, 1.0)).toDouble();
+        if (index >= 0) opacity = math.max(pending == null ? 0.0 : 0.25, 1 - (t - index).clamp(0.0, 1.0));
       }
       paintDamaPiece(canvas, g.center(square), radius, piece, opacity: opacity);
     }
 
-    if (selection.from case final from?) {
+    // Until I pick a piece: which ones can capture.
+    if (moving == null && selection.isEmpty) {
+      final ring = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = g.cell * 0.08
+        ..color = DamaPalette.target;
+      for (final square in canCapture) {
+        canvas.drawCircle(g.center(square), radius * 1.16, ring);
+      }
+    }
+
+    if (pending != null && animating == null) {
+      canvas.drawCircle(
+        g.center(pending!.to),
+        radius * 1.16,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = g.cell * 0.08
+          ..color = DamaPalette.target,
+      );
+    } else if (pending != null) {
+      // The piece is on its way: no ring until it lands.
+    } else if (selection.from case final from?) {
       canvas.drawCircle(
         g.center(from),
         radius * 1.16,
@@ -226,6 +299,9 @@ class _DamaBoardPainter extends CustomPainter {
   bool shouldRepaint(covariant _DamaBoardPainter old) =>
       old.board != board ||
       old.animating != animating ||
+      old.startHop != startHop ||
+      old.pending != pending ||
+      !setEquals(old.canCapture, canCapture) ||
       old.selection != selection ||
       old.lastMove != lastMove ||
       old.geometry.size != geometry.size ||

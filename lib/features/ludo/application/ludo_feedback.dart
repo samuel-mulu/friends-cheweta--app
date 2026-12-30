@@ -38,8 +38,8 @@ LudoFeedback sceneStartFeedback(
       final won = me != null && winnerOrder.isNotEmpty && winnerOrder.first == me;
       return LudoFeedback(sound: won ? GameSound.win : GameSound.lose, haptic: won ? LudoHaptic.heavy : null);
     case LudoMoveScene():
+    case LudoLandedScene():
     case LudoCaptureScene():
-    case LudoFinishScene():
     case LudoTurnScene():
     case LudoApplyScene():
       return LudoFeedback.none;

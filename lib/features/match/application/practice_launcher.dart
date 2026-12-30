@@ -151,7 +151,19 @@ Future<void> showPracticeSheet(BuildContext context, WidgetRef ref, {String game
               if (variants.length > 1 && !(gameCode == GameCodes.karta))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: VariantPicker(variants: variants, selected: variant, onChanged: (next) => setSheet(() => variant = next)),
+                  child: VariantPicker(
+                    variants: variants,
+                    selected: variant?.type,
+                    onChanged: (next) => setSheet(() => variant = next.withCapture(free: variant?.freeCapture ?? false)),
+                  ),
+                ),
+              if (variant?.hasCaptureChoice ?? false)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: CaptureChoice(
+                    free: variant!.freeCapture,
+                    onChanged: (free) => setSheet(() => variant = variant!.withCapture(free: free)),
+                  ),
                 ),
               if (gameCode == GameCodes.ludo)
                 Padding(

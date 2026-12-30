@@ -12,6 +12,14 @@ extension LudoColorX on LudoColor {
         LudoColor.blue => const Color(0xFF1E88E5),
       };
 
+  /// The board and the balls: flat and bright, like the classic printed board.
+  Color get boardColor => switch (this) {
+        LudoColor.red => const Color(0xFFED1C24),
+        LudoColor.green => const Color(0xFF00A046),
+        LudoColor.yellow => const Color(0xFFFFDD15),
+        LudoColor.blue => const Color(0xFF2AA9FF),
+      };
+
   /// Darker shade for rims, pips on light faces and pressed states.
   Color get deepColor => Color.lerp(color, Colors.black, 0.28)!;
 
@@ -66,7 +74,6 @@ class LudoBoardTokenView {
     required this.progress,
     required this.baseIndex,
     this.highlighted = false,
-    this.emphasized = false,
     this.pending = false,
     this.finished = false,
     this.stackIndex = 0,
@@ -79,7 +86,6 @@ class LudoBoardTokenView {
   final int progress;
   final int baseIndex;
   final bool highlighted;
-  final bool emphasized;
   final bool pending;
   final bool finished;
   final int stackIndex;

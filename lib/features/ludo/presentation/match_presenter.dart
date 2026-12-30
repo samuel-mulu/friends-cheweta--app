@@ -63,14 +63,13 @@ class MatchPresenter {
   bool get actionsAllowed => match.pendingCommandId == null && online;
 
   /// The board has caught up with the server.
-  bool get drained => timeline.idle && game.version >= authoritative.game.version;
+  bool get drained => timeline.idle && timeline.localTokenId == null && game.version >= authoritative.game.version;
 
   /// Input is invited only once the board shows the server's state.
   bool get canAct => actionsAllowed && !timeline.blocking && !timeline.isCatchingUp && drained;
 
   LudoMoveScene? get walking => switch (timeline.current) { final LudoMoveScene s => s, _ => null };
   LudoCaptureScene? get capturing => switch (timeline.current) { final LudoCaptureScene s => s, _ => null };
-  LudoFinishScene? get finishing => switch (timeline.current) { final LudoFinishScene s => s, _ => null };
 
   // ---- seats
 
@@ -182,10 +181,9 @@ class MatchPresenter {
     };
 
     final legal = authoritative.game.legalTokenIds;
-    final emphasized = capturing?.capturedTokenIds.toSet() ?? const <String>{};
     return [
       for (final item in raw)
-        _tokenView(item.token, item.baseIndex, stackOf[item.token.id] ?? (0, 1), legal, emphasized, onMove),
+        _tokenView(item.token, item.baseIndex, stackOf[item.token.id] ?? (0, 1), legal, onMove),
     ];
   }
 
@@ -194,7 +192,6 @@ class MatchPresenter {
     int baseIndex,
     (int, int) stack,
     List<String> legal,
-    Set<String> emphasized,
     void Function(String) onMove,
   ) {
     final selectable = me == token.ownerId && legal.contains(token.id) && canAct && pendingTokenId == null;
@@ -204,8 +201,7 @@ class MatchPresenter {
       progress: token.progress,
       baseIndex: baseIndex,
       highlighted: selectable,
-      emphasized: emphasized.contains(token.id),
-      pending: pendingTokenId == token.id,
+      pending: pendingTokenId == token.id && timeline.localTokenId != token.id,
       finished: token.state == LudoTokenState.finished || board.isFinished(token.progress),
       stackIndex: stack.$1,
       stackCount: stack.$2,

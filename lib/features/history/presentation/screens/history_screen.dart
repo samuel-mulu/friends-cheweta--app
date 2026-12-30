@@ -9,6 +9,7 @@ import 'package:friends_game_app/core/utils/money_formatter.dart';
 import 'package:friends_game_app/core/widgets/app_error_view.dart';
 import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/history/domain/match_history.dart';
 import 'package:friends_game_app/features/history/presentation/controllers/match_history_controller.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
@@ -25,7 +26,9 @@ class HistoryScreen extends ConsumerWidget {
       onRefresh: () => ref.read(matchHistoryControllerProvider.notifier).load(),
       child: CustomScrollView(
         slivers: [
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          SliverToBoxAdapter(
+            child: _Filters(filters: state.filters, onChanged: ref.read(matchHistoryControllerProvider.notifier).setFilters),
+          ),
           if (state.loading && state.items.isEmpty)
             const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
           else if (state.error != null && state.items.isEmpty)
@@ -36,8 +39,8 @@ class HistoryScreen extends ConsumerWidget {
               child: Center(
                 child: EmptyState(
                   icon: Icons.history_rounded,
-                  title: context.l10n.noMatchesYet,
-                  message: context.l10n.noMatchesText,
+                  title: state.filters == const MatchFilters() ? context.l10n.noMatchesYet : context.l10n.noMatchesFiltered,
+                  message: state.filters == const MatchFilters() ? context.l10n.noMatchesText : null,
                 ),
               ),
             )
@@ -62,6 +65,94 @@ class HistoryScreen extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Who I played, which game and how it ended: one row each.
+class _Filters extends StatelessWidget {
+  const _Filters({required this.filters, required this.onChanged});
+  final MatchFilters filters;
+  final ValueChanged<MatchFilters> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    void pick({MatchPlayersFilter? players, (String?,)? game, MatchResultFilter? result}) => onChanged(MatchFilters(
+          players: players ?? filters.players,
+          gameCode: game == null ? filters.gameCode : game.$1,
+          result: result ?? filters.result,
+        ));
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _FilterRow([
+          (l.filterHuman, filters.players == MatchPlayersFilter.human, () => pick(players: MatchPlayersFilter.human)),
+          (l.practice, filters.players == MatchPlayersFilter.practice, () => pick(players: MatchPlayersFilter.practice)),
+          (l.filterAll, filters.players == MatchPlayersFilter.all, () => pick(players: MatchPlayersFilter.all)),
+        ]),
+        _FilterRow([
+          (l.allGames, filters.gameCode == null, () => pick(game: (null,))),
+          (l.gameLudo, filters.gameCode == GameCodes.ludo, () => pick(game: (GameCodes.ludo,))),
+          (l.gameDama, filters.gameCode == GameCodes.dama, () => pick(game: (GameCodes.dama,))),
+          (l.gameKarta, filters.gameCode == GameCodes.karta, () => pick(game: (GameCodes.karta,))),
+        ]),
+        _FilterRow([
+          (l.filterAllResults, filters.result == MatchResultFilter.all, () => pick(result: MatchResultFilter.all)),
+          (l.outcomeWon, filters.result == MatchResultFilter.won, () => pick(result: MatchResultFilter.won)),
+          (l.outcomeLost, filters.result == MatchResultFilter.lost, () => pick(result: MatchResultFilter.lost)),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Small pills, one chosen; long translations scroll sideways.
+class _FilterRow extends StatelessWidget {
+  const _FilterRow(this.options);
+  final List<(String label, bool selected, VoidCallback onTap)> options;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: Row(children: [
+        for (final (label, selected, onTap) in options)
+          Semantics(
+            button: true,
+            selected: selected,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              // The pill is small, the touch area is not.
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8, top: 5, bottom: 5),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  constraints: const BoxConstraints(minHeight: 32, minWidth: 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected ? palette.selected : theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: selected ? palette.gold : palette.border, width: selected ? 1.5 : 1),
+                  ),
+                  child: Text(
+                    label,
+                    style: AppType.ui(
+                      size: 13,
+                      weight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 }

@@ -5,7 +5,6 @@ import 'package:friends_game_app/features/ludo/domain/ludo_board_spec.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_seats.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
-import 'package:friends_game_app/features/match/presentation/widgets/celebration.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_geometry.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_painter.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_token.dart';
@@ -64,7 +63,6 @@ class LudoBoard extends StatelessWidget {
     this.orientation = LudoBoardOrientation.identity,
     this.ghosts = const [],
     this.onBoardTap,
-    this.homeBurst,
   });
 
   final List<LudoBoardTokenView> tokens;
@@ -78,9 +76,6 @@ class LudoBoard extends StatelessWidget {
 
   /// A tap that hit no movable token or preview (so the screen can explain why).
   final VoidCallback? onBoardTap;
-
-  /// Confetti at this color's home triangle; a new [seq] plays it again.
-  final ({LudoColor color, int seq})? homeBurst;
 
   /// Smallest comfortable touch target for a movable token.
   static const minHit = 44.0;
@@ -97,7 +92,7 @@ class LudoBoard extends StatelessWidget {
         builder: (context, constraints) {
           final size = constraints.maxWidth;
           final cell = size / LudoBoardGeometry.gridSize;
-          final tokenSize = cell * 0.95;
+          final tokenSize = cell * LudoBoardGeometry.token;
           final walk = this.walk;
           final capture = this.capture;
 
@@ -129,6 +124,7 @@ class LudoBoard extends StatelessWidget {
                 center: centerOf(token.color, token.progress, token.baseIndex,
                     stackIndex: token.stackIndex, stackCount: token.stackCount),
                 tokenSize: tokenSize,
+                onColor: _onColor(token),
               );
 
           List<Offset> walkCells() {
@@ -157,7 +153,7 @@ class LudoBoard extends StatelessWidget {
 
           return DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.35 : 0.12),
@@ -174,7 +170,7 @@ class LudoBoard extends StatelessWidget {
                 // Static board, isolated so token/timer rebuilds skip this layer.
                 Positioned.fill(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(8),
                     child: RepaintBoundary(
                       child: RotatedBox(
                         quarterTurns: orientation.quarterTurns,
@@ -199,15 +195,6 @@ class LudoBoard extends StatelessWidget {
                   ),
                 for (final token in tokens)
                   if (token.isSelectable && !hidden.contains(token.id)) placed(token),
-                if (homeBurst case final burst?)
-                  Positioned.fromRect(
-                    rect: Rect.fromCenter(
-                      center: centerOf(burst.color, board.finish, 0),
-                      width: cell * 6,
-                      height: cell * 6,
-                    ),
-                    child: Confetti(key: ValueKey('home-burst-${burst.seq}'), seed: burst.seq, count: 28),
-                  ),
                 if (capture != null)
                   for (final (index, id) in capture.tokenIds.indexed)
                     if (byId[id] case final victim?)
@@ -241,6 +228,12 @@ class LudoBoard extends StatelessWidget {
         },
       ),
     );
+  }
+
+  /// The yard, a home column and the four start squares are coloured.
+  bool _onColor(LudoBoardTokenView token) {
+    final square = board.globalSquare(token.color, token.progress);
+    return square == null || square % 13 == 0;
   }
 
   static int _baseIndex(String tokenId) {
@@ -303,15 +296,16 @@ class _Ghost extends StatelessWidget {
 }
 
 class _PlacedToken extends StatelessWidget {
-  const _PlacedToken({super.key, required this.token, required this.center, required this.tokenSize});
+  const _PlacedToken({super.key, required this.token, required this.center, required this.tokenSize, required this.onColor});
 
   final LudoBoardTokenView token;
   final Offset center;
   final double tokenSize;
+  final bool onColor;
 
   @override
   Widget build(BuildContext context) {
-    // Movable tokens get a bigger box (touch target) around the same pin.
+    // Movable tokens are the same size, in a bigger box (touch target).
     final box = token.isSelectable ? math.max(tokenSize, LudoBoard.minHit) : tokenSize;
     final grow = (box - tokenSize) / 2;
     return AnimatedPositioned(
@@ -329,9 +323,10 @@ class _PlacedToken extends StatelessWidget {
         size: tokenSize,
         baseIndex: token.baseIndex,
         highlighted: token.highlighted,
-        emphasized: token.emphasized,
         pending: token.pending,
         finished: token.finished,
+        onColor: onColor,
+        sharing: token.stackCount > 1 && token.progress >= 0,
         onTap: token.onTap,
       ),
     );
@@ -430,7 +425,7 @@ class _WalkingTokenState extends State<_WalkingToken> with SingleTickerProviderS
           top: center.dy - widget.tokenSize * LudoBoard.pinAnchor,
           width: widget.tokenSize,
           height: widget.tokenSize,
-          child: Transform.scale(scale: 1 + 0.14 * arc, child: child),
+          child: child!,
         );
       },
       child: IgnorePointer(
@@ -445,9 +440,10 @@ class _WalkingTokenState extends State<_WalkingToken> with SingleTickerProviderS
   }
 }
 
-/// A captured token is hit (it shakes on its square for the "send-back: hit"
-/// time), then arcs back to its yard slot, easing in and out, and shrinks a
-/// little on the way, like being knocked off the board.
+/// A captured token is bumped (it squashes and hops aside, with a small burst),
+/// gets dizzy on its square with stars round its head, then turns once over in
+/// an arc to its yard slot and lands with two small bounces. Takes just the
+/// admin's "send-back" time.
 class _CaptureFlight extends StatefulWidget {
   const _CaptureFlight({
     super.key,
@@ -503,28 +499,60 @@ class _CaptureFlightState extends State<_CaptureFlight> with SingleTickerProvide
         final total = LudoMotion.captureHit + LudoMotion.captureFlight;
         final hitShare = total == Duration.zero ? 0.0 : LudoMotion.captureHit.inMicroseconds / total.inMicroseconds;
         final value = _controller.value;
-        if (value < hitShare) {
-          // The hit: a few quick shakes in place, slightly enlarged.
-          final h = value / hitShare;
-          final shake = math.sin(h * math.pi * 6) * (1 - h) * widget.tokenSize * 0.12;
-          return Positioned(
-            left: widget.from.dx - widget.tokenSize / 2 + shake,
-            top: widget.from.dy - widget.tokenSize * LudoBoard.pinAnchor,
-            width: widget.tokenSize,
-            height: widget.tokenSize,
-            child: Transform.scale(scale: 1 + 0.15 * math.sin(h * math.pi / 2), child: child),
-          );
-        }
-        final f = hitShare >= 1 ? 1.0 : (value - hitShare) / (1 - hitShare);
-        final t = Curves.easeInOut.transform(f);
-        final arc = math.sin(math.pi * f);
-        final center = Offset.lerp(widget.from, widget.to, t)! - Offset(0, widget.lift * arc);
+        final calm = MediaQuery.of(context).disableAnimations;
+
+        // Bumped, then dizzy (never too short to be seen), then on the way home.
+        final leaves = math.max(hitShare, 0.3);
+        final bumped = leaves * 0.4;
+        double part(double from, double to) => ((value - from) / (to - from)).clamp(0.0, 1.0);
+        final hit = part(0, bumped);
+        final dizzy = part(bumped, leaves);
+        final f = part(leaves, 1);
+
+        // The flight, then two bounces in the yard, the second smaller.
+        const landed = 0.7;
+        final flown = (f / landed).clamp(0.0, 1.0);
+        final after = ((f - landed) / (1 - landed)).clamp(0.0, 1.0);
+        final bounce = after < 0.6 ? math.sin(math.pi * after / 0.6) : 0.4 * math.sin(math.pi * (after - 0.6) / 0.4);
+
+        final cell = widget.tokenSize / LudoBoardGeometry.token;
+        // Away from the yard: the hit throws it back, then it goes home.
+        final away = widget.from - widget.to;
+        final side = away.dx < 0 ? -1.0 : 1.0;
+        final aside = calm ? Offset.zero : Offset(side * cell * 0.4 * Curves.easeOut.transform(hit), 0);
+        final start = widget.from + aside;
+        final up = calm
+            ? widget.lift * math.sin(math.pi * flown)
+            : widget.lift * (0.45 * math.sin(math.pi * hit) + 1.5 * math.sin(math.pi * flown) + 0.35 * bounce);
+        final center = Offset.lerp(start, widget.to, Curves.easeInOut.transform(flown))! - Offset(0, up);
+
+        // Squashed by the hit, wobbling while dizzy, one whole turn in the air.
+        final squash = calm ? 0.0 : 0.38 * math.sin(math.pi * hit) + 0.14 * bounce;
+        final wobble = math.sin(dizzy * math.pi * 6) * 0.32 * math.sin(math.pi * dizzy);
+        final spin = side * -2 * math.pi * Curves.easeInOut.transform(flown);
+        final stars = calm ? 0.0 : math.min(1.0, dizzy * 4) * (1 - after);
+
+        final piece = Transform.scale(
+          scaleX: 1 + squash * 0.6,
+          scaleY: 1 - squash,
+          alignment: LudoTokenPiece.tipAlignment,
+          child: Transform.rotate(
+            angle: calm ? 0 : wobble,
+            alignment: LudoTokenPiece.tipAlignment,
+            // Turning over, it goes round its own middle.
+            child: Transform.rotate(angle: calm ? 0 : spin, child: child),
+          ),
+        );
         return Positioned(
           left: center.dx - widget.tokenSize / 2,
           top: center.dy - widget.tokenSize * LudoBoard.pinAnchor,
           width: widget.tokenSize,
           height: widget.tokenSize,
-          child: Transform.scale(scale: 1.15 - 0.25 * f, child: child),
+          child: CustomPaint(
+            painter: _DizzyStars(turn: value * 2.6, opacity: stars, front: false),
+            foregroundPainter: _DizzyStars(turn: value * 2.6, opacity: stars, front: true, burst: calm ? 1 : hit),
+            child: piece,
+          ),
         );
       },
       child: IgnorePointer(
@@ -532,9 +560,66 @@ class _CaptureFlightState extends State<_CaptureFlight> with SingleTickerProvide
           color: widget.token.color,
           size: widget.tokenSize,
           baseIndex: widget.token.baseIndex,
-          emphasized: true,
+          onColor: true, // it flies over its yard, and lands there
         ),
       ),
     );
   }
+}
+
+/// Three little gold stars going round a dizzy token's head: those at the back
+/// are drawn behind it ([front] false), the others over it.
+class _DizzyStars extends CustomPainter {
+  const _DizzyStars({required this.turn, required this.opacity, required this.front, this.burst = 1});
+
+  /// Turns made so far.
+  final double turn;
+  final double opacity;
+  final bool front;
+
+  /// The hit's little burst, 0..1 (1 = over).
+  final double burst;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    if (burst > 0 && burst < 1) {
+      final middle = Offset(w * 0.5, size.height * 0.45);
+      final ray = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = w * 0.05
+        ..color = const Color(0xFFFFC83D).withValues(alpha: 1 - burst);
+      for (var i = 0; i < 8; i++) {
+        final d = Offset.fromDirection(i * math.pi / 4 + 0.2);
+        canvas.drawLine(middle + d * w * (0.34 + 0.2 * burst), middle + d * w * (0.44 + 0.3 * burst), ray);
+      }
+    }
+    if (opacity <= 0) return;
+    final fill = Paint()..color = const Color(0xFFFFC83D).withValues(alpha: opacity);
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.8, w * 0.03)
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFF16202E).withValues(alpha: opacity);
+    for (var i = 0; i < 3; i++) {
+      final a = (turn + i / 3) * math.pi * 2;
+      if ((math.sin(a) >= 0) != front) continue;
+      final at = Offset(w * (0.5 + 0.44 * math.cos(a)), size.height * (0.08 + 0.12 * math.sin(a)));
+      final star = Path();
+      for (var p = 0; p < 10; p++) {
+        final radius = w * (p.isEven ? 0.13 : 0.06);
+        final b = -math.pi / 2 + p * math.pi / 5;
+        final point = at + Offset(radius * math.cos(b), radius * math.sin(b));
+        p == 0 ? star.moveTo(point.dx, point.dy) : star.lineTo(point.dx, point.dy);
+      }
+      star.close();
+      canvas
+        ..drawPath(star, edge)
+        ..drawPath(star, fill);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DizzyStars old) => old.turn != turn || old.opacity != opacity || old.burst != burst;
 }

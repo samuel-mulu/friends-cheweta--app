@@ -177,7 +177,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a token reaching home bursts confetti; the result shows a win moment, tap to dismiss', (tester) async {
+  testWidgets('a token reaching home has no confetti; only the win does, tap to dismiss', (tester) async {
     final snapshot = _snapshot(['me', 'p2'], progress: {'RED-1': 55});
     final container = await _pump(tester, ['me', 'p2'], match: () => _FixedMatch(snapshot));
     final timeline = container.read(ludoTimelineProvider.notifier);
@@ -186,14 +186,15 @@ void main() {
 
     timeline.enqueue(moveEvent(playerId: 'me', tokenId: 'RED-1', color: 'RED', from: 55, to: 56, dice: 1, version: 6));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400)); // one hop + settle, then the finish scene
+    await tester.pump(const Duration(milliseconds: 400)); // one hop + settle
     await tester.pump();
-    expect(find.byType(Confetti), findsOneWidget);
+    expect(find.byType(Confetti), findsNothing);
 
     timeline.enqueue(ludoEvent('match:finished', {'winnerOrder': ['me', 'p2']}, version: 7));
-    await tester.pump(const Duration(milliseconds: 800)); // finish scene (0.7 s) ends, match end starts
+    await tester.pump();
     await tester.pump();
     expect(find.byType(WinCelebration), findsOneWidget);
+    expect(find.byType(Confetti), findsOneWidget);
     await tester.tap(find.byType(WinCelebration));
     await tester.pump();
     expect(find.byType(WinCelebration), findsNothing);

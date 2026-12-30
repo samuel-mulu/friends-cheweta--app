@@ -49,6 +49,57 @@ abstract final class DamaPicker {
     return pieces.length == 1 ? DamaSelection(from: pieces.first) : DamaSelection.none;
   }
 
+  /// Pieces that can capture now.
+  static Set<int> capturing(List<DamaMove> legal) => {
+        for (final move in legal)
+          if (move.isCapture) move.from,
+      };
+
+  /// Free capture: the jumps already made in [selection], as the move that
+  /// stops there. Null before the first jump.
+  static DamaMove? chain(List<DamaMove> legal, DamaSelection selection) {
+    if (selection.from == null || selection.steps.isEmpty) return null;
+    final path = [selection.from!, ...selection.steps];
+    for (final move in legal) {
+      if (move.path.length == path.length && move.startsWith(path)) return move;
+    }
+    return null;
+  }
+
+  /// Free capture ([legal] also has every multi-capture stopped early): a
+  /// landing that can go on keeps the chain open, the last one sends it. Jumps
+  /// made stay made: a tap that doesn't continue the chain changes nothing.
+  static DamaTapResult tapFree(List<DamaMove> legal, DamaSelection selection, int square) {
+    final from = selection.from;
+    final open = selection.steps.isNotEmpty;
+    if (from != null && (open || square != from)) {
+      final done = [from, ...selection.steps];
+      final onward = legal.where((move) => move.path.length > done.length && move.startsWith(done)).toList();
+      List<int>? path;
+      if (onward.any((move) => move.path[done.length] == square)) {
+        path = [...done, square];
+      } else {
+        // A farther landing: only when one route gets there.
+        final ending = onward.where((move) => move.to == square).toList();
+        if (ending.length == 1) path = ending.first.path;
+        if (ending.length > 1) return (selection: selection, send: null);
+      }
+      if (path != null) {
+        final reached = path;
+        if (legal.any((move) => move.path.length > reached.length && move.startsWith(reached))) {
+          return (selection: DamaSelection(from: from, steps: reached.sublist(1)), send: null);
+        }
+        return (
+          selection: DamaSelection.none,
+          send: legal.firstWhere((move) => move.path.length == reached.length && move.startsWith(reached)),
+        );
+      }
+      if (open) return (selection: selection, send: null);
+    }
+    if (square != from && movable(legal).contains(square)) return (selection: DamaSelection(from: square), send: null);
+    return (selection: DamaSelection.none, send: null);
+  }
+
   static DamaTapResult tap(List<DamaMove> legal, DamaSelection selection, int square) {
     final fits = candidates(legal, selection);
     if (selection.from != null && square != selection.from) {

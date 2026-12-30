@@ -536,6 +536,13 @@ class AppLocalizationsTi extends AppLocalizations {
       'ጠጠር ዘውጽእ 6 ጥራይ እዩ። ኣብ ሓደ ተራ ሓደ ግዜ ትድርቢ፤ 6፣ ምምላስ ወይ ጠጠር ናብ ገዛ ምእታው ካልእ ዕድል ይህብ። ሰለስተ 6 ብተኸታታሊ ነቲ ተራ የብቕዕዎ።';
 
   @override
+  String get ludoEntryHelpTitle => 'ንኹሉ ተወሳኺ 6';
+
+  @override
+  String get ludoEntryHelpText =>
+      '6 ከይደርበኻ ብዝጸናሕካ መጠን ኣብ ዝቕጽል ተራኻ 6 ናይ ምድርባይ ዕድል ይውስኽ፦ ካብ 6 ሓደ፣ ድሕሪኡ 20%፣ 25%፣ 30%ን 35%ን። ቀዳማይ ጠጠርካ ክሳብ ዝወጽእ ክሳብ 40% ክበጽሕ ይኽእል። ርግጸኛ ኣይኮነን። 6 ምስ ደርበኻ እንደገና ካብ 6 ሓደ ይጅምር። ተወሳኺ ምድርባያትን መን ይጅምር ዝውስን ምድርባይን ኩሉ ግዜ ካብ 6 ሓደ እዮም። ንኹሉ ተጻዋታይ ሓደ እዩ።';
+
+  @override
   String get lobbyRequestCancelled => 'ሕቶ ጸወታኻ ክስረዝ እዩ።';
 
   @override
@@ -611,6 +618,24 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get addFunds => 'ገንዘብ ወስኽ';
+
+  @override
+  String get fundsShortTitle => 'እኹል ተረፍ ሕሳብ የብልኩምን';
+
+  @override
+  String fundsShortText(String need, String stake, String balance) {
+    return 'ብ$stake ንምጻወት ተወሳኺ $need የድልየኩም። ተረፍ ሕሳብኩም $balance እዩ።';
+  }
+
+  @override
+  String fundsDepositAmount(String amount) {
+    return '$amount ኣእትዉ';
+  }
+
+  @override
+  String depositToPlay(String amount) {
+    return 'ንምጻወት እንተወሓደ $amount ኣእትዉ። ኣብ ሕሳብኩም ምስ ኣተወ ናብ ጸወታ ክትምለሱ ኢኹም።';
+  }
 
   @override
   String lobbyNeedForRound(String amount) {
@@ -2165,6 +2190,16 @@ class AppLocalizationsTi extends AppLocalizations {
   String get resultDrawText => 'ኣብዚ ግዜ ዝዓወተ የለን። መጠናት ንክልቲኦም ተጻወትቲ ተመሊሶም።';
 
   @override
+  String get resultDrawFeeText =>
+      'ኣብዚ ግዜ ዝዓወተ የለን። ነፍሲ ወከፍ ተጻዋታይ ብጽሒቱ ካብ ክፍሊት ኣገልግሎት ተቐኒሱ መጠኑ ይምለሰሉ።';
+
+  @override
+  String get resultYourFee => 'ብጽሒትካ ካብ ክፍሊት';
+
+  @override
+  String get resultYouGetBack => 'ዝምለሰልካ';
+
+  @override
   String get resultConfirmedYours => 'ውጽኢትካ ብሰርቨር ተረጋጊጹ።';
 
   @override
@@ -2871,7 +2906,7 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get damaRuleDrawText =>
-      'ነፍሲ ወከፍ 20 ምንቅስቓሳት ብዘይ ምብላዕን ብዘይ ምንቅስቓስ ተራ ጠጠርን ማዕረ እዩ፤ መጠናት ይምለሱ።';
+      'ነፍሲ ወከፍ 15 ምንቅስቓሳት ብዘይ ምብላዕን ብዘይ ምንቅስቓስ ተራ ጠጠርን ማዕረ እዩ። እቲ ዝወሓደ ጠጠር ዘለዎ ተጻዋታይ ንጉስ ሓዊሱ 3 ወይ ትሕቲኡ እንተሃልይዎ፦ ነፍሲ ወከፍ 10 ምንቅስቓሳት። ማዕረ ጠጠር (ነፍሲ ወከፍ 3 ወይ ትሕቲኡ) ን ማዕረ ንጉስን፦ ነፍሲ ወከፍ 5 ምንቅስቓሳት። 1 ንጉስ ምስ 2 ንጉሳት፦ ነፍሲ ወከፍ 5 ምንቅስቓሳት። 1 ንጉስ ምስ 1 ንጉስ፦ ብኡንብኡ። ክፍሊት ኣገልግሎት ተቐኒሱ መጠንካ ይምለሰልካ።';
 
   @override
   String get bannerDraw => 'ማዕረ';
@@ -2915,7 +2950,7 @@ class AppLocalizationsTi extends AppLocalizations {
   String get damaResignedYou => 'ኣቋሪጽካ።';
 
   @override
-  String get damaDrawRule => 'ማዕረ፤ ነፍሲ ወከፍ 20 ምንቅስቓሳት ብዘይ ምብላዕ። መጠናት ይምለሱ።';
+  String get damaDrawRule => 'ማዕረ፤ ብዘይ ምብላዕ ብዙሕ ምንቅስቓሳት ተገይሩ።';
 
   @override
   String get matchFinished => 'ጸወታ ተወዲኡ።';
@@ -2930,6 +2965,40 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get sendingMove => 'ምንቅስቓስካ ይለኣኽ ኣሎ…';
+
+  @override
+  String get captureRuleLabel => 'ምብላዕ';
+
+  @override
+  String get captureMust => 'ምብላዕ ግዴታ';
+
+  @override
+  String get captureFree => 'ምብላዕ ብምርጫ';
+
+  @override
+  String get captureFreeRule =>
+      'ምብላዕ ግዴታ ኣይኮነን፤ ካልእ ምንቅስቓስ ክትጻወት ወይ ድሕሪ ምብላዕ ደው ክትብል ትኽእል።';
+
+  @override
+  String get bannerMayCapture => 'ክትበልዕ ትኽእል';
+
+  @override
+  String get damaCaptureOptional => 'ብላዕ፣ ወይ ካልእ ተጻወት።';
+
+  @override
+  String damaChainMore(int n) {
+    return '$n በሊዕካ። ካልእውን ክትበልዕ ትኽእል።';
+  }
+
+  @override
+  String get damaStopHere => 'ኣብዚ ደው በል';
+
+  @override
+  String get damaChainTap => 'ዝቕጽል ቦታ ጠውቕ፣ ወይ ኣብዚ ደው በል።';
+
+  @override
+  String get damaRuleFreeText =>
+      'ክትበልዕ ወይ ካልእ ምንቅስቓስ ክትጻወት ትኽእል። ድሕሪ ምብላዕ ደው ክትብል ወይ ክትቅጽል ትኽእል። ግዜ እንተወዲኡ ዝበላዕካዮ ይቑጸር።';
 
   @override
   String get damaCaptureMost => 'ምብላዕ ግዴታ እዩ፤ ዝበዝሐ ጠጠራት ብላዕ።';
@@ -3185,16 +3254,16 @@ class AppLocalizationsTi extends AppLocalizations {
   String get settlement => 'ክፍሊት';
 
   @override
-  String get viewTimeline => 'ናይ ግዜ መስመር ጸወታ ርአ';
+  String get viewTimeline => 'ጸወታ ደጊምካ ርአ';
 
   @override
-  String get matchTimeline => 'ናይ ግዜ መስመር ጸወታ';
+  String get matchTimeline => 'ድጋም ምርኢት';
 
   @override
-  String get timelineLoadFailed => 'ናይ ግዜ መስመር ጸወታ ክጽዓን ኣይከኣለን።';
+  String get timelineLoadFailed => 'ድጋም ምርኢት ክጽዓን ኣይከኣለን።';
 
   @override
-  String get timelineEmpty => 'ነዚ ጸወታ ዝተመዝገበ ፍጻመ የለን።';
+  String get timelineEmpty => 'ምንቅስቓሳት ን30 መዓልትታት፣ ኣብ ልምምድ ድማ ን1 መዓልቲ ይዕቀቡ።';
 
   @override
   String get navHistory => 'ታሪኽ';
@@ -3281,4 +3350,40 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get lobbyStop => 'ኣቋርጽ';
+
+  @override
+  String get replayGone => 'እዚ ድጋም ምርኢት ድሕሪ ሕጂ የለን';
+
+  @override
+  String get filterHuman => 'ምስ ሰብ';
+
+  @override
+  String get filterAll => 'ኩሉ';
+
+  @override
+  String get filterAllResults => 'ኩሉ ውጽኢታት';
+
+  @override
+  String get noMatchesFiltered => 'ነዚ ምርጫ ዝኸውን ጸወታ የለን';
+
+  @override
+  String get replayPlay => 'ኣጻውት';
+
+  @override
+  String get replayPause => 'ንግዚኡ ኣቋርጽ';
+
+  @override
+  String get replayPrevious => 'ዝሓለፈ ምንቅስቓስ';
+
+  @override
+  String get replayNext => 'ቀጻሊ ምንቅስቓስ';
+
+  @override
+  String get replayStart => 'ናብ መጀመርታ';
+
+  @override
+  String get replayEnd => 'ናብ መወዳእታ';
+
+  @override
+  String get replaySpeed => 'ፍጥነት';
 }

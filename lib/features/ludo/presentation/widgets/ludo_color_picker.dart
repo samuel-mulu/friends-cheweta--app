@@ -80,20 +80,20 @@ class LudoColorPicker extends StatelessWidget {
             curve: AppMotion.curve,
             decoration: BoxDecoration(
               color: fill,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: edge, width: picked ? 2 : 1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: edge, width: picked ? 1.5 : 1),
             ),
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
                 onTap: onTap == null
                     ? null
                     : () {
                         HapticFeedback.selectionClick();
                         onTap();
                       },
-                child: SizedBox(height: 44, child: Center(child: child)),
+                child: SizedBox(height: 30, child: Center(child: child)),
               ),
             ),
           ),
@@ -114,15 +114,15 @@ class LudoColorPicker extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.casino_outlined, size: 18, color: randomPicked ? scheme.primary : scheme.onSurfaceVariant),
+                Icon(Icons.casino_outlined, size: 14, color: randomPicked ? scheme.primary : scheme.onSurfaceVariant),
                 const SizedBox(width: 6),
-                Text(context.l10n.colorRandom, style: AppType.ui(size: 14, weight: FontWeight.w700, color: randomPicked ? scheme.primary : scheme.onSurface)),
+                Text(context.l10n.colorRandom, style: AppType.ui(size: 12, weight: FontWeight.w700, color: randomPicked ? scheme.primary : scheme.onSurface)),
               ]),
             ),
           ),
         ),
         for (final color in LudoColor.values) ...[
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Expanded(
             child: Builder(builder: (context) {
               final picked = selected == color;
@@ -137,7 +137,7 @@ class LudoColorPicker extends StatelessWidget {
                   onTap: enabled && owner == null && !picked ? () => onChanged(color) : null,
                   child: LudoColorDot(
                     color: color,
-                    size: 24,
+                    size: 18,
                     child: picked
                         ? const Icon(Icons.check_rounded, size: 12, color: Colors.white)
                         : owner != null

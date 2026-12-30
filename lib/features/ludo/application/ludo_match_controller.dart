@@ -185,7 +185,41 @@ class LudoMatchController extends Notifier<LudoMatchViewState> {
   Future<bool> rollForStart() => _roll('ludo:roll_for_start');
   Future<bool> roll() => _roll('ludo:roll');
   Future<bool> resign() => _command('ludo:resign');
-  Future<bool> move(String tokenId) => _command('ludo:move', tokenId: tokenId);
+  Future<bool> move(String tokenId) async {
+    if (state.pendingCommandId == null) {
+      if (_knownMove(tokenId) case final move?) _timeline.startLocalMove(move);
+    }
+    final ok = await _command('ludo:move', tokenId: tokenId);
+    if (!ok) _timeline.cancelLocalMove();
+    return ok;
+  }
+
+  /// What the server will play for [tokenId], from the choices it sent; null
+  /// when that isn't certain. (Skipping a send-back in "forget to send back
+  /// and you lose" is not played at all, so that waits for the server.)
+  LudoMoveResolution? _knownMove(String tokenId) {
+    final snapshot = state.snapshot;
+    final token = snapshot?.game.tokenById(tokenId);
+    final preview = state.legalMoves.where((move) => move.tokenId == tokenId).firstOrNull;
+    if (snapshot == null || token == null || preview == null) return null;
+    if (snapshot.hidesCaptureHints && preview.captures.isEmpty && state.legalMoves.any((m) => m.captures.isNotEmpty)) return null;
+    final board = snapshot.board;
+    final to = preview.toProgress;
+    return LudoMoveResolution(
+      playerId: token.ownerId,
+      diceValue: snapshot.game.diceValue ?? 0,
+      tokenBefore: token,
+      tokenAfter: token.copyWith(
+        progress: to,
+        state: board.isFinished(to)
+            ? LudoTokenState.finished
+            : board.isHome(to)
+                ? LudoTokenState.homePath
+                : LudoTokenState.active,
+      ),
+      capturedTokenIds: preview.captures,
+    );
+  }
 
   Future<bool> _roll(String eventName) async {
     final me = ref.read(authControllerProvider).user?.id;

@@ -58,6 +58,16 @@ void main() {
       expect(DamaGame.fromJson({'matchId': 'm'}).variant, GameVariants.damaClassic);
     });
 
+    test('free capture is a second choice of a Dama type, not a type of its own', () {
+      expect(GameVariants.of('DAMA'), hasLength(2));
+      final free = GameVariants.find('DAMA_ET_FORWARD_FREE_V1')!;
+      expect((free.freeCapture, free.type, free.typeName), (true, GameVariants.damaForward, 'Forward captures'));
+      expect(GameVariants.damaClassic.withCapture(free: true).rulesVersion, 'DAMA_ET_FREE_V1');
+      expect(free.withCapture(free: false), GameVariants.damaForward);
+      expect(GameVariants.ludoClassic.withCapture(free: true), GameVariants.ludoClassic);
+      expect(const PlayerPreferences(variantByGame: {'DAMA': 'DAMA_ET_FREE_V1'}).variantFor('DAMA')!.freeCapture, isTrue);
+    });
+
     test('preferences open each game on its last type', () {
       const prefs = PlayerPreferences(variantByGame: {'LUDO': 'LUDO_MISSED_CAPTURE_V1'});
       expect(prefs.variantFor('LUDO'), GameVariants.ludoMissedCapture);

@@ -14,6 +14,16 @@ abstract final class LudoBoardGeometry {
   static const gridSize = 15;
   static const safeGlobalSquares = LudoBoardSpec.safeGlobalSquares;
 
+  /// Token size in cells: one size for every colour, everywhere and always (in
+  /// the yard, on the path, moving, movable). Its head is about a square wide.
+  static const token = 1.75;
+
+  /// Radius of a yard pocket, in cells.
+  static const yardPocket = 0.5;
+
+  /// Yard pocket centres, in cells from the yard's corner.
+  static const yardPockets = <Offset>[Offset(2, 2), Offset(4, 2), Offset(2, 4), Offset(4, 4)];
+
   /// The shared loop, clockwise from RED's start square (6,1). GREEN starts at
   /// index 13, YELLOW at 26, BLUE at 39. Index 50 is RED's door square (7,0);
   /// index 51 (6,0) is the cell just before RED's start.
@@ -100,7 +110,7 @@ abstract final class LudoBoardGeometry {
     required double cellSize,
   }) {
     if (stackCount <= 1 || stackIndex < 0) return Offset.zero;
-    final o = cellSize * 0.18;
+    final o = cellSize * 0.27; // in step with [token]
     if (stackCount == 2) {
       return stackIndex == 0 ? Offset(-o, -o * 0.25) : Offset(o, o * 0.25);
     }
@@ -120,13 +130,7 @@ abstract final class LudoBoardGeometry {
   }
 
   static Offset _baseCenter(LudoColor color, int index, double cell) {
-    const positions = <Offset>[
-      Offset(1.8, 1.8),
-      Offset(4.2, 1.8),
-      Offset(1.8, 4.2),
-      Offset(4.2, 4.2),
-    ];
-    final local = positions[index.clamp(0, 3).toInt()];
+    final local = yardPockets[index.clamp(0, 3).toInt()];
     final origin = switch (color) {
       LudoColor.red => Offset.zero,
       LudoColor.green => const Offset(9, 0),

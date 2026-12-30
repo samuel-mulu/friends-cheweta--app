@@ -11,7 +11,7 @@ import 'package:friends_game_app/features/match/presentation/widgets/crown_icon.
 import 'package:friends_game_app/l10n/l10n.dart';
 
 extension GameVariantIcon on GameVariant {
-  IconData get icon => switch (rulesVersion) {
+  IconData get icon => switch (type.rulesVersion) {
         'DAMA_ET_FORWARD_V1' => Icons.directions_walk_rounded,
         'DAMA_ET_V1' => Icons.shield_rounded,
         'LUDO_CLASSIC_V3' => Icons.undo_rounded,
@@ -59,7 +59,7 @@ class VariantPicker extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final (index, variant) in variants.indexed) ...[
-          if (index > 0) const SizedBox(width: 8),
+          if (index > 0) const SizedBox(width: 6),
           Expanded(
             child: _VariantCard(
               variant: variant,
@@ -112,40 +112,42 @@ class _VariantCard extends StatelessWidget {
     final palette = AppPalette.of(context);
     final iconColor = selected ? scheme.primary : GameAccent.ink(context, mark);
     final foreground = selected ? scheme.primary : scheme.onSurface;
-    final nameSize = dense ? 13.0 : (compact ? 15.0 : 18.0);
+    final nameSize = compact ? 11.5 : (dense ? 12.0 : 14.0);
     final card = AnimatedContainer(
       duration: AppMotion.state,
       curve: AppMotion.curve,
-      constraints: BoxConstraints(minHeight: compact ? 58 : 68),
-      padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 10, vertical: compact ? 8 : 12),
+      constraints: BoxConstraints(minHeight: compact ? 34 : 50),
+      padding: EdgeInsets.symmetric(horizontal: dense || compact ? 6 : 10, vertical: compact ? 3 : 6),
       decoration: BoxDecoration(
         color: selected ? palette.selected : Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: selected ? palette.gold : palette.border, width: selected ? 2 : 1),
+        borderRadius: BorderRadius.circular(compact ? 10 : 12),
+        border: Border.all(color: selected ? palette.gold : palette.border, width: selected ? 1.5 : 1),
       ),
       child: Stack(clipBehavior: Clip.none, children: [
         Center(
-          // The type's icon in its game colour, the name under it.
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(variant.icon, size: compact ? 20 : 22, color: iconColor),
-            const SizedBox(height: 4),
-            Text(
-              variant.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AppType.amharic(size: nameSize, color: foreground),
+          // The type's icon in its game colour, the name beside it.
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(variant.icon, size: compact ? 14 : 17, color: iconColor),
+            SizedBox(width: compact ? 4 : 6),
+            Flexible(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  variant.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppType.amharic(size: nameSize, color: foreground),
+                ),
+                if (!dense && !compact)
+                  Text(
+                    variant.hint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppType.amharic(size: 11, weight: FontWeight.w500, color: scheme.onSurfaceVariant),
+                  ),
+              ]),
             ),
-            if (!dense && !compact) ...[
-              const SizedBox(height: 2),
-              Text(
-                variant.hint,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: AppType.amharic(size: compact ? 11.5 : 12.5, weight: FontWeight.w500, color: scheme.onSurfaceVariant),
-              ),
-            ],
           ]),
         ),
         if (ready > 0)
@@ -206,7 +208,7 @@ class VariantTag extends StatelessWidget {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              variant.name,
+              variant.typeName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppType.amharic(size: large ? 14 : 12, color: color),
@@ -214,6 +216,140 @@ class VariantTag extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// [VariantTag] and, in Dama, a second badge for the capture rule (compulsory
+/// or free), so both players see it before any money is locked.
+class VariantTags extends StatelessWidget {
+  const VariantTags({super.key, required this.variant, this.emphasized = false, this.large = false});
+  final GameVariant variant;
+  final bool emphasized;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final tag = VariantTag(variant: variant, emphasized: emphasized, large: large);
+    if (!variant.hasCaptureChoice) return tag;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [tag, CaptureTag(free: variant.freeCapture, large: large)],
+    );
+  }
+}
+
+/// Dama's capture rule as a badge; free capture stands out in gold.
+class CaptureTag extends StatelessWidget {
+  const CaptureTag({super.key, required this.free, this.large = false});
+  final bool free;
+  final bool large;
+
+  static String label(bool free) => free ? appL10n.captureFree : appL10n.captureMust;
+  static IconData icon(bool free) => free ? Icons.touch_app_outlined : Icons.bolt_rounded;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = AppPalette.of(context);
+    final color = free ? scheme.primary : scheme.onSurface.withValues(alpha: 0.82);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: large ? 12 : 8, vertical: large ? 4 : 1),
+      decoration: BoxDecoration(
+        color: free ? palette.selected : palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(large ? 14 : 10),
+        border: free ? Border.all(color: palette.gold.withValues(alpha: 0.55)) : null,
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        ExcludeSemantics(child: Icon(icon(free), size: large ? 15 : 12, color: color)),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            label(free),
+            maxLines: 2, // never cut: it decides how the game is played
+            overflow: TextOverflow.ellipsis,
+            style: AppType.amharic(size: large ? 14 : 12, color: color),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Dama: must capture, or capture by choice. One small row under the types.
+class CaptureChoice extends StatelessWidget {
+  const CaptureChoice({super.key, required this.free, required this.onChanged, this.readyCounts = const {}, this.enabled = true});
+  final bool free;
+  final ValueChanged<bool> onChanged;
+
+  /// Players ready with each rule (true = free).
+  final Map<bool, int> readyCounts;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: context.l10n.captureRuleLabel,
+      child: Row(children: [
+        for (final option in const [false, true]) ...[
+          if (option) const SizedBox(width: 6),
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: option == free,
+              enabled: enabled,
+              label: [
+                CaptureTag.label(option),
+                option ? context.l10n.captureFreeRule : context.l10n.damaCaptureCompulsory,
+                if ((readyCounts[option] ?? 0) > 0) context.l10n.pickerReadyCount(readyCounts[option]!),
+              ].join(', '),
+              excludeSemantics: true,
+              child: Material(
+                color: option == free ? palette.selected : scheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(color: option == free ? palette.gold : palette.border, width: option == free ? 1.5 : 1),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: enabled && option != free
+                      ? () {
+                          HapticFeedback.selectionClick();
+                          onChanged(option);
+                        }
+                      : null,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 30),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(CaptureTag.icon(option), size: 14, color: option == free ? scheme.primary : scheme.onSurfaceVariant),
+                        const SizedBox(width: 4),
+                        Text(
+                          CaptureTag.label(option),
+                          style: AppType.amharic(size: 11.5, color: option == free ? scheme.primary : scheme.onSurface),
+                        ),
+                        if ((readyCounts[option] ?? 0) > 0) ...[
+                          const SizedBox(width: 6),
+                          LiveDot(size: 6, color: palette.live),
+                          const SizedBox(width: 3),
+                          Text('${readyCounts[option]}', style: AppType.ui(size: 11, weight: FontWeight.w700, color: palette.live)),
+                        ],
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ]),
     );
   }
 }
@@ -238,7 +374,7 @@ class GoalChips extends StatelessWidget {
       label: context.l10n.goalTokensToWin,
       child: Row(children: [
         for (var goal = 1; goal <= 4; goal++) ...[
-          if (goal > 1) const SizedBox(width: 8),
+          if (goal > 1) const SizedBox(width: 6),
           Expanded(
             flex: goal == 4 ? 4 : 3,
             child: Semantics(
@@ -249,11 +385,11 @@ class GoalChips extends StatelessWidget {
               child: Material(
                 color: goal == selected ? palette.selected : scheme.surface,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: goal == selected ? palette.gold : palette.border, width: goal == selected ? 2 : 1),
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(color: goal == selected ? palette.gold : palette.border, width: goal == selected ? 1.5 : 1),
                 ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   onTap: enabled && goal != selected
                       ? () {
                           HapticFeedback.selectionClick();
@@ -261,12 +397,12 @@ class GoalChips extends StatelessWidget {
                         }
                       : null,
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
+                    constraints: const BoxConstraints(minHeight: 30),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: CrownRow(count: goal, size: 15, spacing: 1, solid: GameAccent.ink(context, _goalColors[goal - 1])),
+                      child: CrownRow(count: goal, size: 11, spacing: 1, solid: GameAccent.ink(context, _goalColors[goal - 1])),
                     ),
                   ),
                 ),
@@ -311,7 +447,7 @@ class PlayerCountChips extends StatelessWidget {
       label: seats ? context.l10n.seatsAtTable : context.l10n.playersLabel,
       child: Row(children: [
         for (final count in counts) ...[
-          if (count != counts.first) const SizedBox(width: 8),
+          if (count != counts.first) const SizedBox(width: 6),
           Expanded(
             child: Semantics(
               button: true,
@@ -321,11 +457,11 @@ class PlayerCountChips extends StatelessWidget {
               child: Material(
                 color: count == selected ? palette.selected : scheme.surface,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: count == selected ? palette.gold : palette.border, width: count == selected ? 2 : 1),
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(color: count == selected ? palette.gold : palette.border, width: count == selected ? 1.5 : 1),
                 ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   onTap: enabled && count != selected
                       ? () {
                           HapticFeedback.selectionClick();
@@ -333,7 +469,7 @@ class PlayerCountChips extends StatelessWidget {
                         }
                       : null,
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
+                    constraints: const BoxConstraints(minHeight: 30),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: FittedBox(
@@ -341,14 +477,14 @@ class PlayerCountChips extends StatelessWidget {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(
                           count == 2 ? Icons.people_alt_rounded : Icons.groups_rounded,
-                          size: 18,
+                          size: 14,
                           color: count == selected ? scheme.primary : scheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           count == 2 && !seats ? '1v1' : '$count',
                           style: AppType.ui(
-                            size: 15,
+                            size: 12.5,
                             weight: FontWeight.w700,
                             color: count == selected ? scheme.primary : scheme.onSurface,
                           ),
@@ -357,7 +493,7 @@ class PlayerCountChips extends StatelessWidget {
                           const SizedBox(width: 6),
                           LiveDot(size: 6, color: palette.live),
                           const SizedBox(width: 3),
-                          Text('${readyCounts[count]}', style: AppType.ui(size: 12, weight: FontWeight.w700, color: palette.live)),
+                          Text('${readyCounts[count]}', style: AppType.ui(size: 11, weight: FontWeight.w700, color: palette.live)),
                         ],
                       ]),
                     ),
@@ -425,6 +561,13 @@ Future<void> showGameTypes(BuildContext context, String gameCode) => showAppShee
               leading: Icon(Icons.casino_outlined, color: theme.colorScheme.primary),
               title: Text(appL10n.ludoSixToStartTitle),
               subtitle: Text(appL10n.ludoSixToStartText),
+            ),
+          if (gameCode == GameCodes.ludo)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.trending_up, color: theme.colorScheme.primary),
+              title: Text(appL10n.ludoEntryHelpTitle),
+              subtitle: Text(appL10n.ludoEntryHelpText),
             ),
         ]);
       },

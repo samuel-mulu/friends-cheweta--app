@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/reaction_bubble.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/signal_bars.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
@@ -60,13 +61,13 @@ class DamaSeat extends StatelessWidget {
         child: Row(children: [
           SizedBox.square(
             dimension: 46,
-            child: Stack(alignment: Alignment.center, children: [
+            child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
               if (active && turnEndsAt != null) _ClockRing(endsAt: turnEndsAt!, seconds: turnSeconds, onWarningSecond: onWarningSecond),
               CustomPaint(size: const Size.square(34), painter: _PieceIcon(color)),
               if (reaction != null)
                 Positioned(
                   top: -2,
-                  child: _ReactionBubble(key: ValueKey(reactionSeq), text: reaction!),
+                  child: ReactionBubble(key: ValueKey(reactionSeq), text: reaction!, compact: true),
                 ),
             ]),
           ),
@@ -212,21 +213,4 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RingPainter old) => old.fraction != fraction;
-}
-
-class _ReactionBubble extends StatelessWidget {
-  const _ReactionBubble({super.key, required this.text});
-  final String text;
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0.4, end: 1),
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.elasticOut,
-        builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-          child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.black87)),
-        ),
-      );
 }

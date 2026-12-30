@@ -74,7 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen())]),
         ],
       ),
-      GoRoute(path: '/deposit', builder: (_, __) => const DepositScreen()),
+      GoRoute(
+        path: '/deposit',
+        builder: (_, state) => DepositScreen(needMinor: int.tryParse(state.uri.queryParameters['need'] ?? '')),
+      ),
       GoRoute(path: '/withdraw', builder: (_, __) => const WithdrawalScreen()),
       GoRoute(path: '/deposit-history', builder: (_, __) => const PaymentHistoryScreen(withdrawal: false)),
       GoRoute(path: '/withdrawal-history', builder: (_, __) => const PaymentHistoryScreen(withdrawal: true)),

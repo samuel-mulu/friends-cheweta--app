@@ -35,6 +35,33 @@ class MatchSettlementSummary {
       );
 }
 
+enum MatchPlayersFilter { human, practice, all }
+
+enum MatchResultFilter { all, won, lost }
+
+/// What the history list shows. It opens on every match against people;
+/// practice is one tap away. The server filters, so pages are always full.
+class MatchFilters {
+  const MatchFilters({this.players = MatchPlayersFilter.human, this.gameCode, this.result = MatchResultFilter.all});
+  final MatchPlayersFilter players;
+
+  /// LUDO | DAMA | KARTA; null = every game.
+  final String? gameCode;
+  final MatchResultFilter result;
+
+  Map<String, String> toQuery() => {
+        if (players != MatchPlayersFilter.all) 'players': players.name,
+        if (gameCode case final code?) 'game': code,
+        if (result != MatchResultFilter.all) 'result': result.name,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is MatchFilters && other.players == players && other.gameCode == gameCode && other.result == result;
+  @override
+  int get hashCode => Object.hash(players, gameCode, result);
+}
+
 class MatchHistoryItem {
   const MatchHistoryItem({
     required this.id,
@@ -69,7 +96,8 @@ class MatchHistoryItem {
   final MatchSettlementSummary? settlement;
   final List<String> winnerOrder;
 
-  /// Finished without a winner (Dama draw rule); stakes were returned.
+  /// Finished without a winner (Dama draw rule); stakes were returned, less
+  /// any shared platform fee (see [settlement]).
   final bool isDraw;
 
   /// LUDO | DAMA (from `game.code`).
@@ -128,9 +156,12 @@ class MatchReplayEvent {
 }
 
 class MatchReplay {
-  const MatchReplay({required this.match, required this.events});
+  const MatchReplay({required this.match, required this.events, this.finalGame});
   final MatchHistoryItem match;
   final List<MatchReplayEvent> events;
+
+  /// The game as it ended (who played which colour, the goal…).
+  final Map<String, dynamic>? finalGame;
 
   factory MatchReplay.fromJson(Map<String, dynamic> json) => MatchReplay(
         match: MatchHistoryItem.fromJson(Map<String, dynamic>.from(json['match'] as Map)),
@@ -138,6 +169,10 @@ class MatchReplay {
             .whereType<Map>()
             .map((e) => MatchReplayEvent.fromJson(Map<String, dynamic>.from(e)))
             .toList(),
+        finalGame: switch (json['checkpoint']) {
+          {'state': {'game': final Map game}} => Map<String, dynamic>.from(game),
+          _ => null,
+        },
       );
 }
 

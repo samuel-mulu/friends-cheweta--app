@@ -40,6 +40,7 @@ class LiveLobbyState {
     this.sendingMessage = false,
     this.pendingChallengeUserId,
     this.chatUnread = 0,
+    this.freeCapture = false,
     this.tables = const [],
     this.activeTableId,
   });
@@ -76,6 +77,9 @@ class LiveLobbyState {
 
   /// The Karta table I sit at: the screen opens it.
   final String? activeTableId;
+
+  /// Dama: the server plays free capture too, so the lobby offers the choice.
+  final bool freeCapture;
 
   bool get isOpen => gameCode != null;
   bool get isReady => myState == LobbyPlayerState.ready;
@@ -288,6 +292,17 @@ class LiveLobbyState {
 
   int get onlineCount => players.length;
   int get readyCount => players.where((p) => p.isReady && !isMe(p.userId)).length;
+  /// Other players ready at an amount, whichever stake holds it (an admin's or
+  /// one a player made), of a type ([rules], null = any) and table size.
+  int readyCountAtAmount(int amountMinor, {String? rules, int players = 2}) => this.players.where((p) {
+        if (!p.isReady || isMe(p.userId)) return false;
+        final stake = stakeById(p.gameModeId);
+        final type = stake?.rulesVersion ?? p.rulesVersion;
+        return (stake?.stakeAmountMinor ?? p.stakeAmountMinor) == amountMinor &&
+            (stake?.playerCount ?? p.playerCount ?? 2) == players &&
+            (rules == null || type == null || type == rules);
+      }).length;
+
   int readyCountAt(String stakeId) => players.where((p) => p.isReady && p.gameModeId == stakeId && !isMe(p.userId)).length;
 
   /// Apply a room/snapshot player delta using auth identity, not network `isSelf`.
@@ -365,6 +380,7 @@ class LiveLobbyState {
       sendingMessage: sendingMessage ?? this.sendingMessage,
       pendingChallengeUserId: clearPendingChallenge ? null : pendingChallengeUserId ?? this.pendingChallengeUserId,
       chatUnread: chatUnread ?? this.chatUnread,
+      freeCapture: freeCapture,
       tables: tables ?? this.tables,
       activeTableId: clearActiveTable ? null : activeTableId ?? this.activeTableId,
     );
@@ -418,6 +434,9 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
     int? customStakeMinor,
     String? rulesVersion,
     int? playerCount,
+    // The custom stake is refused (my balance, or a type this server does not
+    // have): join [stakeId] instead.
+    bool orStake = false,
   }) async {
     final currentUserId = ref.read(authControllerProvider).user?.id;
     final sorted = [...stakes]..sort((a, b) => a.stakeAmountMinor.compareTo(b.stakeAmountMinor));
@@ -439,6 +458,9 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
       });
       if (state.gameCode != gameCode) return true; // left while waiting
       if (ack['ok'] != true) {
+        if (orStake && customStakeMinor != null && const {'INSUFFICIENT_BALANCE_FOR_MATCH', 'LOBBY_MODE_DISABLED'}.contains(ack['code'])) {
+          return await open(gameCode, stakes: stakes, stakeId: stakeId);
+        }
         state = state.copyWith(loading: false, error: _message(ack));
         return true;
       }
@@ -461,6 +483,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         messages: _parseMessages(data['recentMessages']),
         tables: _parseTables(data['tables']),
         activeTableId: activeTable,
+        freeCapture: data['freeCapture'] == true,
       );
       state = base.withNormalizedPlayers(_parsePlayers(data['players']));
       return true;

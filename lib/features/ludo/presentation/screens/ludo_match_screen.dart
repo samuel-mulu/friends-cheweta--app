@@ -22,7 +22,6 @@ import 'package:friends_game_app/features/match/application/match_voice_controll
 import 'package:friends_game_app/features/match/application/match_reactions_controller.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_seats.dart';
-import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
 import 'package:friends_game_app/features/ludo/presentation/match_presenter.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/celebration.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board.dart';
@@ -48,9 +47,6 @@ class LudoMatchScreen extends ConsumerStatefulWidget {
 
 class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsBindingObserver {
   String? _pendingTokenId;
-
-  /// Last token-home confetti (color + timeline sequence).
-  ({LudoColor color, int seq})? _homeBurst;
 
   /// Full-screen win moment, shown once when the result is presented.
   bool _celebrating = false;
@@ -129,25 +125,17 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
     }
   }
 
-  /// A scene started (or the timeline went idle): sounds, bursts, celebration.
+  /// A scene started (or the timeline went idle): sounds, and the win's
+  /// celebration (a token getting home has only its sound).
   void _onTimeline(LudoTimelineState? previous, LudoTimelineState next) {
     if (previous != null && next.epoch != previous.epoch) {
       // Recovery / rejoin: whatever was mid-flight is gone, including the win moment.
       _celebrationTimer?.cancel();
-      if (_celebrating || _homeBurst != null) {
-        setState(() {
-          _celebrating = false;
-          _homeBurst = null;
-        });
-      }
+      if (_celebrating) setState(() => _celebrating = false);
     }
     final scene = next.current;
     if (scene != null && next.sequence != previous?.sequence) {
       _play(sceneStartFeedback(scene, me: _me, fromOptimisticTap: next.currentFromOptimisticTap));
-      if (scene is LudoFinishScene) {
-        final color = next.presented?.game.tokenById(scene.tokenId)?.color;
-        if (color != null) setState(() => _homeBurst = (color: color, seq: next.sequence));
-      }
       if (scene is LudoMatchEndScene && !_celebrating) {
         setState(() => _celebrating = true);
         _celebrationTimer?.cancel();
@@ -343,10 +331,14 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      // The board takes the phone's whole width; the seats keep a margin.
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Column(
                         children: [
-                          LudoSeatRow(left: seatAt(LudoCorner.topLeft), right: seatAt(LudoCorner.topRight)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: LudoSeatRow(left: seatAt(LudoCorner.topLeft), right: seatAt(LudoCorner.topRight)),
+                          ),
                           const SizedBox(height: 6),
                           TurnBanner(banner: view.banner),
                           if (game.tokensToWin < 4) ...[
@@ -383,19 +375,21 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                                       ),
                                 ghosts: view.ghosts(onMove: _moveToken),
                                 onBoardTap: () => _explainTap(view.tapExplanation),
-                                homeBurst: _homeBurst,
                               ),
                             ),
                           ),
                           const SizedBox(height: 8),
-                          LudoSeatRow(
-                            left: seatAt(LudoCorner.bottomLeft),
-                            right: seatAt(LudoCorner.bottomRight),
-                            // No ticking while the board is still catching up with the server.
-                            onWarningSecond: timeline.blocking || timeline.isCatchingUp
-                                ? null
-                                : () => ref.read(gameSoundServiceProvider).play(GameSound.tick, volume: 0.6),
-                            warnUserId: me,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: LudoSeatRow(
+                              left: seatAt(LudoCorner.bottomLeft),
+                              right: seatAt(LudoCorner.bottomRight),
+                              // No ticking while the board is still catching up with the server.
+                              onWarningSecond: timeline.blocking || timeline.isCatchingUp
+                                  ? null
+                                  : () => ref.read(gameSoundServiceProvider).play(GameSound.tick, volume: 0.6),
+                              warnUserId: me,
+                            ),
                           ),
                         ],
                       ),

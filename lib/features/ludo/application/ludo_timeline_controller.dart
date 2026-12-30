@@ -25,6 +25,7 @@ class LudoTimelineState {
     this.rollHistory = const {},
     this.spinningPlayerId,
     this.currentFromOptimisticTap = false,
+    this.localTokenId,
   });
 
   /// The snapshot the board draws. Null until the match is joined.
@@ -55,6 +56,9 @@ class LudoTimelineState {
   /// The current dice scene follows the owner's own tap (its sound already played).
   final bool currentFromOptimisticTap;
 
+  /// My token whose walk started at the tap, until the server confirms it.
+  final String? localTokenId;
+
   bool get busy => current != null;
   bool get idle => current == null && pendingCount == 0;
   bool get blocking => (current?.blocking ?? false) || pendingBlocking;
@@ -77,6 +81,8 @@ class LudoTimelineState {
     String? spinningPlayerId,
     bool clearSpinning = false,
     bool? currentFromOptimisticTap,
+    String? localTokenId,
+    bool clearLocal = false,
   }) =>
       LudoTimelineState(
         presented: presented ?? this.presented,
@@ -91,6 +97,7 @@ class LudoTimelineState {
         rollHistory: rollHistory ?? this.rollHistory,
         spinningPlayerId: clearSpinning ? null : spinningPlayerId ?? this.spinningPlayerId,
         currentFromOptimisticTap: currentFromOptimisticTap ?? this.currentFromOptimisticTap,
+        localTokenId: clearLocal ? null : localTokenId ?? this.localTokenId,
       );
 }
 
@@ -110,11 +117,20 @@ class LudoTimelineController extends Notifier<LudoTimelineState> {
   static const optimisticSpinCap = Duration(milliseconds: 1500);
   static const _safetyMargin = Duration(milliseconds: 300);
 
+  /// A replay plays every scene at this speed; null for live matches, which
+  /// only speed up to catch up.
+  double? fixedSpeed;
+
   final List<LudoScene> _queue = [];
   Timer? _safety;
   Timer? _spinCap;
   int _sequence = 0;
   int _epoch = 0;
+
+  /// The move I tapped, walking before the server's answer, and the board
+  /// before it (to go back to if the server says otherwise).
+  LudoMoveScene? _local;
+  LudoRuntimeSnapshot? _beforeLocal;
 
   @override
   LudoTimelineState build() {
@@ -126,24 +142,46 @@ class LudoTimelineController extends Notifier<LudoTimelineState> {
   }
 
   /// Join / recovery: drop every pending scene and show [snapshot] as is.
-  void seed(LudoRuntimeSnapshot? snapshot) {
+  /// [dice] are the last faces to show, when the caller knows them (replays).
+  void seed(LudoRuntimeSnapshot? snapshot, {Map<String, int>? dice}) {
     _safety?.cancel();
     _spinCap?.cancel();
     _queue.clear();
+    _local = null;
+    _beforeLocal = null;
     _epoch++;
     _sequence++;
     state = LudoTimelineState(
       presented: snapshot,
       sequence: _sequence,
       epoch: _epoch,
-      presentedDice: snapshot == null ? const {} : _diceFromSnapshot(snapshot),
+      presentedDice: dice ?? (snapshot == null ? const {} : _diceFromSnapshot(snapshot)),
     );
+  }
+
+  /// Leaving the screen: no scene goes on by itself.
+  void stop() {
+    _safety?.cancel();
+    _spinCap?.cancel();
+    _queue.clear();
   }
 
   void enqueue(RealtimeEvent event) {
     if (state.presented == null) return;
-    final scenes = scenesForEvent(event);
+    var scenes = scenesForEvent(event);
     if (scenes.isEmpty) return;
+    if (_local case final local?) {
+      final scene = scenes.first;
+      if (scene is LudoMoveScene && _sameMove(scene.move, local.move)) {
+        // Confirmed: the walk is playing or done, so only its state follows.
+        scenes = [LudoLandedScene(event, move: scene.move), ...scenes.skip(1)];
+        _local = null;
+        _beforeLocal = null;
+        state = state.copyWith(clearLocal: true);
+      } else {
+        cancelLocalMove(); // something else happened first: the server is right
+      }
+    }
     _queue.addAll(scenes);
     if (state.current == null) {
       _startNext();
@@ -155,6 +193,43 @@ class LudoTimelineController extends Notifier<LudoTimelineState> {
       );
     }
   }
+
+  /// My tap: walk at once, before the server answers. The board must be quiet.
+  void startLocalMove(LudoMoveResolution move) {
+    final presented = state.presented;
+    if (presented == null || !state.idle || _local != null) return;
+    final event = RealtimeEvent(name: 'ludo:token_moved', payload: {
+      'data': {'playerId': move.playerId, 'tokenId': move.tokenId},
+    });
+    _beforeLocal = presented;
+    _local = LudoMoveScene(event, move: move, includeCaptures: false);
+    state = state.copyWith(localTokenId: move.tokenId);
+    _queue.add(_local!);
+    _startNext();
+  }
+
+  /// The server refused my move (or something else came first): back to the
+  /// board before it. Does nothing once the move is confirmed.
+  void cancelLocalMove() {
+    final before = _beforeLocal;
+    if (_local == null || before == null) return;
+    _safety?.cancel();
+    _queue.remove(_local);
+    _local = null;
+    _beforeLocal = null;
+    _sequence++; // a late report from the walker is ignored
+    state = state.copyWith(
+      presented: before,
+      clearCurrent: true,
+      clearLocal: true,
+      sequence: _sequence,
+      pendingCount: 0,
+      pendingBlocking: false,
+    );
+  }
+
+  static bool _sameMove(LudoMoveResolution a, LudoMoveResolution b) =>
+      a.tokenId == b.tokenId && a.tokenAfter.progress == b.tokenAfter.progress;
 
   /// A widget finished animating the scene that started at [sequence].
   void completeScene(int sequence) {
@@ -223,10 +298,11 @@ class LudoTimelineController extends Notifier<LudoTimelineState> {
       rollHistory: rollHistory,
       spinningPlayerId: spinning,
       currentFromOptimisticTap: fromTap,
+      localTokenId: state.localTokenId,
     );
 
     // Messages are read: catch-up never shortens them.
-    final duration = scene is LudoNoticeScene ? scene.nominal : state.scale(scene.nominal);
+    final duration = scene is LudoNoticeScene && fixedSpeed == null ? scene.nominal : state.scale(scene.nominal);
     if (duration == Duration.zero) {
       _finishCurrent();
       return;
@@ -249,6 +325,7 @@ class LudoTimelineController extends Notifier<LudoTimelineState> {
   }
 
   double _speedFactor() {
+    if (fixedSpeed case final speed?) return speed;
     if (state.speedFactor > 1 && _queue.isNotEmpty) return state.speedFactor; // stay fast until drained
     var total = Duration.zero;
     for (final scene in _queue) {
@@ -270,9 +347,13 @@ class LudoTimelineController extends Notifier<LudoTimelineState> {
 LudoRuntimeSnapshot reducePresented(LudoRuntimeSnapshot snapshot, LudoScene scene) => switch (scene) {
       LudoMoveScene(:final event, :final move, :final includeCaptures) =>
         applyMoveToPresented(snapshot, event, move, includeCaptures: includeCaptures),
+      LudoLandedScene(:final event, :final move) =>
+        applyMoveToPresented(snapshot, event, move, includeCaptures: !move.captures),
       LudoCaptureScene(:final capturedTokenIds) => applyCapturesToPresented(snapshot, capturedTokenIds),
-      LudoFinishScene() => snapshot, // the move already landed the token
       _ => reduceLudoEvent(snapshot, scene.event, scene.event.version ?? snapshot.game.version),
     };
 
 final ludoTimelineProvider = NotifierProvider<LudoTimelineController, LudoTimelineState>(LudoTimelineController.new);
+
+/// The replay's own timeline: watching an old match never touches a live one.
+final ludoReplayTimelineProvider = NotifierProvider<LudoTimelineController, LudoTimelineState>(LudoTimelineController.new);

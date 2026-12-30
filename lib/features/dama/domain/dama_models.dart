@@ -1,5 +1,6 @@
 /// Ethiopian Dama as sent by the server. Its two types (እግረኛ, ታንከኛ) are
-/// [GameVariants.damaForward] and [GameVariants.damaClassic].
+/// [GameVariants.damaForward] and [GameVariants.damaClassic], each with
+/// compulsory or free capture ([GameVariant.freeCapture]).
 ///
 /// The server decides every rule; these types only describe its state. Squares
 /// are 0..63 = `row * 8 + col`, row 0 being Light's back rank. The board is a
@@ -60,6 +61,15 @@ class DamaMove {
   int get to => path.last;
   bool get isCapture => captured.isNotEmpty;
 
+  /// Whether this move begins with [other] (a multi-capture going on, or the same move).
+  bool startsWith(List<int> other) {
+    if (other.length > path.length) return false;
+    for (var i = 0; i < other.length; i++) {
+      if (path[i] != other[i]) return false;
+    }
+    return true;
+  }
+
   factory DamaMove.fromJson(Map<String, dynamic> json) => DamaMove(
         path: _ints(json['path']),
         captured: _ints(json['captured']),
@@ -91,6 +101,7 @@ class DamaGame {
     this.currentPlayerId,
     this.plyCount = 0,
     this.pliesSinceProgress = 0,
+    this.drawLimit = oldDrawLimit,
     this.lastMove,
     this.winnerOrder = const [],
     this.result,
@@ -109,6 +120,12 @@ class DamaGame {
   final String? currentPlayerId;
   final int plyCount;
   final int pliesSinceProgress;
+
+  /// Moves (both players) without progress that end the game in a draw. The
+  /// server lowers it as pieces go; matches from before that have none (40).
+  final int drawLimit;
+  static const oldDrawLimit = 40;
+
   final DamaMove? lastMove;
   final List<String> winnerOrder;
 
@@ -162,6 +179,7 @@ class DamaGame {
       currentPlayerId: _optional(json['currentPlayerId']),
       plyCount: _int(json['plyCount']),
       pliesSinceProgress: _int(json['pliesSinceProgress']),
+      drawLimit: json['drawLimit'] == null ? oldDrawLimit : _int(json['drawLimit']),
       lastMove: rawLast is Map ? DamaMove.fromJson(Map<String, dynamic>.from(rawLast)) : null,
       winnerOrder: (json['winnerOrder'] as List? ?? const []).map((e) => e.toString()).toList(),
       result: _optional(json['result']),
@@ -178,6 +196,7 @@ class DamaGame {
     bool clearCurrentPlayer = false,
     int? plyCount,
     int? pliesSinceProgress,
+    int? drawLimit,
     DamaMove? lastMove,
     List<String>? winnerOrder,
     String? result,
@@ -192,6 +211,7 @@ class DamaGame {
         currentPlayerId: clearCurrentPlayer ? null : currentPlayerId ?? this.currentPlayerId,
         plyCount: plyCount ?? this.plyCount,
         pliesSinceProgress: pliesSinceProgress ?? this.pliesSinceProgress,
+        drawLimit: drawLimit ?? this.drawLimit,
         lastMove: lastMove ?? this.lastMove,
         winnerOrder: winnerOrder ?? this.winnerOrder,
         result: result ?? this.result,
