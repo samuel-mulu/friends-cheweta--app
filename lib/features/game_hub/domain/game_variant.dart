@@ -1,5 +1,17 @@
 import 'package:friends_game_app/l10n/l10n.dart';
 
+/// Dama's capture rule, chosen beside the type.
+enum CaptureRule {
+  /// Compulsory, and the most.
+  must,
+
+  /// Optional, and it may stop after any jump.
+  free,
+
+  /// Free, but a missed capture can cost the piece that forgot (የረሳ ይበላል).
+  claim,
+}
+
 /// A game type a stake can be, as players know it. The server keys every
 /// rule off the stake's rules version; this only names and explains it.
 ///
@@ -11,6 +23,7 @@ class GameVariant {
     required this.rulesVersion,
     this.isDefault = false,
     this.baseRules,
+    this.claims = false,
   });
 
   /// LUDO, DAMA, …
@@ -23,25 +36,28 @@ class GameVariant {
   /// with compulsory capture. Null for every other type.
   final String? baseRules;
 
-  /// Capturing is optional and may stop after any jump.
+  /// Free capture where the opponent may claim a piece that missed one.
+  final bool claims;
+
+  CaptureRule get captureRule => claims ? CaptureRule.claim : (freeCapture ? CaptureRule.free : CaptureRule.must);
+
+  /// Capturing is optional ([claims] or not) and may stop after any jump.
   bool get freeCapture => baseRules != null;
 
-  /// Dama only: players also choose between compulsory and free capture.
+  /// Dama only: players also choose a [CaptureRule].
   bool get hasCaptureChoice => gameCode == 'DAMA';
 
   /// The type itself, with compulsory capture (this one when it already is).
   GameVariant get type => freeCapture ? GameVariants.find(baseRules)! : this;
 
-  /// The same type with [free] or compulsory capture (games without the
-  /// choice: this one).
-  GameVariant withCapture({required bool free}) =>
-      free ? GameVariants.freeCaptureOf(type) ?? this : type;
+  /// The same type with capture rule [rule] (games without the choice: this one).
+  GameVariant withCapture(CaptureRule rule) => rule == CaptureRule.must ? type : GameVariants.captureOf(type, rule) ?? this;
 
   /// The type's own name (in Amharic: the one players know it by).
   String get typeName => _texts(appL10n).name;
 
-  /// [typeName], and free capture when it is.
-  String get name => freeCapture ? '$typeName · ${appL10n.captureFree}' : typeName;
+  /// [typeName], and the capture rule when it isn't the compulsory one.
+  String get name => freeCapture ? '$typeName · ${claims ? appL10n.captureClaim : appL10n.captureFree}' : typeName;
 
   /// Short description under the name.
   String get hint => _texts(appL10n).hint;
@@ -52,7 +68,7 @@ class GameVariant {
   /// [typeRule] and, in Dama, whether capturing is compulsory (requests).
   String get rule => switch ((hasCaptureChoice, freeCapture)) {
         (false, _) => typeRule,
-        (_, true) => '$typeRule ${appL10n.captureFreeRule}',
+        (_, true) => '$typeRule ${claims ? appL10n.captureClaimRule : appL10n.captureFreeRule}',
         _ => '$typeRule ${appL10n.damaCaptureCompulsory}',
       };
 
@@ -102,12 +118,24 @@ abstract final class GameVariants {
     rulesVersion: 'DAMA_ET_FREE_V1',
     baseRules: 'DAMA_ET_V1',
   );
-  static const _freeCapture = [damaForwardFree, damaClassicFree];
+  static const damaForwardClaim = GameVariant(
+    gameCode: 'DAMA',
+    rulesVersion: 'DAMA_ET_FORWARD_CLAIM_V1',
+    baseRules: 'DAMA_ET_FORWARD_V1',
+    claims: true,
+  );
+  static const damaClassicClaim = GameVariant(
+    gameCode: 'DAMA',
+    rulesVersion: 'DAMA_ET_CLAIM_V1',
+    baseRules: 'DAMA_ET_V1',
+    claims: true,
+  );
+  static const _freeCapture = [damaForwardFree, damaClassicFree, damaForwardClaim, damaClassicClaim];
 
-  /// [type] with free capture; null for a type without that choice.
-  static GameVariant? freeCaptureOf(GameVariant type) {
+  /// [type] with free capture or claims; null for a type without that choice.
+  static GameVariant? captureOf(GameVariant type, CaptureRule rule) {
     for (final variant in _freeCapture) {
-      if (variant.baseRules == type.rulesVersion) return variant;
+      if (variant.baseRules == type.rulesVersion && variant.captureRule == rule) return variant;
     }
     return null;
   }

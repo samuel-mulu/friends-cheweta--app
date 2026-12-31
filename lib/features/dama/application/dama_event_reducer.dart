@@ -33,9 +33,23 @@ DamaGame reduceDamaEvent(DamaGame game, RealtimeEvent event, int version) {
         plyCount: game.plyCount + 1,
         pliesSinceProgress: move.isCapture || movedMan ? 0 : game.pliesSinceProgress + 1,
         drawLimit: int.tryParse(data['drawLimit']?.toString() ?? ''),
+        claimOpen: game.variant.claims,
         // The turn passes; TURN_STARTED or MATCH_FINISHED (same version) follows.
         currentPlayerId: mover == null ? game.currentPlayerId : game.playerOf(mover.opponent),
       );
+    case 'dama:piece_claimed':
+      // The piece that forgot to capture is gone; the claimer still moves.
+      final square = int.tryParse(data['square']?.toString() ?? '');
+      if (square == null || game.pieceAt(square) == null) return game.copyWith(version: version, claimOpen: false);
+      return game.copyWith(
+        version: version,
+        board: game.board.replaceRange(square, square + 1, '.'),
+        pliesSinceProgress: 0,
+        drawLimit: int.tryParse(data['drawLimit']?.toString() ?? ''),
+        claimOpen: false,
+      );
+    case 'dama:claim_failed':
+      return game.copyWith(version: version, claimOpen: false);
     case 'dama:turn_started':
       return game.copyWith(version: version, currentPlayerId: data['playerId']?.toString());
     case 'match:finished':

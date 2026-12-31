@@ -21,7 +21,7 @@ class LanguageSheet extends ConsumerWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SheetHeader(title: context.l10n.languageTitle, subtitle: context.l10n.languageSubtitle),
       for (final language in AppLanguage.values)
-        _LanguageOption(
+        LanguageOption(
           language: language,
           selected: language == current,
           onTap: () async {
@@ -33,10 +33,14 @@ class LanguageSheet extends ConsumerWidget {
   }
 }
 
-class _LanguageOption extends StatelessWidget {
-  const _LanguageOption({required this.language, required this.selected, required this.onTap});
+/// One language to pick, in its own script (the picker and the first-open setup).
+class LanguageOption extends StatelessWidget {
+  const LanguageOption({super.key, required this.language, required this.selected, required this.onTap, this.tag});
   final AppLanguage language;
   final bool selected;
+
+  /// A short word on the right, e.g. "Default".
+  final String? tag;
   final VoidCallback onTap;
 
   @override
@@ -48,7 +52,7 @@ class _LanguageOption extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selected,
-        label: '${language.nativeName}, ${language.englishName}',
+        label: [language.nativeName, language.englishName, if (tag != null) tag].join(', '),
         excludeSemantics: true,
         child: Material(
           color: selected ? palette.gold.withValues(alpha: 0.12) : Colors.transparent,
@@ -73,6 +77,8 @@ class _LanguageOption extends StatelessWidget {
                     if (language.englishName != language.nativeName) Text(language.englishName, style: theme.textTheme.bodySmall),
                   ]),
                 ),
+                if (tag != null) Text(tag!, style: theme.textTheme.bodySmall?.copyWith(color: palette.money)),
+                if (tag != null && selected) const SizedBox(width: 10),
                 if (selected) Icon(Icons.check_circle_rounded, color: palette.gold),
               ]),
             ),

@@ -3393,4 +3393,105 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get replaySpeed => 'ፍጥነት';
+
+  @override
+  String get welcomeLanguageTitle => 'እንኳን ደህና መጡ! ቋንቋዎን ይምረጡ';
+
+  @override
+  String get welcomeThemeTitle => 'ገጽታ ይምረጡ';
+
+  @override
+  String get welcomeThemeSubtitle => 'መላው መተግበሪያ ወዲያውኑ ይቀየራል።';
+
+  @override
+  String get welcomeTableTitle => 'የጠረጴዛ ዳራ ይምረጡ';
+
+  @override
+  String get welcomeOptionsTitle => 'ለመጫወት ዝግጁ ነዎት';
+
+  @override
+  String get welcomeOptionsSubtitle =>
+      'እነዚህ ቅንብሮች ለአብዛኞቹ ተጫዋቾች ይስማማሉ። የፈለጉትን መቀየር ይችላሉ።';
+
+  @override
+  String get welcomeRecommended => 'የሚመከር';
+
+  @override
+  String get welcomeLater => 'ይህን ሁሉ በኋላ በመገለጫዎ ውስጥ መቀየር ይችላሉ።';
+
+  @override
+  String get welcomeNext => 'ቀጣይ';
+
+  @override
+  String get welcomeSkip => 'ዝለል';
+
+  @override
+  String get welcomeStart => 'ጀምር';
+
+  @override
+  String welcomeStep(int step, int total) {
+    return 'ደረጃ $step ከ$total';
+  }
+
+  @override
+  String get captureClaim => 'የረሳ ይበላል';
+
+  @override
+  String get captureClaimRule =>
+      'መብላት ግዴታ አይደለም፤ ነገር ግን ከረሱ ተጋጣሚዎ ከመጫወቱ በፊት የረሳውን ጠጠር ሊወስድ ይችላል።';
+
+  @override
+  String get damaClaimButton => 'ረሳ!';
+
+  @override
+  String get damaClaimTake => 'ውሰድ';
+
+  @override
+  String get damaClaimPick => 'መብላት የረሳውን ጠጠር ይንኩ፣ ከዚያ “ረሳ!” ይንኩ።';
+
+  @override
+  String get damaClaimReady => 'መብላት እንደረሳ እርግጠኛ ነዎት? “ውሰድ” ይንኩ።';
+
+  @override
+  String damaClaimRight(String name) {
+    return 'ትክክል! $name መብላት ረስቷል። አሁን ይጫወቱ።';
+  }
+
+  @override
+  String damaClaimLost(String name) {
+    return '$name ጠጠርዎን ወሰደ፤ መብላት ረስቶ ነበር።';
+  }
+
+  @override
+  String get damaClaimWrong => 'ያ ጠጠር ምንም አልረሳም። አሁን ይጫወቱ።';
+
+  @override
+  String get damaClaimUsed => 'ከመጫወትዎ በፊት አንድ ጊዜ ብቻ መጠየቅ ይችላሉ።';
+
+  @override
+  String damaChainDone(int n) {
+    return '$n በልተዋል። እንደገና ይዝለሉ ወይም ይጨርሱ።';
+  }
+
+  @override
+  String get damaChainNext => 'ቀጣዩን ቦታ ይንኩ፣ ወይም ይጨርሱ።';
+
+  @override
+  String get damaFinishCapture => 'ጨርስ';
+
+  @override
+  String get damaClaimHow1 => 'ተጋጣሚዎ መብላት ሲችል ሌላ ጠጠር ተጫወተ፣ ወይም ከሚቻለው ያነሰ በላ።';
+
+  @override
+  String get damaClaimHow2 => 'ከመጫወትዎ በፊት ያንን ጠጠር ይንኩ፣ ከዚያ ከላይ “ረሳ!” ይንኩ።';
+
+  @override
+  String get damaClaimHow3 =>
+      'ትክክል ከሆነ ጠጠሩ ይወጣል፣ እርስዎም ይጫወታሉ። ከተሳሳቱ በዚህ ተራ ሁለተኛ ዕድል የለም። መጀመሪያ ከተጫወቱ ዕድሉ ያልፋል።';
+
+  @override
+  String get damaClaimNoHelp => 'መተግበሪያው ማን መብላት እንደሚችል አያሳይም፤ በደንብ ይመልከቱ።';
+
+  @override
+  String get commonGotIt => 'ገባኝ';
 }

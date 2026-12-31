@@ -30,7 +30,14 @@ class DamaPresenter {
   bool get freeCapture => game.variant.freeCapture;
   bool get _hasCapture => isMyTurn && match.legalMoves.any((move) => move.isCapture);
   bool get mustCapture => !freeCapture && _hasCapture;
-  bool get mayCapture => freeCapture && _hasCapture;
+
+  /// Not told in a game with claims (የረሳ ይበላል): seeing it is the game.
+  bool get mayCapture => freeCapture && !claims && _hasCapture;
+
+  bool get claims => game.variant.claims;
+
+  /// I may claim a missed capture now. Same whether or not one was missed.
+  bool get canClaim => claims && canAct && game.claimOpen;
 
   /// Most pieces the compulsory capture takes (shown as "Capture 2!").
   int get captureCount => match.legalMoves.fold(0, (most, move) => move.captured.length > most ? move.captured.length : most);

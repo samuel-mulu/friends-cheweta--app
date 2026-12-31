@@ -440,10 +440,11 @@ class _WalkingTokenState extends State<_WalkingToken> with SingleTickerProviderS
   }
 }
 
-/// A captured token is bumped (it squashes and hops aside, with a small burst),
-/// gets dizzy on its square with stars round its head, then turns once over in
-/// an arc to its yard slot and lands with two small bounces. Takes just the
-/// admin's "send-back" time.
+/// A captured token is bumped (it squashes and hops aside, with a small burst)
+/// and pulls a face: it shivers wide-eyed, staggers a few confused steps with
+/// rolling eyes and stars round its head, crouches, then turns once over in an
+/// arc to its yard slot and lands with two small bounces. Takes just the admin's
+/// "send-back" time.
 class _CaptureFlight extends StatefulWidget {
   const _CaptureFlight({
     super.key,
@@ -501,12 +502,17 @@ class _CaptureFlightState extends State<_CaptureFlight> with SingleTickerProvide
         final value = _controller.value;
         final calm = MediaQuery.of(context).disableAnimations;
 
-        // Bumped, then dizzy (never too short to be seen), then on the way home.
+        // Bumped, shocked, staggering, crouching (never too short to be seen),
+        // then on the way home.
         final leaves = math.max(hitShare, 0.3);
-        final bumped = leaves * 0.4;
+        final bumped = leaves * 0.24;
+        final shocked = leaves * 0.4;
+        final staggered = leaves * 0.86;
         double part(double from, double to) => ((value - from) / (to - from)).clamp(0.0, 1.0);
         final hit = part(0, bumped);
-        final dizzy = part(bumped, leaves);
+        final shock = part(bumped, shocked);
+        final stagger = part(shocked, staggered);
+        final crouch = part(staggered, leaves);
         final f = part(leaves, 1);
 
         // The flight, then two bounces in the yard, the second smaller.
@@ -516,21 +522,31 @@ class _CaptureFlightState extends State<_CaptureFlight> with SingleTickerProvide
         final bounce = after < 0.6 ? math.sin(math.pi * after / 0.6) : 0.4 * math.sin(math.pi * (after - 0.6) / 0.4);
 
         final cell = widget.tokenSize / LudoBoardGeometry.token;
-        // Away from the yard: the hit throws it back, then it goes home.
-        final away = widget.from - widget.to;
-        final side = away.dx < 0 ? -1.0 : 1.0;
-        final aside = calm ? Offset.zero : Offset(side * cell * 0.4 * Curves.easeOut.transform(hit), 0);
-        final start = widget.from + aside;
+        // Thrown a square away from its yard, clear of the token that hit it;
+        // the other way when that would leave the board.
+        final away = widget.from.dx < widget.to.dx ? -1.0 : 1.0;
+        final reach = widget.from.dx / cell + away * 1.7;
+        final side = reach < 0.2 || reach > LudoBoardGeometry.gridSize - 0.2 ? -away : away;
+        final aside = calm ? Offset.zero : Offset(side * cell * 1.05 * Curves.easeOut.transform(hit), 0);
+        // Confused: a shiver, then four small steps this way and that, each
+        // shorter than the last; it ends where it was thrown.
+        const steps = 4;
+        final reel = math.sin(stagger * math.pi * steps) * (1 - 0.45 * stagger);
+        final shiver = math.sin(shock * math.pi * 8) * math.sin(math.pi * shock);
+        final wander = calm ? Offset.zero : Offset(cell * (0.34 * side * reel + 0.06 * shiver), 0);
+        final step = stagger > 0 && stagger < 1 ? math.sin(stagger * math.pi * steps * 2).abs() : 0.0;
+        final start = widget.from + aside + wander;
         final up = calm
             ? widget.lift * math.sin(math.pi * flown)
-            : widget.lift * (0.45 * math.sin(math.pi * hit) + 1.5 * math.sin(math.pi * flown) + 0.35 * bounce);
+            : widget.lift * (0.45 * math.sin(math.pi * hit) + 0.14 * step + 1.5 * math.sin(math.pi * flown) + 0.35 * bounce);
         final center = Offset.lerp(start, widget.to, Curves.easeInOut.transform(flown))! - Offset(0, up);
 
-        // Squashed by the hit, wobbling while dizzy, one whole turn in the air.
-        final squash = calm ? 0.0 : 0.38 * math.sin(math.pi * hit) + 0.14 * bounce;
-        final wobble = math.sin(dizzy * math.pi * 6) * 0.32 * math.sin(math.pi * dizzy);
+        // Squashed by the hit, leaning late behind its steps, crouching before
+        // the jump, one whole turn in the air.
+        final squash = calm ? 0.0 : 0.38 * math.sin(math.pi * hit) + 0.3 * math.sin(math.pi * crouch) + 0.14 * bounce;
+        final wobble = side * -0.42 * math.sin(stagger * math.pi * steps - 0.7) * math.sin(math.pi * stagger) + 0.08 * shiver;
         final spin = side * -2 * math.pi * Curves.easeInOut.transform(flown);
-        final stars = calm ? 0.0 : math.min(1.0, dizzy * 4) * (1 - after);
+        final stars = calm ? 0.0 : math.min(1.0, stagger * 5) * (1 - after);
 
         final piece = Transform.scale(
           scaleX: 1 + squash * 0.6,
@@ -540,7 +556,17 @@ class _CaptureFlightState extends State<_CaptureFlight> with SingleTickerProvide
             angle: calm ? 0 : wobble,
             alignment: LudoTokenPiece.tipAlignment,
             // Turning over, it goes round its own middle.
-            child: Transform.rotate(angle: calm ? 0 : spin, child: child),
+            child: Transform.rotate(
+              angle: calm ? 0 : spin,
+              child: CustomPaint(
+                foregroundPainter: _DizzyFace(
+                  opacity: calm ? 0 : math.min(1.0, hit * 3) * (1 - after),
+                  shock: 1 - stagger.clamp(0.0, 0.15) / 0.15,
+                  roll: (stagger + flown * 0.6) * 2.5,
+                ),
+                child: child,
+              ),
+            ),
           ),
         );
         return Positioned(
@@ -565,6 +591,45 @@ class _CaptureFlightState extends State<_CaptureFlight> with SingleTickerProvide
       ),
     );
   }
+}
+
+/// The hit token's face: wide eyes and an open mouth in shock, then pupils
+/// rolling round, each eye its own way.
+class _DizzyFace extends CustomPainter {
+  const _DizzyFace({required this.opacity, required this.shock, required this.roll});
+  final double opacity;
+
+  /// 1 = shocked (small pupils, big eyes), 0 = dizzy.
+  final double shock;
+
+  /// Turns the pupils have made.
+  final double roll;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (opacity <= 0) return;
+    final w = size.width;
+    final dark = Paint()..color = const Color(0xFF16202E).withValues(alpha: opacity);
+    final white = Paint()..color = Colors.white.withValues(alpha: opacity);
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.8, w * 0.03)
+      ..color = dark.color;
+    final eye = w * (0.105 + 0.02 * shock);
+    for (final s in const [-1.0, 1.0]) {
+      final at = Offset(w * (0.5 + 0.115 * s), size.height * 0.25);
+      final pupil = Offset.fromDirection(s * roll * math.pi * 2, eye * 0.48 * (1 - shock));
+      canvas
+        ..drawCircle(at, eye, white)
+        ..drawCircle(at, eye, edge)
+        ..drawCircle(at + pupil, eye * (0.48 - 0.16 * shock), dark);
+    }
+    final mouth = Rect.fromCenter(center: Offset(w * 0.5, size.height * 0.435), width: w * 0.1, height: w * (0.05 + 0.06 * shock));
+    canvas.drawOval(mouth, dark);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DizzyFace old) => old.opacity != opacity || old.shock != shock || old.roll != roll;
 }
 
 /// Three little gold stars going round a dizzy token's head: those at the back
@@ -605,7 +670,7 @@ class _DizzyStars extends CustomPainter {
     for (var i = 0; i < 3; i++) {
       final a = (turn + i / 3) * math.pi * 2;
       if ((math.sin(a) >= 0) != front) continue;
-      final at = Offset(w * (0.5 + 0.44 * math.cos(a)), size.height * (0.08 + 0.12 * math.sin(a)));
+      final at = Offset(w * (0.5 + 0.44 * math.cos(a)), size.height * (-0.04 + 0.1 * math.sin(a)));
       final star = Path();
       for (var p = 0; p < 10; p++) {
         final radius = w * (p.isEven ? 0.13 : 0.06);

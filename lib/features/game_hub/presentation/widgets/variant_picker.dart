@@ -220,8 +220,7 @@ class VariantTag extends StatelessWidget {
   }
 }
 
-/// [VariantTag] and, in Dama, a second badge for the capture rule (compulsory
-/// or free), so both players see it before any money is locked.
+/// [VariantTag] and, in Dama, a second badge for the capture rule, so both players see it before any money is locked.
 class VariantTags extends StatelessWidget {
   const VariantTags({super.key, required this.variant, this.emphasized = false, this.large = false});
   final GameVariant variant;
@@ -236,24 +235,33 @@ class VariantTags extends StatelessWidget {
       spacing: 6,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [tag, CaptureTag(free: variant.freeCapture, large: large)],
+      children: [tag, CaptureTag(rule: variant.captureRule, large: large)],
     );
   }
 }
 
-/// Dama's capture rule as a badge; free capture stands out in gold.
+/// Dama's capture rule as a badge; any but the compulsory one stands out in gold.
 class CaptureTag extends StatelessWidget {
-  const CaptureTag({super.key, required this.free, this.large = false});
-  final bool free;
+  const CaptureTag({super.key, required this.rule, this.large = false});
+  final CaptureRule rule;
   final bool large;
 
-  static String label(bool free) => free ? appL10n.captureFree : appL10n.captureMust;
-  static IconData icon(bool free) => free ? Icons.touch_app_outlined : Icons.bolt_rounded;
+  static String label(CaptureRule rule) => switch (rule) {
+        CaptureRule.must => appL10n.captureMust,
+        CaptureRule.free => appL10n.captureFree,
+        CaptureRule.claim => appL10n.captureClaim,
+      };
+  static IconData icon(CaptureRule rule) => switch (rule) {
+        CaptureRule.must => Icons.bolt_rounded,
+        CaptureRule.free => Icons.touch_app_outlined,
+        CaptureRule.claim => Icons.pan_tool_alt_rounded,
+      };
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final palette = AppPalette.of(context);
+    final free = rule != CaptureRule.must;
     final color = free ? scheme.primary : scheme.onSurface.withValues(alpha: 0.82);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: large ? 12 : 8, vertical: large ? 4 : 1),
@@ -263,11 +271,11 @@ class CaptureTag extends StatelessWidget {
         border: free ? Border.all(color: palette.gold.withValues(alpha: 0.55)) : null,
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        ExcludeSemantics(child: Icon(icon(free), size: large ? 15 : 12, color: color)),
+        ExcludeSemantics(child: Icon(icon(rule), size: large ? 15 : 12, color: color)),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
-            label(free),
+            label(rule),
             maxLines: 2, // never cut: it decides how the game is played
             overflow: TextOverflow.ellipsis,
             style: AppType.amharic(size: large ? 14 : 12, color: color),
@@ -278,14 +286,15 @@ class CaptureTag extends StatelessWidget {
   }
 }
 
-/// Dama: must capture, or capture by choice. One small row under the types.
+/// Dama's capture rule: one small row under the types.
 class CaptureChoice extends StatelessWidget {
-  const CaptureChoice({super.key, required this.free, required this.onChanged, this.readyCounts = const {}, this.enabled = true});
-  final bool free;
-  final ValueChanged<bool> onChanged;
+  const CaptureChoice({super.key, required this.rule, required this.options, required this.onChanged, this.readyCounts = const {}, this.enabled = true});
+  final CaptureRule rule;
+  final List<CaptureRule> options;
+  final ValueChanged<CaptureRule> onChanged;
 
-  /// Players ready with each rule (true = free).
-  final Map<bool, int> readyCounts;
+  /// Players ready with each rule.
+  final Map<CaptureRule, int> readyCounts;
   final bool enabled;
 
   @override
@@ -295,28 +304,32 @@ class CaptureChoice extends StatelessWidget {
     return Semantics(
       label: context.l10n.captureRuleLabel,
       child: Row(children: [
-        for (final option in const [false, true]) ...[
-          if (option) const SizedBox(width: 6),
+        for (final option in options) ...[
+          if (option != options.first) const SizedBox(width: 6),
           Expanded(
             child: Semantics(
               button: true,
-              selected: option == free,
+              selected: option == rule,
               enabled: enabled,
               label: [
                 CaptureTag.label(option),
-                option ? context.l10n.captureFreeRule : context.l10n.damaCaptureCompulsory,
+                switch (option) {
+                  CaptureRule.must => context.l10n.damaCaptureCompulsory,
+                  CaptureRule.free => context.l10n.captureFreeRule,
+                  CaptureRule.claim => context.l10n.captureClaimRule,
+                },
                 if ((readyCounts[option] ?? 0) > 0) context.l10n.pickerReadyCount(readyCounts[option]!),
               ].join(', '),
               excludeSemantics: true,
               child: Material(
-                color: option == free ? palette.selected : scheme.surface,
+                color: option == rule ? palette.selected : scheme.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(color: option == free ? palette.gold : palette.border, width: option == free ? 1.5 : 1),
+                  side: BorderSide(color: option == rule ? palette.gold : palette.border, width: option == rule ? 1.5 : 1),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(10),
-                  onTap: enabled && option != free
+                  onTap: enabled && option != rule
                       ? () {
                           HapticFeedback.selectionClick();
                           onChanged(option);
@@ -329,11 +342,11 @@ class CaptureChoice extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(CaptureTag.icon(option), size: 14, color: option == free ? scheme.primary : scheme.onSurfaceVariant),
+                        Icon(CaptureTag.icon(option), size: 14, color: option == rule ? scheme.primary : scheme.onSurfaceVariant),
                         const SizedBox(width: 4),
                         Text(
                           CaptureTag.label(option),
-                          style: AppType.amharic(size: 11.5, color: option == free ? scheme.primary : scheme.onSurface),
+                          style: AppType.amharic(size: 11.5, color: option == rule ? scheme.primary : scheme.onSurface),
                         ),
                         if ((readyCounts[option] ?? 0) > 0) ...[
                           const SizedBox(width: 6),

@@ -2451,5 +2451,66 @@
   "replayNext": "Next move",
   "replayStart": "To the start",
   "replayEnd": "To the end",
-  "replaySpeed": "Speed"
+  "replaySpeed": "Speed",
+  "welcomeLanguageTitle": "Welcome! Choose your language",
+  "welcomeThemeTitle": "Choose your look",
+  "welcomeThemeSubtitle": "The whole app changes right away.",
+  "welcomeTableTitle": "Choose your table",
+  "welcomeOptionsTitle": "Ready to play",
+  "welcomeOptionsSubtitle": "These settings suit most players. Change any you like.",
+  "welcomeRecommended": "Recommended",
+  "welcomeLater": "You can change all of this later in your profile.",
+  "welcomeNext": "Next",
+  "welcomeSkip": "Skip",
+  "welcomeStart": "Start",
+  "welcomeStep": "Step {step} of {total}",
+  "@welcomeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "captureClaim": "Forget and lose it",
+  "captureClaimRule": "Capturing is optional, but if you miss one your opponent can take the piece that forgot, before their next move.",
+  "damaClaimButton": "Forgot!",
+  "damaClaimTake": "Take it",
+  "damaClaimPick": "Tap the piece that forgot to capture, then “Forgot!”.",
+  "damaClaimReady": "Sure it forgot to capture? Tap “Take it”.",
+  "damaClaimRight": "Right! {name} forgot to capture. Now your move.",
+  "@damaClaimRight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "damaClaimLost": "{name} took your piece: it forgot to capture.",
+  "@damaClaimLost": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "damaClaimWrong": "That piece missed nothing. Now your move.",
+  "damaClaimUsed": "You can ask once, before you move.",
+  "damaChainDone": "{n} taken. Jump again, or finish.",
+  "@damaChainDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "damaChainNext": "Tap the next square, or finish.",
+  "damaFinishCapture": "Finish",
+  "damaClaimHow1": "Your opponent could capture but moved another piece, or took fewer than possible.",
+  "damaClaimHow2": "Before you move, tap that piece, then “Forgot!” at the top.",
+  "damaClaimHow3": "Right: the piece is gone and you still move. Wrong: no second try this turn. If you move first, the chance is gone.",
+  "damaClaimNoHelp": "The app never shows who can capture, so look carefully.",
+  "commonGotIt": "Got it"
 }

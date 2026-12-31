@@ -15,6 +15,7 @@ import 'package:friends_game_app/features/dama/application/dama_selection.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
 import 'package:friends_game_app/features/dama/presentation/dama_presenter.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_board.dart';
+import 'package:friends_game_app/features/dama/presentation/widgets/dama_claim.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_paint.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_seat.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
@@ -62,6 +63,13 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
   String? _nudge;
   Timer? _nudgeTimer;
 
+  /// Claims: the opponent's piece I say forgot to capture.
+  int? _claimTarget;
+
+  /// What the claim button or its answer has to say, above the board.
+  String? _claimText;
+  Timer? _claimTextTimer;
+
   @override
   void initState() {
     super.initState();
@@ -94,6 +102,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     Future.microtask(() => voice.detach(matchId));
     _celebrationTimer?.cancel();
     _nudgeTimer?.cancel();
+    _claimTextTimer?.cancel();
     _chainTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -115,6 +124,42 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     });
   }
 
+  void _sayClaim(String text) {
+    _claimTextTimer?.cancel();
+    setState(() => _claimText = text);
+    _claimTextTimer = Timer(const Duration(milliseconds: 3800), () {
+      if (mounted) setState(() => _claimText = null);
+    });
+  }
+
+  /// The claim button. It looks and answers the same whether or not a capture
+  /// was missed: only the server knows, and only a claim finds out.
+  void _onClaimButton(DamaPresenter view) {
+    if (!view.canAct) return _explain(view.tapExplanation);
+    _haptic(HapticFeedback.selectionClick);
+    // Mid-capture I have already begun to move.
+    if (!view.canClaim || _selection.steps.isNotEmpty) return _sayClaim(context.l10n.damaClaimUsed);
+    final target = _claimTarget;
+    if (target == null) return _sayClaim(context.l10n.damaClaimPick);
+    setState(() => _claimText = null);
+    unawaited(ref.read(damaMatchControllerProvider.notifier).claim(target));
+  }
+
+  void _onClaimAnswer(DamaClaimNotice notice) {
+    final mine = notice.playerId == ref.read(authControllerProvider).user?.id;
+    if (!notice.right) {
+      if (mine) _sayClaim(context.l10n.damaClaimWrong);
+      return;
+    }
+    _haptic(HapticFeedback.mediumImpact);
+    _play(GameSound.capture);
+    final match = ref.read(damaMatchControllerProvider);
+    final claimer = match.participant(notice.playerId)?.shortName ?? context.l10n.opponent;
+    final other = match.game?.players.where((p) => p.userId != notice.playerId).firstOrNull;
+    final loser = match.participant(other?.userId)?.shortName ?? context.l10n.opponent;
+    _sayClaim(mine ? context.l10n.damaClaimRight(loser) : context.l10n.damaClaimLost(claimer));
+  }
+
   void _onTap(DamaPresenter view, int square) {
     if (!view.canAct) return _explain(view.tapExplanation);
     if (view.freeCapture) return _onFreeTap(view, square);
@@ -134,7 +179,17 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
   /// stop; a jump made can't be taken back.
   void _onFreeTap(DamaPresenter view, int square) {
     final before = _selection;
-    final result = DamaPicker.tapFree(view.legal, before, square);
+    if (view.canClaim && before.steps.isEmpty && view.game.pieceAt(square)?.color == view.myColor.opponent) {
+      _haptic(HapticFeedback.selectionClick);
+      setState(() {
+        _selection = DamaSelection.none;
+        _claimText = null;
+        _claimTarget = _claimTarget == square ? null : square;
+      });
+      return;
+    }
+    if (_claimTarget != null) setState(() => _claimTarget = null);
+    final result = DamaPicker.tapFree(view.legal, before, square, hold: view.claims);
     if (result.send case final move?) {
       _haptic(HapticFeedback.lightImpact);
       unawaited(_send(move));
@@ -142,7 +197,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     }
     final after = result.selection;
     if (after.isEmpty && before.isEmpty) return _explain(view.tapExplanation);
-    if (after.steps.isNotEmpty && after.steps.length == before.steps.length) return _explain(context.l10n.damaChainTap);
+    if (after.steps.isNotEmpty && after.steps.length == before.steps.length) return _explain(view.claims ? context.l10n.damaChainNext : context.l10n.damaChainTap);
     _haptic(after.steps.isEmpty ? HapticFeedback.selectionClick : HapticFeedback.lightImpact);
     setState(() => _selection = after);
     if (before.steps.isEmpty && after.steps.isNotEmpty) _armChainTimer(view.match.timing.turnEndsAt);
@@ -215,7 +270,8 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
       }
     }
     if (next.finished && !previous.finished) {
-      final delay = moved ? _hopMs * next.lastMove!.path.length : 0;
+      // A claim that ends the game: let the piece go first.
+      final delay = moved ? _hopMs * next.lastMove!.path.length : (next.board != previous.board ? 1000 : 0);
       Future.delayed(Duration(milliseconds: delay), () {
         if (!mounted) return;
         _play(next.isDraw
@@ -267,6 +323,9 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 3)));
     });
+    ref.listen(damaMatchControllerProvider.select((s) => s.claimNotice), (previous, next) {
+      if (next != null && next.seq != previous?.seq) _onClaimAnswer(next);
+    });
     ref.listen(matchReactionsProvider, (previous, next) {
       final me = ref.read(authControllerProvider).user?.id;
       if (next.entries.any((e) => e.key != me && previous?[e.key]?.seq != e.value.seq)) _play(GameSound.safe, volume: 0.45);
@@ -291,6 +350,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     if (newTurn) {
       _selectionVersion = game.version;
       _sent = null;
+      _claimTarget = null;
       _chainTimer?.cancel();
     }
     if (newTurn || !identical(_selectionBase, view.legal)) {
@@ -322,7 +382,13 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
       );
     }
 
-    final hint = _nudge ?? (chain != null && view.canAct ? context.l10n.damaChainTap : view.hint);
+    final hint = _nudge ?? (chain != null && view.canAct ? (view.claims ? context.l10n.damaChainNext : context.l10n.damaChainTap) : view.hint);
+    final claimNotice = match.claimNotice;
+    final claimText = _claimTarget != null && view.canClaim ? context.l10n.damaClaimReady : _claimText;
+    final tags = GestureDetector(
+      onTap: () => showDamaRules(context, variant: game.variant),
+      child: VariantTags(variant: game.variant, emphasized: true),
+    );
     return Theme(
       data: AppTheme.dark(),
       child: Scaffold(
@@ -357,10 +423,18 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
                   // in the free space; on small phones the board shrinks.
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     // Which Dama this is (እግረኛ / ታንከኛ); tap for the rules.
-                    GestureDetector(
-                      onTap: () => showDamaRules(context, variant: game.variant),
-                      child: VariantTags(variant: game.variant, emphasized: true),
-                    ),
+                    if (view.claims)
+                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: tags)),
+                        const SizedBox(width: 8),
+                        DamaClaimButton(
+                          ready: view.canClaim && chain == null,
+                          picked: _claimTarget != null,
+                          onTap: () => _onClaimButton(view),
+                        ),
+                      ])
+                    else
+                      tags,
                     const SizedBox(height: 10),
                     seat(view.opponentId, isMe: false),
                     const SizedBox(height: 12),
@@ -371,7 +445,9 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
                         child: Center(
                           heightFactor: 1,
                           child: chain != null
-                              ? _ChainBar(taken: chain.captured.length, onStop: view.canAct ? _stopHere : null)
+                              ? _ChainBar(taken: chain.captured.length, claims: view.claims, onStop: view.canAct ? _stopHere : null)
+                              : claimText != null && !game.finished
+                              ? DamaClaimMessage(text: claimText)
                               : _Banner(text: view.banner, urgent: false),
                         ),
                       )
@@ -389,7 +465,12 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
                           lastMovePromoted: _lastMovePromoted,
                           selection: _selection,
                           pending: _sent ?? chain,
-                          canCapture: view.freeCapture ? DamaPicker.capturing(view.legal) : const {},
+                          canCapture: view.freeCapture && !view.claims ? DamaPicker.capturing(view.legal) : const {},
+                          claimTarget: _claimTarget,
+                          claimed: switch (claimNotice) {
+                            DamaClaimNotice(:final piece?, :final square, :final seq) => (square: square, piece: piece, seq: seq),
+                            _ => null,
+                          },
                           onTapSquare: (square) => _onTap(view, square),
                           onHop: (capture) => _play(capture ? GameSound.capture : GameSound.step, volume: capture ? 1 : 0.5),
                           hopMs: _hopMs,
@@ -529,7 +610,11 @@ Future<void> showDamaRules(BuildContext context, {GameVariant? variant}) => show
             _Rule(Icons.north_east_rounded, context.l10n.damaRuleMen, context.l10n.damaRuleMenText),
             if (variant != null && variant.freeCapture) ...[
               _Rule(variant.icon, variant.typeName, variant.typeRule),
-              _Rule(Icons.touch_app_outlined, context.l10n.captureFree, context.l10n.damaRuleFreeText),
+              if (variant.claims) ...[
+                _Rule(CaptureTag.icon(CaptureRule.claim), context.l10n.captureClaim, context.l10n.captureClaimRule),
+                const DamaClaimSteps(),
+              ] else
+                _Rule(Icons.touch_app_outlined, context.l10n.captureFree, context.l10n.damaRuleFreeText),
             ] else ...[
               _Rule(
                 Icons.bolt_rounded,
@@ -541,7 +626,10 @@ Future<void> showDamaRules(BuildContext context, {GameVariant? variant}) => show
                         : context.l10n.damaRuleCaptureBoth,
               ),
               _Rule(Icons.format_list_numbered_rounded, context.l10n.damaRuleMost, context.l10n.damaRuleMostText),
-              if (variant == null) _Rule(Icons.touch_app_outlined, context.l10n.captureFree, context.l10n.damaRuleFreeText),
+              if (variant == null) ...[
+                _Rule(Icons.touch_app_outlined, context.l10n.captureFree, context.l10n.damaRuleFreeText),
+                _Rule(CaptureTag.icon(CaptureRule.claim), context.l10n.captureClaim, context.l10n.captureClaimRule),
+              ],
             ],
             _Rule(Icons.workspace_premium_rounded, context.l10n.damaRuleKings, context.l10n.damaRuleKingsText),
             _Rule(Icons.emoji_events_outlined, context.l10n.damaRuleWinning, context.l10n.damaRuleWinningText),
@@ -588,8 +676,12 @@ class _Banner extends StatelessWidget {
 
 /// Free capture, after a jump that can go on: how many I took, and "Stop here".
 class _ChainBar extends StatelessWidget {
-  const _ChainBar({required this.taken, required this.onStop});
+  const _ChainBar({required this.taken, required this.onStop, this.claims = false});
   final int taken;
+
+  /// With claims the bar is there after every capture and never says whether
+  /// more could be taken.
+  final bool claims;
   final VoidCallback? onStop;
 
   @override
@@ -598,7 +690,7 @@ class _ChainBar extends StatelessWidget {
           child: Semantics(
             liveRegion: true,
             child: Text(
-              context.l10n.damaChainMore(taken),
+              claims ? context.l10n.damaChainDone(taken) : context.l10n.damaChainMore(taken),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
@@ -614,8 +706,8 @@ class _ChainBar extends StatelessWidget {
             minimumSize: const Size(0, 40),
             padding: const EdgeInsets.symmetric(horizontal: 14),
           ),
-          icon: const Icon(Icons.front_hand_rounded, size: 18),
-          label: Text(context.l10n.damaStopHere, style: const TextStyle(fontWeight: FontWeight.w800)),
+          icon: Icon(claims ? Icons.check_rounded : Icons.front_hand_rounded, size: 18),
+          label: Text(claims ? context.l10n.damaFinishCapture : context.l10n.damaStopHere, style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ]);
 }

@@ -263,7 +263,7 @@ class _Terms extends StatelessWidget {
         row(context.l10n.reqGame, Text(game, style: bold)),
         if (type != null) ...[
           row(context.l10n.reqType, VariantTag(variant: type, emphasized: true, large: true)),
-          if (type.hasCaptureChoice) row(context.l10n.captureRuleLabel, CaptureTag(free: type.freeCapture, large: true)),
+          if (type.hasCaptureChoice) row(context.l10n.captureRuleLabel, CaptureTag(rule: type.captureRule, large: true)),
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Align(alignment: Alignment.centerRight, child: Text(type.rule, textAlign: TextAlign.end, style: theme.textTheme.bodySmall)),

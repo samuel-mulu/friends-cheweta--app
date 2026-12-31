@@ -31,6 +31,8 @@ import 'package:friends_game_app/features/payments/presentation/screens/withdraw
 import 'package:friends_game_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:friends_game_app/features/shell/presentation/main_shell.dart';
 import 'package:friends_game_app/features/wallet/presentation/screens/wallet_screen.dart';
+import 'package:friends_game_app/features/welcome/presentation/controllers/setup_controller.dart';
+import 'package:friends_game_app/features/welcome/presentation/screens/welcome_screen.dart';
 
 /// True once the splash intro has played (the app leaves the splash only then,
 /// so a fast start never flashes a half-drawn logo).
@@ -42,6 +44,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider.select((auth) => auth.status), (_, __) => refresh.value++);
   ref.listen(splashIntroDoneProvider, (_, __) => refresh.value++);
+  ref.listen(setupDoneProvider, (_, __) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
@@ -53,13 +56,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (auth.status == AuthStatus.initializing || !ref.read(splashIntroDoneProvider)) {
         return location == '/splash' ? null : '/splash';
       }
+      // First open after install: language, look and table before signing in.
+      if (!ref.read(setupDoneProvider)) return location == '/welcome' ? null : '/welcome';
       final authRoute = location == '/login' || location == '/register' || location == '/forgot-password';
       if (auth.status == AuthStatus.unauthenticated) return authRoute ? null : '/login';
-      if (auth.status == AuthStatus.authenticated && (authRoute || location == '/splash')) return '/home';
+      if (auth.status == AuthStatus.authenticated && (authRoute || location == '/splash' || location == '/welcome')) return '/home';
       return null;
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
+      GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/forgot-password', builder: (_, state) => PasswordScreen.reset(initialPhone: state.extra as String?)),

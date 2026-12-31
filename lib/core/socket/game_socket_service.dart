@@ -60,6 +60,8 @@ const _forwardedServerEvents = <String>[
   'ludo:strikes',
   'dama:piece_moved',
   'dama:turn_started',
+  'dama:piece_claimed',
+  'dama:claim_failed',
   'dama:player_resigned',
   'dama:auto_played',
   'dama:strikes',
@@ -79,7 +81,7 @@ enum GameSocketStatus { disconnected, connecting, connected, recovering }
 /// the rules this app explains to players (Ludo's help to get out, Dama's draws
 /// with a shared fee), and Karta rooms with side stakes. The server refuses
 /// paid Ludo or Dama without theirs. `ludo-rulesets` is for servers from before.
-const kClientFeatures = ['ludo-rulesets', 'ludo-entry-help', 'dama-draws', 'dama-free-capture', 'karta-rooms'];
+const kClientFeatures = ['ludo-rulesets', 'ludo-entry-help', 'dama-draws', 'dama-free-capture', 'dama-claim', 'karta-rooms'];
 
 class GameSocketService {
   GameSocketService(this._storage, {Future<String?> Function()? refreshToken}) : _refreshToken = refreshToken;

@@ -3492,4 +3492,112 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get replaySpeed => 'Saffisa';
+
+  @override
+  String get welcomeLanguageTitle => 'Baga nagaan dhufte! Afaan kee filadhu';
+
+  @override
+  String get welcomeThemeTitle => 'Bifa filadhu';
+
+  @override
+  String get welcomeThemeSubtitle => 'Appichi guutuun battaluma jijjiirama.';
+
+  @override
+  String get welcomeTableTitle => 'Duuba minjaalaa filadhu';
+
+  @override
+  String get welcomeOptionsTitle => 'Taphaaf qophiidha';
+
+  @override
+  String get welcomeOptionsSubtitle =>
+      'Qindaa\'inoonni kun taphattoota baay\'eef ni ta\'u. Kan barbaadde jijjiiruu dandeessa.';
+
+  @override
+  String get welcomeRecommended => 'Kan gorfamu';
+
+  @override
+  String get welcomeLater =>
+      'Kana hunda booda piroofaayilii kee keessatti jijjiiruu dandeessa.';
+
+  @override
+  String get welcomeNext => 'Itti aanu';
+
+  @override
+  String get welcomeSkip => 'Irra darbi';
+
+  @override
+  String get welcomeStart => 'Jalqabi';
+
+  @override
+  String welcomeStep(int step, int total) {
+    return 'Tarkaanfii $step / $total';
+  }
+
+  @override
+  String get captureClaim => 'Kan dagate dhaba';
+
+  @override
+  String get captureClaimRule =>
+      'Nyaachuun dirqama miti; garuu yoo dagatte morkataan kee osoo hin taphatin dura saafaa dagate sana fudhachuu danda\'a.';
+
+  @override
+  String get damaClaimButton => 'Dagate!';
+
+  @override
+  String get damaClaimTake => 'Fudhadhu';
+
+  @override
+  String get damaClaimPick =>
+      'Saafaa nyaachuu dagate tuqi, achiis “Dagate!” tuqi.';
+
+  @override
+  String get damaClaimReady =>
+      'Nyaachuu dagachuu isaa mirkanaa\'aa dha? “Fudhadhu” tuqi.';
+
+  @override
+  String damaClaimRight(String name) {
+    return 'Sirrii! $name nyaachuu dagate. Amma taphadhu.';
+  }
+
+  @override
+  String damaClaimLost(String name) {
+    return '$name saafaa kee fudhate: nyaachuu dagate ture.';
+  }
+
+  @override
+  String get damaClaimWrong => 'Saafaan sun homaa hin daganne. Amma taphadhu.';
+
+  @override
+  String get damaClaimUsed =>
+      'Osoo hin taphatin dura si\'a tokko qofa gaafachuu dandeessa.';
+
+  @override
+  String damaChainDone(int n) {
+    return '$n nyaatte. Ammas utaali, ykn xumuri.';
+  }
+
+  @override
+  String get damaChainNext => 'Iddoo itti aanu tuqi, ykn xumuri.';
+
+  @override
+  String get damaFinishCapture => 'Xumuri';
+
+  @override
+  String get damaClaimHow1 =>
+      'Morkataan kee nyaachuu osoo danda\'uu saafaa biraa sochoose, ykn kan danda\'amu gadi nyaate.';
+
+  @override
+  String get damaClaimHow2 =>
+      'Osoo hin taphatin dura saafaa sana tuqi, achiis gubbaatti “Dagate!” tuqi.';
+
+  @override
+  String get damaClaimHow3 =>
+      'Yoo sirrii ta\'e saafaan sun ni ba\'a, atis ni taphatta. Yoo dogoggorte marsaa kana carraan lammaffaa hin jiru. Yoo dura taphatte carraan ni darba.';
+
+  @override
+  String get damaClaimNoHelp =>
+      'Appichi eenyu nyaachuu akka danda\'u hin agarsiisu; sirriitti ilaali.';
+
+  @override
+  String get commonGotIt => 'Hubadheera';
 }

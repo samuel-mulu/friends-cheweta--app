@@ -112,10 +112,22 @@ class LudoReplayTrack extends ReplayTrack {
   }
 }
 
-/// Dama: one step is a move.
+/// Dama: one step is a move, or a piece claimed for a missed capture.
 class DamaReplayTrack extends ReplayTrack {
   const DamaReplayTrack._(super.steps, super.names, this.games);
   final List<DamaGame> games;
+
+  /// The piece taken by a claim in the step that leads to [index].
+  ({int square, DamaPiece piece, int seq})? claimedAt(int index) {
+    if (index < 1) return null;
+    for (final event in steps[index - 1]) {
+      if (event.name != 'dama:piece_claimed') continue;
+      final square = int.tryParse(event.data['square']?.toString() ?? '');
+      final piece = square == null ? null : games[index - 1].pieceAt(square);
+      if (piece != null) return (square: square!, piece: piece, seq: index);
+    }
+    return null;
+  }
 
   /// 12 men each on the dark squares: Light on rows 1-3, Dark on rows 6-8.
   static final String startBoard = [
@@ -127,7 +139,7 @@ class DamaReplayTrack extends ReplayTrack {
   ].join();
 
   factory DamaReplayTrack._build(MatchReplay replay, Map<String, dynamic> end, Map<String, String> names) {
-    final steps = ReplayTrack._cut(replay.events, 'dama', const {'PIECE_MOVED', 'PLAYER_RESIGNED'});
+    final steps = ReplayTrack._cut(replay.events, 'dama', const {'PIECE_MOVED', 'PIECE_CLAIMED', 'PLAYER_RESIGNED'});
     final light = DamaGame.fromJson(end).playerOf(DamaColor.light);
     var game = DamaGame.fromJson({
       'matchId': end['matchId'],

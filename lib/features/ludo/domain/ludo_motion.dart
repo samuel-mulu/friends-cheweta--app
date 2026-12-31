@@ -8,7 +8,7 @@ class LudoMotionConfig {
     this.step = 0.13,
     this.settle = 0.08,
     this.dice = 0.5,
-    this.captureHit = 0.75,
+    this.captureHit = 1.0,
     this.captureFlight = 0.65,
     this.turn = 0.25,
     this.extraRoll = 0.4,
@@ -24,7 +24,7 @@ class LudoMotionConfig {
   final double settle;
   final double dice;
 
-  /// Send-back: the captured token is bumped and dizzy ([captureHit]), then flies home.
+  /// Send-back: the captured token is bumped and staggers about ([captureHit]), then flies home.
   final double captureHit;
   final double captureFlight;
 

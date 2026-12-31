@@ -17,6 +17,20 @@ class DamaAutoPlayNotice {
   final int seq;
 }
 
+/// The answer to a claim for a missed capture (seq increases, as above).
+class DamaClaimNotice {
+  const DamaClaimNotice({required this.playerId, required this.square, required this.right, required this.seq, this.piece});
+
+  /// Who claimed.
+  final String playerId;
+  final int square;
+  final bool right;
+
+  /// The piece it cost, when [right].
+  final DamaPiece? piece;
+  final int seq;
+}
+
 class DamaMatchViewState {
   const DamaMatchViewState({
     this.matchId,
@@ -32,6 +46,7 @@ class DamaMatchViewState {
     this.sessionCode,
     this.turnSeconds = 40,
     this.autoPlayNotice,
+    this.claimNotice,
   });
 
   final String? matchId;
@@ -49,6 +64,7 @@ class DamaMatchViewState {
   final String? sessionCode;
   final int turnSeconds;
   final DamaAutoPlayNotice? autoPlayNotice;
+  final DamaClaimNotice? claimNotice;
 
   DamaParticipant? participant(String? userId) {
     for (final p in participants) {
@@ -72,6 +88,7 @@ class DamaMatchViewState {
     String? sessionCode,
     int? turnSeconds,
     DamaAutoPlayNotice? autoPlayNotice,
+    DamaClaimNotice? claimNotice,
   }) =>
       DamaMatchViewState(
         matchId: matchId,
@@ -87,6 +104,7 @@ class DamaMatchViewState {
         sessionCode: sessionCode ?? this.sessionCode,
         turnSeconds: turnSeconds ?? this.turnSeconds,
         autoPlayNotice: autoPlayNotice ?? this.autoPlayNotice,
+        claimNotice: claimNotice ?? this.claimNotice,
       );
 }
 
@@ -146,6 +164,9 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
   }
 
   Future<bool> move(DamaMove move) => _command('dama:move', {'path': move.path});
+
+  /// Say the piece on [square] missed a capture (የረሳ ይበላል).
+  Future<bool> claim(int square) => _command('dama:claim', {'square': square});
   Future<bool> resign() => _command('dama:resign', const {});
 
   Future<bool> _command(String event, Map<String, dynamic> extra) async {
@@ -223,7 +244,7 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
 
     final next = reduceDamaEvent(game, event, incoming);
     final legal = switch (event.name) {
-      'dama:turn_started' => DamaMove.listFrom(event.data['legalMoves']),
+      'dama:turn_started' || 'dama:piece_claimed' => DamaMove.listFrom(event.data['legalMoves']),
       'dama:piece_moved' || 'match:finished' => const <DamaMove>[],
       _ => null,
     };
@@ -239,7 +260,19 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
         : next.finished
             ? DamaTiming(version: incoming, strikes: state.timing.strikes, maxStrikes: state.timing.maxStrikes)
             : null;
-    state = state.copyWith(game: next, legalMoves: legal, timing: timing, clearPending: true, clearError: true);
+    final claimed = event.name == 'dama:piece_claimed';
+    final square = int.tryParse(event.data['square']?.toString() ?? '');
+    final notice = (claimed || event.name == 'dama:claim_failed') && square != null
+        ? DamaClaimNotice(
+            playerId: event.data['playerId']?.toString() ?? '',
+            square: square,
+            right: claimed,
+            piece: claimed ? game.pieceAt(square) : null,
+            seq: (state.claimNotice?.seq ?? 0) + 1,
+          )
+        : null;
+    // A claim is part of the same turn: the clock runs on.
+    state = state.copyWith(claimNotice: notice, game: next, legalMoves: legal, timing: timing, clearPending: true, clearError: true);
   }
 
   void _applySnapshot(Map<String, dynamic> ack) {
@@ -282,6 +315,8 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
 String damaErrorMessage(Map<String, dynamic> ack) => switch (ack['code']?.toString()) {
       'NOT_PLAYER_TURN' => appL10n.matchNotYourTurn,
       'ILLEGAL_DAMA_MOVE' => appL10n.damaIllegalMove,
+      'DAMA_CLAIM_CLOSED' => appL10n.damaClaimUsed,
+      'DAMA_CLAIM_NOT_A_PIECE' => appL10n.damaClaimPick,
       'MATCH_VERSION_CONFLICT' => appL10n.damaBoardChanged,
       'MATCH_ROOM_NOT_JOINED' => appL10n.matchRejoining,
       'MATCH_NOT_PLAYING' => appL10n.matchEnded,

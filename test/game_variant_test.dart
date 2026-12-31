@@ -62,9 +62,13 @@ void main() {
       expect(GameVariants.of('DAMA'), hasLength(2));
       final free = GameVariants.find('DAMA_ET_FORWARD_FREE_V1')!;
       expect((free.freeCapture, free.type, free.typeName), (true, GameVariants.damaForward, 'Forward captures'));
-      expect(GameVariants.damaClassic.withCapture(free: true).rulesVersion, 'DAMA_ET_FREE_V1');
-      expect(free.withCapture(free: false), GameVariants.damaForward);
-      expect(GameVariants.ludoClassic.withCapture(free: true), GameVariants.ludoClassic);
+      expect(GameVariants.damaClassic.withCapture(CaptureRule.free).rulesVersion, 'DAMA_ET_FREE_V1');
+      expect(free.withCapture(CaptureRule.must), GameVariants.damaForward);
+      final claim = GameVariants.damaForward.withCapture(CaptureRule.claim);
+      expect((claim.rulesVersion, claim.freeCapture, claim.type), ('DAMA_ET_FORWARD_CLAIM_V1', true, GameVariants.damaForward));
+      expect(claim.name, 'Forward captures · Forget and lose it');
+      expect(claim.withCapture(CaptureRule.free), free);
+      expect(GameVariants.ludoClassic.withCapture(CaptureRule.free), GameVariants.ludoClassic);
       expect(const PlayerPreferences(variantByGame: {'DAMA': 'DAMA_ET_FREE_V1'}).variantFor('DAMA')!.freeCapture, isTrue);
     });
 

@@ -279,7 +279,8 @@ class _DamaStageState extends ConsumerState<_DamaStage> with _TimedStage {
   Duration stepDuration() {
     final moved = widget.track.stepHas(widget.stage.index, 'dama:piece_moved');
     final hops = moved ? widget.track.games[widget.stage.index].lastMove!.path.length - 1 : 0;
-    return Duration(milliseconds: _hopMs * hops + 550);
+    final claim = widget.track.claimedAt(widget.stage.index) == null ? 0 : 900;
+    return Duration(milliseconds: _hopMs * hops + claim + 550);
   }
 
   @override
@@ -306,7 +307,11 @@ class _DamaStageState extends ConsumerState<_DamaStage> with _TimedStage {
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         seat(mine.opponent),
         const SizedBox(height: 10),
-        TurnBanner(banner: _turnBanner(track, me: stage.me, turn: game.currentPlayerId, finished: game.finished, winner: game.winnerId)),
+        TurnBanner(
+          banner: track.claimedAt(stage.index) != null && !game.finished
+              ? TurnBannerData(context.l10n.damaClaimButton, _gold) // why a piece is going
+              : _turnBanner(track, me: stage.me, turn: game.currentPlayerId, finished: game.finished, winner: game.winnerId),
+        ),
         const SizedBox(height: 10),
         Flexible(
           child: AspectRatio(
@@ -318,6 +323,7 @@ class _DamaStageState extends ConsumerState<_DamaStage> with _TimedStage {
               flipped: mine == DamaColor.dark,
               lastMove: game.lastMove,
               lastMovePromoted: promoted,
+              claimed: track.claimedAt(stage.index),
               hopMs: (_hopMs / stage.speed).round(),
               onHop: (capture) =>
                   ref.read(gameSoundServiceProvider).play(capture ? GameSound.capture : GameSound.step, volume: capture ? 1 : 0.5),

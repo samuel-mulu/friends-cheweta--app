@@ -3386,4 +3386,106 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get replaySpeed => 'ፍጥነት';
+
+  @override
+  String get welcomeLanguageTitle => 'እንቋዕ ብደሓን መጻእካ! ቋንቋኻ ምረጽ';
+
+  @override
+  String get welcomeThemeTitle => 'ትርኢት ምረጽ';
+
+  @override
+  String get welcomeThemeSubtitle => 'ምሉእ እቲ ኣፕ ብቕጽበት ይቕየር።';
+
+  @override
+  String get welcomeTableTitle => 'ድሕረ ባይታ ጠረጴዛ ምረጽ';
+
+  @override
+  String get welcomeOptionsTitle => 'ንምጽዋት ድሉው ኢኻ';
+
+  @override
+  String get welcomeOptionsSubtitle =>
+      'እዞም ቅጥዕታት ንመብዛሕትኦም ተጻወትቲ ይሰማምዑ። ዝደለኻዮ ክትቅይር ትኽእል።';
+
+  @override
+  String get welcomeRecommended => 'ዝምከር';
+
+  @override
+  String get welcomeLater => 'ንኹሉ እዚ ደሓር ኣብ መገለጺኻ ክትቅይሮ ትኽእል።';
+
+  @override
+  String get welcomeNext => 'ቀጽል';
+
+  @override
+  String get welcomeSkip => 'ዝለል';
+
+  @override
+  String get welcomeStart => 'ጀምር';
+
+  @override
+  String welcomeStep(int step, int total) {
+    return 'ደረጃ $step ካብ $total';
+  }
+
+  @override
+  String get captureClaim => 'ዝረስዐ ይብላዕ';
+
+  @override
+  String get captureClaimRule =>
+      'ምብላዕ ግዴታ ኣይኮነን፤ እንተረሲዕካ ግን ተጋጣሚኻ ቅድሚ ምጽዋቱ ነቲ ዝረስዐ ጠጠር ክወስዶ ይኽእል።';
+
+  @override
+  String get damaClaimButton => 'ረሲዑ!';
+
+  @override
+  String get damaClaimTake => 'ውሰድ';
+
+  @override
+  String get damaClaimPick => 'ነቲ ምብላዕ ዝረስዐ ጠጠር ጠውቕ፣ ካብኡ “ረሲዑ!” ጠውቕ።';
+
+  @override
+  String get damaClaimReady => 'ምብላዕ ከምዝረስዐ ርግጸኛ ዲኻ? “ውሰድ” ጠውቕ።';
+
+  @override
+  String damaClaimRight(String name) {
+    return 'ልክዕ! $name ምብላዕ ረሲዑ። ሕጂ ተጻወት።';
+  }
+
+  @override
+  String damaClaimLost(String name) {
+    return '$name ጠጠርካ ወሲዱ፤ ምብላዕ ረሲዑ ነይሩ።';
+  }
+
+  @override
+  String get damaClaimWrong => 'እቲ ጠጠር ዝረስዖ የብሉን። ሕጂ ተጻወት።';
+
+  @override
+  String get damaClaimUsed => 'ቅድሚ ምጽዋትካ ሓደ ግዜ ጥራይ ክትሓትት ትኽእል።';
+
+  @override
+  String damaChainDone(int n) {
+    return '$n በሊዕካ። ከም ብሓድሽ ዝለል ወይ ወድእ።';
+  }
+
+  @override
+  String get damaChainNext => 'ዝቕጽል ቦታ ጠውቕ፣ ወይ ወድእ።';
+
+  @override
+  String get damaFinishCapture => 'ወድእ';
+
+  @override
+  String get damaClaimHow1 =>
+      'ተጋጣሚኻ ክበልዕ እናኸኣለ ካልእ ጠጠር ተጻዊቱ፣ ወይ ካብ ዝከኣል ዝወሓደ በሊዑ።';
+
+  @override
+  String get damaClaimHow2 => 'ቅድሚ ምጽዋትካ ነቲ ጠጠር ጠውቕ፣ ካብኡ ኣብ ላዕሊ “ረሲዑ!” ጠውቕ።';
+
+  @override
+  String get damaClaimHow3 =>
+      'ልክዕ እንተኾይኑ እቲ ጠጠር ይወጽእ፣ ንስኻውን ትጻወት። እንተተጋጊኻ ኣብዚ ተራ ካልኣይ ዕድል የለን። ቅድም እንተተጻዊትካ እቲ ዕድል ይሓልፍ።';
+
+  @override
+  String get damaClaimNoHelp => 'እቲ ኣፕ መን ክበልዕ ከምዝኽእል ኣየርእን፤ ብደንቢ ርአ።';
+
+  @override
+  String get commonGotIt => 'ተረዲኡኒ';
 }

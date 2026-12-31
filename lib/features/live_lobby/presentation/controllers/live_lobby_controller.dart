@@ -41,6 +41,7 @@ class LiveLobbyState {
     this.pendingChallengeUserId,
     this.chatUnread = 0,
     this.freeCapture = false,
+    this.captureClaim = false,
     this.tables = const [],
     this.activeTableId,
   });
@@ -80,6 +81,9 @@ class LiveLobbyState {
 
   /// Dama: the server plays free capture too, so the lobby offers the choice.
   final bool freeCapture;
+
+  /// Dama: and it plays claims for a missed capture (የረሳ ይበላል).
+  final bool captureClaim;
 
   bool get isOpen => gameCode != null;
   bool get isReady => myState == LobbyPlayerState.ready;
@@ -381,6 +385,7 @@ class LiveLobbyState {
       pendingChallengeUserId: clearPendingChallenge ? null : pendingChallengeUserId ?? this.pendingChallengeUserId,
       chatUnread: chatUnread ?? this.chatUnread,
       freeCapture: freeCapture,
+      captureClaim: captureClaim,
       tables: tables ?? this.tables,
       activeTableId: clearActiveTable ? null : activeTableId ?? this.activeTableId,
     );
@@ -484,6 +489,7 @@ class LiveLobbyController extends Notifier<LiveLobbyState> {
         tables: _parseTables(data['tables']),
         activeTableId: activeTable,
         freeCapture: data['freeCapture'] == true,
+        captureClaim: data['captureClaim'] == true,
       );
       state = base.withNormalizedPlayers(_parsePlayers(data['players']));
       return true;

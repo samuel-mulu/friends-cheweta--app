@@ -19,7 +19,11 @@ class LocaleController extends Notifier<AppLanguage> {
   }
 
   Future<void> set(AppLanguage language) async {
-    if (language == state) return;
+    if (language == state) {
+      // Choosing the language already shown keeps it, whatever the phone is set to later.
+      await _storage?.setString(storageKey, language.code);
+      return;
+    }
     state = _apply(language);
     // Names held outside widgets (game types, scenes, saved messages) read
     // the language when built: rebuild every screen once, keeping its state.

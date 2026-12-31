@@ -106,7 +106,7 @@ final class LudoCaptureScene extends LudoScene {
   bool get appliesAtEnd => true;
   @override
   bool get widgetDriven => true;
-  /// The hit (bumped, then dizzy), then its flight home.
+  /// The hit (bumped, then confused), then its flight home.
   @override
   Duration get nominal => LudoMotion.captureHit + LudoMotion.captureFlight;
 }

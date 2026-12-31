@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/widgets/ui.dart';
+import 'package:friends_game_app/features/dama/presentation/widgets/dama_claim.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_routes.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/variant_picker.dart';
@@ -154,15 +156,19 @@ Future<void> showPracticeSheet(BuildContext context, WidgetRef ref, {String game
                   child: VariantPicker(
                     variants: variants,
                     selected: variant?.type,
-                    onChanged: (next) => setSheet(() => variant = next.withCapture(free: variant?.freeCapture ?? false)),
+                    onChanged: (next) => setSheet(() => variant = next.withCapture(variant?.captureRule ?? CaptureRule.must)),
                   ),
                 ),
               if (variant?.hasCaptureChoice ?? false)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: CaptureChoice(
-                    free: variant!.freeCapture,
-                    onChanged: (free) => setSheet(() => variant = variant!.withCapture(free: free)),
+                    rule: variant!.captureRule,
+                    options: CaptureRule.values,
+                    onChanged: (rule) {
+                      if (rule == CaptureRule.claim) unawaited(explainClaimOnce(context, ref));
+                      setSheet(() => variant = variant!.withCapture(rule));
+                    },
                   ),
                 ),
               if (gameCode == GameCodes.ludo)

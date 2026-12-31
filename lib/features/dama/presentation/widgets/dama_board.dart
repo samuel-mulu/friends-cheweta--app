@@ -25,6 +25,8 @@ class DamaBoard extends StatefulWidget {
     this.selection = DamaSelection.none,
     this.pending,
     this.canCapture = const {},
+    this.claimTarget,
+    this.claimed,
     this.onTapSquare,
     this.onHop,
     this.hopMs = 230,
@@ -44,6 +46,12 @@ class DamaBoard extends StatefulWidget {
 
   /// Pieces to ring because they can capture (free capture only).
   final Set<int> canCapture;
+
+  /// The opponent's piece I picked as the one that forgot to capture.
+  final int? claimTarget;
+
+  /// The last piece taken by a claim: it shakes and goes when [seq] changes.
+  final ({int square, DamaPiece piece, int seq})? claimed;
   final ValueChanged<int>? onTapSquare;
 
   /// Each landing during a move animation (true when that hop captured).
@@ -56,6 +64,8 @@ class DamaBoard extends StatefulWidget {
 
 class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
   late final AnimationController _move = AnimationController(vsync: this);
+
+  late final AnimationController _claim = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
 
   /// Board before the animating move (pieces are drawn from it until it ends).
   String? _fromBoard;
@@ -79,6 +89,15 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(DamaBoard old) {
     super.didUpdateWidget(old);
+    if (widget.claimed != null && widget.claimed?.seq != old.claimed?.seq) {
+      // The move before it is over: the piece goes from where it landed.
+      _move.stop();
+      _animating = null;
+      _fromBoard = null;
+      _claim.forward(from: 0).whenComplete(() {
+        if (mounted) setState(() {});
+      });
+    }
     final move = widget.lastMove;
     final before = old.pending;
     if (widget.version > old.version && move != null && move != old.lastMove && old.board != widget.board) {
@@ -143,6 +162,7 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
   @override
   void dispose() {
     _move.dispose();
+    _claim.dispose();
     super.dispose();
   }
 
@@ -172,6 +192,10 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
                         progress: _move,
                         pending: widget.pending,
                         canCapture: widget.canCapture,
+                        claimTarget: widget.claimTarget,
+                        claimed: _claim.isAnimating ? widget.claimed : null,
+                        claimProgress: _claim,
+                        still: MediaQuery.disableAnimationsOf(context),
                         selection: widget.selection,
                         lastMove: _animating == null ? widget.lastMove : null,
                       ),
@@ -199,9 +223,13 @@ class _DamaBoardPainter extends CustomPainter {
     required this.progress,
     required this.pending,
     required this.canCapture,
+    required this.claimTarget,
+    required this.claimed,
+    required this.claimProgress,
+    required this.still,
     required this.selection,
     required this.lastMove,
-  }) : super(repaint: progress);
+  }) : super(repaint: Listenable.merge([progress, claimProgress]));
 
   final DamaBoardGeometry geometry;
   final String board;
@@ -210,8 +238,34 @@ class _DamaBoardPainter extends CustomPainter {
   final Animation<double> progress;
   final DamaMove? pending;
   final Set<int> canCapture;
+  final int? claimTarget;
+  final ({int square, DamaPiece piece, int seq})? claimed;
+  final Animation<double> claimProgress;
+
+  /// Reduced motion: no shaking.
+  final bool still;
   final DamaSelection selection;
   final DamaMove? lastMove;
+
+  /// The claimed piece: caught (red ring, shaking), then it shrinks away.
+  void _paintClaimed(Canvas canvas, double radius) {
+    final gone = claimed!;
+    final t = claimProgress.value;
+    final leave = Curves.easeIn.transform(((t - 0.6) / 0.4).clamp(0.0, 1.0));
+    final shake = still || t > 0.6 ? 0.0 : math.sin(t / 0.6 * math.pi * 8) * geometry.cell * 0.07;
+    final center = geometry.center(gone.square) + Offset(shake, 0);
+    paintDamaPiece(canvas, center, radius * (1 - 0.8 * leave), gone.piece, opacity: 1 - leave);
+    _ring(canvas, center, radius * (1.16 + 0.4 * leave), DamaPalette.claim.withValues(alpha: 1 - leave));
+  }
+
+  void _ring(Canvas canvas, Offset center, double radius, Color color) => canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = geometry.cell * 0.09
+          ..color = color,
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -280,6 +334,9 @@ class _DamaBoardPainter extends CustomPainter {
       }
     }
 
+    if (claimTarget case final target?) _ring(canvas, g.center(target), radius * 1.16, DamaPalette.claim);
+    if (claimed != null) _paintClaimed(canvas, radius);
+
     if (moving != null) {
       final piece = DamaPiece.fromCell(board[moving.from]);
       if (piece != null) {
@@ -302,6 +359,8 @@ class _DamaBoardPainter extends CustomPainter {
       old.startHop != startHop ||
       old.pending != pending ||
       !setEquals(old.canCapture, canCapture) ||
+      old.claimTarget != claimTarget ||
+      old.claimed != claimed ||
       old.selection != selection ||
       old.lastMove != lastMove ||
       old.geometry.size != geometry.size ||

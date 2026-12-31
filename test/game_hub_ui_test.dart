@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:friends_game_app/core/storage/preferences_storage.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_mode.dart';
@@ -131,6 +133,7 @@ Future<void> _showHub(
   AppLanguage language = AppLanguage.en,
   String at = '/ludo',
   int balanceMinor = 24550,
+  PreferencesStorage? storage,
 }) async {
   AppLanguage.current = language;
   addTearDown(() => AppLanguage.current = AppLanguage.en);
@@ -164,6 +167,7 @@ Future<void> _showHub(
       gameHubControllerProvider.overrideWith(() => hub),
       gameSocketServiceProvider.overrideWithValue(socket),
       walletControllerProvider.overrideWith(() => _Wallet(balanceMinor)),
+      if (storage != null) preferencesStorageProvider.overrideWithValue(storage),
     ],
     child: MaterialApp.router(
       routerConfig: router,
@@ -410,24 +414,33 @@ void main() {
   }
 
   testWidgets('Dama: "Capture optional" plays the same amount and type with free capture', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     final joins = <Map<String, dynamic>>[];
     final socket = FakeSocket()
       ..reply = (event, payload) {
         if (event != 'lobby:join_game') return {'ok': true};
         joins.add(payload);
         final ack = _join(payload, base: _stake('DAMA', payload['rulesVersion']?.toString() ?? 'DAMA_ET_V1', 1000));
-        return {...ack, 'data': {...ack['data'] as Map, 'freeCapture': true}};
+        return {...ack, 'data': {...ack['data'] as Map, 'freeCapture': true, 'captureClaim': true}};
       };
     final hub = GameHubState(modesByGame: {
       'DAMA': [for (final r in damaRules) _stake('DAMA', r, 5000)],
     });
-    await _showHub(tester, hub: _Hub(hub), socket: socket, lobby: true, at: '/dama');
+    await _showHub(tester, hub: _Hub(hub), socket: socket, lobby: true, at: '/dama', storage: await PreferencesStorage.create());
     expect(find.text('Must capture'), findsOneWidget);
 
     await tester.tap(find.text('Capture optional'));
     await tester.pumpAndSettle();
     expect(joins.last, containsPair('rulesVersion', 'DAMA_ET_FREE_V1'));
     expect(joins.last, containsPair('customStakeMinor', 5000));
+
+    // The claim rule explains itself the first time.
+    await tester.tap(find.text('Forget and lose it'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tap that piece'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(joins.last, containsPair('rulesVersion', 'DAMA_ET_CLAIM_V1'));
     expect(tester.takeException(), isNull);
   });
 

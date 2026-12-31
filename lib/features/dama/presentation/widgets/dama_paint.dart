@@ -23,6 +23,7 @@ abstract final class DamaPalette {
   static const ebonyShade = Color(0xFF0F0907);
   static const target = Color(0xFFFFD54A);
   static const mustCapture = Color(0xFFFF7A45);
+  static const claim = Color(0xFFFF3B3B);
   static const lastMove = Color(0x55FFC94A);
 }
 

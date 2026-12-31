@@ -12,6 +12,7 @@ import 'package:friends_game_app/core/widgets/app_error_view.dart';
 import 'package:friends_game_app/core/widgets/ui.dart';
 import 'package:friends_game_app/features/chat/presentation/widgets/chat_thread.dart';
 import 'package:friends_game_app/features/dama/presentation/screens/dama_match_screen.dart';
+import 'package:friends_game_app/features/dama/presentation/widgets/dama_claim.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
 import 'package:friends_game_app/features/game_hub/presentation/widgets/game_accent.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
@@ -1140,7 +1141,7 @@ class _PlayerRow extends StatelessWidget {
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   // Another type than mine stands out: playing them switches my type.
                   if (type != null) VariantTag(variant: type!, emphasized: myType != null && type!.type != myType!.type),
-                  if (type?.hasCaptureChoice ?? false) CaptureTag(free: type!.freeCapture),
+                  if (type?.hasCaptureChoice ?? false) CaptureTag(rule: type!.captureRule),
                   // Ludo: the goal they play (first to N home).
                   if (player.tokensToWin != null) GoalCrowns(goal: player.tokensToWin!),
                   // Ludo: the colour they asked for; in 1v1 I get the corner across.
@@ -1535,7 +1536,7 @@ class _ReadyChoices extends ConsumerWidget {
     }
 
     final mine = GameVariants.find(state.myRules);
-    final free = mine?.freeCapture ?? false;
+    final capture = mine?.captureRule ?? CaptureRule.must;
 
     // My amount stays in the other type (made if it has no such stake).
     Future<void> switchTo(GameVariant variant) async {
@@ -1557,22 +1558,26 @@ class _ReadyChoices extends ConsumerWidget {
           variants: state.offeredVariants,
           selected: mine?.type,
           readyCounts: {
-            for (final variant in state.offeredVariants) variant: state.readyCountOfRules(variant.withCapture(free: free).rulesVersion),
+            for (final variant in state.offeredVariants) variant: state.readyCountOfRules(variant.withCapture(capture).rulesVersion),
           },
           enabled: !locked,
-          onChanged: (variant) => switchTo(variant.withCapture(free: free)),
+          onChanged: (variant) => switchTo(variant.withCapture(capture)),
         ),
         const SizedBox(height: 6),
       ],
-      // Dama: must capture, or capture by choice.
+      // Dama: must capture, capture by choice, or by choice with a price for forgetting.
       if (state.freeCapture && mine != null) ...[
         CaptureChoice(
-          free: free,
+          rule: capture,
+          options: [CaptureRule.must, CaptureRule.free, if (state.captureClaim) CaptureRule.claim],
           readyCounts: {
-            for (final option in const [false, true]) option: state.readyCountOfRules(mine.withCapture(free: option).rulesVersion),
+            for (final option in CaptureRule.values) option: state.readyCountOfRules(mine.withCapture(option).rulesVersion),
           },
           enabled: !locked,
-          onChanged: (option) => switchTo(mine.withCapture(free: option)),
+          onChanged: (option) {
+            if (option == CaptureRule.claim) unawaited(explainClaimOnce(context, ref));
+            switchTo(mine.withCapture(option));
+          },
         ),
         const SizedBox(height: 6),
       ],

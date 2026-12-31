@@ -3460,4 +3460,110 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get replaySpeed => 'Speed';
+
+  @override
+  String get welcomeLanguageTitle => 'Welcome! Choose your language';
+
+  @override
+  String get welcomeThemeTitle => 'Choose your look';
+
+  @override
+  String get welcomeThemeSubtitle => 'The whole app changes right away.';
+
+  @override
+  String get welcomeTableTitle => 'Choose your table';
+
+  @override
+  String get welcomeOptionsTitle => 'Ready to play';
+
+  @override
+  String get welcomeOptionsSubtitle =>
+      'These settings suit most players. Change any you like.';
+
+  @override
+  String get welcomeRecommended => 'Recommended';
+
+  @override
+  String get welcomeLater =>
+      'You can change all of this later in your profile.';
+
+  @override
+  String get welcomeNext => 'Next';
+
+  @override
+  String get welcomeSkip => 'Skip';
+
+  @override
+  String get welcomeStart => 'Start';
+
+  @override
+  String welcomeStep(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get captureClaim => 'Forget and lose it';
+
+  @override
+  String get captureClaimRule =>
+      'Capturing is optional, but if you miss one your opponent can take the piece that forgot, before their next move.';
+
+  @override
+  String get damaClaimButton => 'Forgot!';
+
+  @override
+  String get damaClaimTake => 'Take it';
+
+  @override
+  String get damaClaimPick =>
+      'Tap the piece that forgot to capture, then “Forgot!”.';
+
+  @override
+  String get damaClaimReady => 'Sure it forgot to capture? Tap “Take it”.';
+
+  @override
+  String damaClaimRight(String name) {
+    return 'Right! $name forgot to capture. Now your move.';
+  }
+
+  @override
+  String damaClaimLost(String name) {
+    return '$name took your piece: it forgot to capture.';
+  }
+
+  @override
+  String get damaClaimWrong => 'That piece missed nothing. Now your move.';
+
+  @override
+  String get damaClaimUsed => 'You can ask once, before you move.';
+
+  @override
+  String damaChainDone(int n) {
+    return '$n taken. Jump again, or finish.';
+  }
+
+  @override
+  String get damaChainNext => 'Tap the next square, or finish.';
+
+  @override
+  String get damaFinishCapture => 'Finish';
+
+  @override
+  String get damaClaimHow1 =>
+      'Your opponent could capture but moved another piece, or took fewer than possible.';
+
+  @override
+  String get damaClaimHow2 =>
+      'Before you move, tap that piece, then “Forgot!” at the top.';
+
+  @override
+  String get damaClaimHow3 =>
+      'Right: the piece is gone and you still move. Wrong: no second try this turn. If you move first, the chance is gone.';
+
+  @override
+  String get damaClaimNoHelp =>
+      'The app never shows who can capture, so look carefully.';
+
+  @override
+  String get commonGotIt => 'Got it';
 }

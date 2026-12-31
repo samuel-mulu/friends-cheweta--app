@@ -24,7 +24,7 @@ void main() {
 
   test('recommended timings until the admin sets any; bad values keep the recommended one', () {
     expect(LudoMotion.stepDuration, const Duration(milliseconds: 130));
-    expect(LudoMotion.captureHit + LudoMotion.captureFlight, const Duration(milliseconds: 1400));
+    expect(LudoMotion.captureHit + LudoMotion.captureFlight, const Duration(milliseconds: 1650));
     expect(LudoMotion.notice, const Duration(milliseconds: 1400));
 
     LudoMotion.config = LudoMotionConfig.fromJson({'stepSeconds': 0.25, 'captureFlightSeconds': 1, 'noticeSeconds': 99, 'turnSeconds': 'x'});

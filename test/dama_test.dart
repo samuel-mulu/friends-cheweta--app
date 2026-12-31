@@ -44,6 +44,7 @@ Map<String, dynamic> snapshotAck({
   int version = 0,
   String? rules,
   DateTime? turnEndsAt,
+  bool claimOpen = false,
 }) =>
     {
       'ok': true,
@@ -54,6 +55,7 @@ Map<String, dynamic> snapshotAck({
           'version': version,
           if (rules != null) 'rulesVersion': rules,
           'phase': 'PLAYING',
+          'claimOpen': claimOpen,
           'players': [
             {'userId': meColor == 'LIGHT' ? 'me' : 'opp', 'color': 'LIGHT'},
             {'userId': meColor == 'LIGHT' ? 'opp' : 'me', 'color': 'DARK'},
@@ -348,7 +350,7 @@ void _freeCaptureScreen() {
   ];
   final board = boardWith({'c3': 'l', 'd4': 'd', 'f6': 'd', 'h8': 'd'});
 
-  Future<(FakeSocket, List<List<int>>)> open(WidgetTester tester, {DateTime? endsAt, bool refuseFirst = false}) async {
+  Future<(FakeSocket, List<List<int>>)> open(WidgetTester tester, {DateTime? endsAt, bool refuseFirst = false, String rules = 'DAMA_ET_FREE_V1'}) async {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -359,7 +361,7 @@ void _freeCaptureScreen() {
         sent.add(List<int>.from(payload['path'] as List));
         if (refuseFirst && sent.length == 1) return {'ok': false, 'code': 'RATE_LIMITED', 'message': 'no'};
       }
-      return event == 'dama:join' ? snapshotAck(legal: legal, board: board, rules: 'DAMA_ET_FREE_V1', turnEndsAt: endsAt) : {'ok': true};
+      return event == 'dama:join' ? snapshotAck(legal: legal, board: board, rules: rules, turnEndsAt: endsAt, claimOpen: true) : {'ok': true};
     };
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -451,6 +453,82 @@ void _freeCaptureScreen() {
     expect(sent, hasLength(2));
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('claims: nothing on screen tells who can capture, and every capture waits for "Finish"', (tester) async {
+    final (_, sent) = await open(tester, rules: 'DAMA_ET_CLAIM_V1');
+    expect(find.text('YOU CAN CAPTURE'), findsNothing);
+    expect(shown(tester).canCapture, isEmpty);
+    await tap(tester, 'c3');
+    await tap(tester, 'e5');
+    await tap(tester, 'g7'); // the last jump there is
+    expect(sent, isEmpty);
+    expect(find.text('2 taken. Jump again, or finish.'), findsOneWidget);
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    expect(sent, [
+      [sq('c3'), sq('e5'), sq('g7')],
+    ]);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('claims: pick the piece, then the button; right, and I still move', (tester) async {
+    final endsAt = DateTime.now().add(const Duration(seconds: 30));
+    final (socket, sent) = await open(tester, rules: 'DAMA_ET_CLAIM_V1', endsAt: endsAt);
+    final asked = <Object?>[];
+    final answer = socket.reply;
+    socket.reply = (event, payload) {
+      if (event == 'dama:claim') asked.add(payload['square']);
+      return answer(event, payload);
+    };
+    await tester.tap(find.text('Forgot!'));
+    await tester.pump();
+    expect(asked, isEmpty);
+    expect(find.textContaining('Tap the piece that forgot'), findsOneWidget);
+
+    await tap(tester, 'd4');
+    expect(shown(tester).claimTarget, sq('d4'));
+    await tester.tap(find.text('Take it'));
+    await tester.pump();
+    expect(asked, [sq('d4')]);
+
+    final after = [mv(['c3', 'd4'])];
+    socket.push('dama:piece_claimed', {'playerId': 'me', 'square': sq('d4'), 'legalMoves': [moveJson(after[0])], 'drawLimit': 30},
+        matchId: 'm1', version: 1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(shown(tester).board[sq('d4')], '.');
+    expect(shown(tester).claimTarget, isNull);
+    expect(find.textContaining('forgot to capture. Now your move.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+
+    // One try a turn, and the move is still mine.
+    await tester.tap(find.text('Forgot!'));
+    await tester.pump();
+    expect(find.textContaining('You can ask once'), findsOneWidget);
+    await tap(tester, 'c3');
+    await tap(tester, 'd4');
+    expect(sent, [
+      [sq('c3'), sq('d4')],
+    ]);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('claims: a wrong one costs nothing', (tester) async {
+    final (socket, _) = await open(tester, rules: 'DAMA_ET_CLAIM_V1');
+    await tap(tester, 'd4');
+    await tester.tap(find.text('Take it'));
+    await tester.pump();
+    socket.push('dama:claim_failed', {'playerId': 'me', 'square': sq('d4')}, matchId: 'm1', version: 1);
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('missed nothing'), findsOneWidget);
+    expect(shown(tester).board[sq('d4')], 'd');
+    await tap(tester, 'c3');
+    expect(shown(tester).selection.from, sq('c3'));
+    await tester.pump(const Duration(seconds: 5));
   });
 }
 

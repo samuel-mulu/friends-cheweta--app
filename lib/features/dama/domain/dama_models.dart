@@ -107,10 +107,15 @@ class DamaGame {
     this.result,
     this.finishReason,
     this.variant = GameVariants.damaClassic,
+    this.claimOpen = false,
   });
 
   /// እግረኛ or ታንከኛ (from the match's rules version; older matches are ታንከኛ).
   final GameVariant variant;
+
+  /// የረሳ ይበላል: the player to move still has their one claim against the last
+  /// move. It never says whether something was missed.
+  final bool claimOpen;
 
   final String matchId;
   final int version;
@@ -185,6 +190,7 @@ class DamaGame {
       result: _optional(json['result']),
       finishReason: _optional(json['finishReason']),
       variant: GameVariants.resolve('DAMA', _optional(json['rulesVersion']))!,
+      claimOpen: json['claimOpen'] == true,
     );
   }
 
@@ -201,6 +207,7 @@ class DamaGame {
     List<String>? winnerOrder,
     String? result,
     String? finishReason,
+    bool? claimOpen,
   }) =>
       DamaGame(
         matchId: matchId,
@@ -217,6 +224,7 @@ class DamaGame {
         result: result ?? this.result,
         finishReason: finishReason ?? this.finishReason,
         variant: variant,
+        claimOpen: claimOpen ?? this.claimOpen,
       );
 }
 

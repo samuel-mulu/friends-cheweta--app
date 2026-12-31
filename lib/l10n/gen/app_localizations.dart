@@ -6041,6 +6041,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Speed'**
   String get replaySpeed;
+
+  /// No description provided for @welcomeLanguageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome! Choose your language'**
+  String get welcomeLanguageTitle;
+
+  /// No description provided for @welcomeThemeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your look'**
+  String get welcomeThemeTitle;
+
+  /// No description provided for @welcomeThemeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole app changes right away.'**
+  String get welcomeThemeSubtitle;
+
+  /// No description provided for @welcomeTableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your table'**
+  String get welcomeTableTitle;
+
+  /// No description provided for @welcomeOptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to play'**
+  String get welcomeOptionsTitle;
+
+  /// No description provided for @welcomeOptionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings suit most players. Change any you like.'**
+  String get welcomeOptionsSubtitle;
+
+  /// No description provided for @welcomeRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get welcomeRecommended;
+
+  /// No description provided for @welcomeLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change all of this later in your profile.'**
+  String get welcomeLater;
+
+  /// No description provided for @welcomeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get welcomeNext;
+
+  /// No description provided for @welcomeSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get welcomeSkip;
+
+  /// No description provided for @welcomeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get welcomeStart;
+
+  /// No description provided for @welcomeStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String welcomeStep(int step, int total);
+
+  /// No description provided for @captureClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget and lose it'**
+  String get captureClaim;
+
+  /// No description provided for @captureClaimRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Capturing is optional, but if you miss one your opponent can take the piece that forgot, before their next move.'**
+  String get captureClaimRule;
+
+  /// No description provided for @damaClaimButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot!'**
+  String get damaClaimButton;
+
+  /// No description provided for @damaClaimTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it'**
+  String get damaClaimTake;
+
+  /// No description provided for @damaClaimPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the piece that forgot to capture, then “Forgot!”.'**
+  String get damaClaimPick;
+
+  /// No description provided for @damaClaimReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure it forgot to capture? Tap “Take it”.'**
+  String get damaClaimReady;
+
+  /// No description provided for @damaClaimRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right! {name} forgot to capture. Now your move.'**
+  String damaClaimRight(String name);
+
+  /// No description provided for @damaClaimLost.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} took your piece: it forgot to capture.'**
+  String damaClaimLost(String name);
+
+  /// No description provided for @damaClaimWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That piece missed nothing. Now your move.'**
+  String get damaClaimWrong;
+
+  /// No description provided for @damaClaimUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask once, before you move.'**
+  String get damaClaimUsed;
+
+  /// No description provided for @damaChainDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} taken. Jump again, or finish.'**
+  String damaChainDone(int n);
+
+  /// No description provided for @damaChainNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the next square, or finish.'**
+  String get damaChainNext;
+
+  /// No description provided for @damaFinishCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get damaFinishCapture;
+
+  /// No description provided for @damaClaimHow1.
+  ///
+  /// In en, this message translates to:
+  /// **'Your opponent could capture but moved another piece, or took fewer than possible.'**
+  String get damaClaimHow1;
+
+  /// No description provided for @damaClaimHow2.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you move, tap that piece, then “Forgot!” at the top.'**
+  String get damaClaimHow2;
+
+  /// No description provided for @damaClaimHow3.
+  ///
+  /// In en, this message translates to:
+  /// **'Right: the piece is gone and you still move. Wrong: no second try this turn. If you move first, the chance is gone.'**
+  String get damaClaimHow3;
+
+  /// No description provided for @damaClaimNoHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The app never shows who can capture, so look carefully.'**
+  String get damaClaimNoHelp;
+
+  /// No description provided for @commonGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get commonGotIt;
 }
 
 class _AppLocalizationsDelegate
