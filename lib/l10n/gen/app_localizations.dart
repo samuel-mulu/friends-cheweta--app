@@ -879,7 +879,7 @@ abstract class AppLocalizations {
   /// No description provided for @variantLudoMissedRule.
   ///
   /// In en, this message translates to:
-  /// **'If you can send a token home but move another, you lose the match.'**
+  /// **'If you can send an opponent\'s token home, do it or bring one of your own to the finish. Any other move loses the match.'**
   String get variantLudoMissedRule;
 
   /// Karta type: 1v1, first to 3 rounds.
@@ -1101,7 +1101,7 @@ abstract class AppLocalizations {
   /// No description provided for @ludoEntryHelpText.
   ///
   /// In en, this message translates to:
-  /// **'The longer you go without a six, the likelier it is on your next turn: 1 in 6, then 20%, 25%, 30% and 35%. Until your first token is out it can reach 40%. Never certain. Any six starts it again at 1 in 6. Extra rolls and the roll to start are always 1 in 6. The same for every player.'**
+  /// **'Until your first token is out, a six comes on 39% of first rolls, rising to 41%, 43%, 45%, 47% and 50% with each turn without one. After that it is 1 in 6, then 20%, 25%, 30% and 35%. Never certain. Any six starts it again from the lowest. Extra rolls and the roll to start are always 1 in 6. The same for every player.'**
   String get ludoEntryHelpText;
 
   /// No description provided for @lobbyRequestCancelled.
@@ -6221,6 +6221,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get commonGotIt;
+
+  /// No description provided for @roomResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Room result'**
+  String get roomResult;
+
+  /// No description provided for @roomRoundsWon.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds won'**
+  String get roomRoundsWon;
+
+  /// No description provided for @roomRoundsLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds lost'**
+  String get roomRoundsLost;
+
+  /// No description provided for @roomFromRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'From rounds'**
+  String get roomFromRounds;
+
+  /// No description provided for @roomFromSideStakes.
+  ///
+  /// In en, this message translates to:
+  /// **'From side stakes'**
+  String get roomFromSideStakes;
+
+  /// No description provided for @roomResultNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Since sitting down in this room, fee included. Wallets are never shown to others.'**
+  String get roomResultNote;
+
+  /// No description provided for @roomFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished {amount} in this room.'**
+  String roomFinished(String amount);
 }
 
 class _AppLocalizationsDelegate

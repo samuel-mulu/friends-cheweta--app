@@ -406,7 +406,7 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get variantLudoMissedRule =>
-      'ጠጠር ናብ ገዛኡ ክትመልስ እናኸኣልካ ካልእ እንተኣንቀሳቒስካ ነቲ ጸወታ ትሽነፍ።';
+      'ናይ ተጋጣሚኻ ጠጠር ናብ ገዛኡ ክትመልስ እንተኽኢልካ መልሶ፣ ወይ ናትካ ጠጠር ናብ መወዳእታ ኣብጽሕ (ዘውዲ)። ካልእ እንተኣንቀሳቒስካ ነቲ ጸወታ ትሽነፍ።';
 
   @override
   String get variantKartaClassicName => 'ሓደ ንሓደ';
@@ -540,7 +540,7 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get ludoEntryHelpText =>
-      '6 ከይደርበኻ ብዝጸናሕካ መጠን ኣብ ዝቕጽል ተራኻ 6 ናይ ምድርባይ ዕድል ይውስኽ፦ ካብ 6 ሓደ፣ ድሕሪኡ 20%፣ 25%፣ 30%ን 35%ን። ቀዳማይ ጠጠርካ ክሳብ ዝወጽእ ክሳብ 40% ክበጽሕ ይኽእል። ርግጸኛ ኣይኮነን። 6 ምስ ደርበኻ እንደገና ካብ 6 ሓደ ይጅምር። ተወሳኺ ምድርባያትን መን ይጅምር ዝውስን ምድርባይን ኩሉ ግዜ ካብ 6 ሓደ እዮም። ንኹሉ ተጻዋታይ ሓደ እዩ።';
+      'ቀዳማይ ጠጠርካ ክሳብ ዝወጽእ ኣብ ቀዳማይ ምድርባይ ተራኻ 6 ናይ ምድርባይ ዕድል 39% እዩ፤ 6 ከይደርበኻ ብዝሓለፈ መጠን ናብ 41%፣ 43%፣ 45%፣ 47%ን 50%ን ይውስኽ። ድሕሪኡ ካብ 6 ሓደ፣ ቀጺሉ 20%፣ 25%፣ 30%ን 35%ን እዩ። ርግጸኛ ኣይኮነን። 6 ምስ ደርበኻ እንደገና ካብቲ ዝተሓተ ይጅምር። ተወሳኺ ምድርባያትን መን ይጅምር ዝውስን ምድርባይን ኩሉ ግዜ ካብ 6 ሓደ እዮም። ንኹሉ ተጻዋታይ ሓደ እዩ።';
 
   @override
   String get lobbyRequestCancelled => 'ሕቶ ጸወታኻ ክስረዝ እዩ።';
@@ -3488,4 +3488,28 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get commonGotIt => 'ተረዲኡኒ';
+
+  @override
+  String get roomResult => 'ውጽኢት ክፍሊ';
+
+  @override
+  String get roomRoundsWon => 'ዝተዓወትካዮም ዙራት';
+
+  @override
+  String get roomRoundsLost => 'ዝተሸነፍካዮም ዙራት';
+
+  @override
+  String get roomFromRounds => 'ካብ ዙራት';
+
+  @override
+  String get roomFromSideStakes => 'ካብ ናይ ጎኒ ውርርዳት';
+
+  @override
+  String get roomResultNote =>
+      'ኣብዚ ክፍሊ ካብ ኮፍ ዝበልካሉ ጀሚሩ፣ ክፍሊት ተቐኒሱ። ናይ ቦርሳ ገንዘብ ንኻልኦት ፈጺሙ ኣይርአን።';
+
+  @override
+  String roomFinished(String amount) {
+    return 'ኣብዚ ክፍሊ ብ $amount ወዲእካ።';
+  }
 }

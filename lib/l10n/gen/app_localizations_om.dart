@@ -425,7 +425,7 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get variantLudoMissedRule =>
-      'Saafa manatti deebisuu dandeessee kan biraa yoo sochoofte, taphicha ni moo\'amta.';
+      'Saafa morkataa manatti deebisuu yoo dandeesse deebisi, ykn saafa kee xumuratti geessi (gonfoo). Kan biraa yoo sochoofte taphicha ni moo\'amta.';
 
   @override
   String get variantKartaClassicName => 'Tokko tokkoon';
@@ -561,7 +561,7 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get ludoEntryHelpText =>
-      'Yeroo dheeraaf ja\'a yoo hin darbatin, carraan ja\'a marsaa kee itti aanutti ni dabala: 6 keessaa tokko, achi 20%, 25%, 30% fi 35%. Hanga saafni kee jalqabaa ba\'utti hanga 40% ga\'uu danda\'a. Mirkanaa\'aa miti. Ja\'a yoo darbatte ammas 6 keessaa tokko irraa jalqaba. Darbannaan dabalataa fi darbannaan eenyu akka jalqabu murteessu yeroo hunda 6 keessaa tokko. Taphattoota hundaaf tokkuma.';
+      'Hanga saafni kee jalqabaa ba\'utti, darbannaa marsaa kee jalqabaatti carraan ja\'a 39% dha; marsaa ja\'a malee darbe hundaan gara 41%, 43%, 45%, 47% fi 50% ni dabala. Sana booda 6 keessaa tokko, achi 20%, 25%, 30% fi 35% dha. Mirkanaa\'aa miti. Ja\'a yoo darbatte ammas isa gadi aanaa irraa jalqaba. Darbannaan dabalataa fi darbannaan eenyu akka jalqabu murteessu yeroo hunda 6 keessaa tokko. Taphattoota hundaaf tokkuma.';
 
   @override
   String get lobbyRequestCancelled => 'Gaaffiin taphaa kee ni haqama.';
@@ -3600,4 +3600,28 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get commonGotIt => 'Hubadheera';
+
+  @override
+  String get roomResult => 'Bu\'aa kutaa';
+
+  @override
+  String get roomRoundsWon => 'Marsaalee mo\'ataman';
+
+  @override
+  String get roomRoundsLost => 'Marsaalee mo\'amaman';
+
+  @override
+  String get roomFromRounds => 'Marsaalee irraa';
+
+  @override
+  String get roomFromSideStakes => 'Qabsiisa cinaa irraa';
+
+  @override
+  String get roomResultNote =>
+      'Erga kutaa kana teessanii, kaffaltiin hir\'ifamee. Qarshiin boorsaa namoota birootti hin mul\'atu.';
+
+  @override
+  String roomFinished(String amount) {
+    return 'Kutaa kana keessatti $amount dhaan xumurte.';
+  }
 }

@@ -418,7 +418,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get variantLudoMissedRule =>
-      'If you can send a token home but move another, you lose the match.';
+      'If you can send an opponent\'s token home, do it or bring one of your own to the finish. Any other move loses the match.';
 
   @override
   String get variantKartaClassicName => 'One on one';
@@ -552,7 +552,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ludoEntryHelpText =>
-      'The longer you go without a six, the likelier it is on your next turn: 1 in 6, then 20%, 25%, 30% and 35%. Until your first token is out it can reach 40%. Never certain. Any six starts it again at 1 in 6. Extra rolls and the roll to start are always 1 in 6. The same for every player.';
+      'Until your first token is out, a six comes on 39% of first rolls, rising to 41%, 43%, 45%, 47% and 50% with each turn without one. After that it is 1 in 6, then 20%, 25%, 30% and 35%. Never certain. Any six starts it again from the lowest. Extra rolls and the roll to start are always 1 in 6. The same for every player.';
 
   @override
   String get lobbyRequestCancelled => 'Your game request will be cancelled.';
@@ -3566,4 +3566,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonGotIt => 'Got it';
+
+  @override
+  String get roomResult => 'Room result';
+
+  @override
+  String get roomRoundsWon => 'Rounds won';
+
+  @override
+  String get roomRoundsLost => 'Rounds lost';
+
+  @override
+  String get roomFromRounds => 'From rounds';
+
+  @override
+  String get roomFromSideStakes => 'From side stakes';
+
+  @override
+  String get roomResultNote =>
+      'Since sitting down in this room, fee included. Wallets are never shown to others.';
+
+  @override
+  String roomFinished(String amount) {
+    return 'You finished $amount in this room.';
+  }
 }

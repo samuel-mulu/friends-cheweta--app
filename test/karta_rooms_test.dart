@@ -385,6 +385,41 @@ void main() {
       expect(find.textContaining('Decided after this round'), findsOneWidget);
     });
 
+    testWidgets('every seat shows its room result, in view; a tap explains it', (tester) async {
+      final table = KartaTable.fromJson({
+        ..._json(status: 'PLAYING', queue: const ['c', 'd']),
+        'receiverId': 'b',
+        'stakeMinor': '50000',
+        'players': _players,
+        'results': {
+          'a': {'netMinor': '90000', 'sideMinor': '0', 'won': 2, 'lost': 0},
+          'b': {'netMinor': '-59050', 'sideMinor': '-9050', 'won': 0, 'lost': 1},
+        },
+      });
+      await showStrip(tester, table, 'c');
+      expect(find.text('+900'), findsOneWidget);
+      expect(find.text('−590.50'), findsOneWidget);
+      expect(find.text('0'), findsNWidgets(2)); // nothing played yet
+      expect(tester.getRect(find.text('Dawit')).right, lessThan(400)); // the last seat too
+
+      await tester.tap(find.text('−590.50'));
+      await tester.pumpAndSettle();
+      expect(find.text('−500'), findsOneWidget);
+      expect(find.text('−90.50'), findsOneWidget);
+      expect(find.textContaining('Wallets are never shown'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the winner line says what they gained; an older server shows no results', (tester) async {
+      Map<String, dynamic> last(Object? won) => {
+            ..._json(),
+            'last': {'round': 2, 'winnerId': 'a', 'loserId': 'b', 'payoutMinor': '95000', 'wonMinor': won},
+          };
+      await showStrip(tester, KartaTable.fromJson(last('45000')), 'c');
+      expect(find.text('Abebe Kebede won round 2 · +450 ETB'), findsOneWidget);
+      expect(find.byType(RoomResultText), findsNothing);
+    });
+
     testWidgets('call button, sit out and back in', (tester) async {
       final actions = <String>[];
       await showStrip(tester, _table(), 'c', actions: actions);

@@ -69,7 +69,10 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
       if (ended != null && previous?.endedReason != ended) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(tableEndedText(ended))));
+          ..showSnackBar(SnackBar(
+            content: Text([tableEndedText(ended), if (_finalResult(next, me) case final result?) result].join(' ')),
+            duration: const Duration(seconds: 5),
+          ));
         context.go(GameRoutes.lobby(GameCodes.karta));
         return;
       }
@@ -160,6 +163,17 @@ class _KartaTableScreenState extends ConsumerState<KartaTableScreen> with Widget
         ),
       ),
     );
+  }
+
+  /// "You finished +400 in this room.": null when I played nothing here, or a
+  /// side stake of mine is still in play.
+  String? _finalResult(KartaTableViewState view, String? me) {
+    final table = view.table;
+    final result = table?.resultOf(me);
+    if (table == null || result == null || view.stakes.any((s) => s.isMatched && s.involves(me))) return null;
+    final inRound = table.inRound(me); // leaving a round loses its stake
+    if (!inRound && result.won + result.lost == 0 && result.netMinor == 0) return null;
+    return context.l10n.roomFinished(MoneyFormatter.signed(result.netMinor - (inRound ? table.stakeMinor : 0)));
   }
 
   /// Back or the exit button: leave the table (in a round, it is lost).
@@ -312,11 +326,11 @@ class TableStrip extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final player in table.players)
-              _SeatChip(
+        // Every seat fits: all results are in view at once.
+        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (index, player) in table.players.indexed) ...[
+              if (index > 0) const SizedBox(width: 6),
+              Expanded(child: _SeatChip(
                 name: player.userId == me ? context.l10n.commonYou : player.fullName.split(' ').first,
                 label: switch (table.roleOf(player.userId)) {
                   KartaSeatRole.starter => context.l10n.seatStarter,
@@ -329,10 +343,15 @@ class TableStrip extends StatelessWidget {
                 answer: table.call?.answerOf(player.userId),
                 answering: table.call != null,
                 dimmed: table.sittingOut(player.userId),
-              ),
-            for (var i = 0; i < table.freeSeats; i++) _SeatChip(name: context.l10n.seatFree, label: context.l10n.seatSeat, active: false, mine: false, empty: true),
-          ]),
-        ),
+                resultMinor: table.resultOf(player.userId)?.netMinor,
+                onTap: table.resultOf(player.userId) == null ? null : () => showRoomResult(context, table, player.userId, me: me),
+              )),
+            ],
+            for (var i = 0; i < table.freeSeats; i++) ...[
+              const SizedBox(width: 6),
+              Expanded(child: _SeatChip(name: context.l10n.seatFree, label: context.l10n.seatSeat, active: false, mine: false, empty: true)),
+            ],
+        ])),
         if (status.isNotEmpty) ...[
           const SizedBox(height: 6),
           Row(children: [
@@ -356,7 +375,7 @@ class TableStrip extends StatelessWidget {
         if (!table.isPlaying && last != null) ...[
           const SizedBox(height: 4),
           Text(
-            context.l10n.kartaWonRound(last.winnerId == me ? context.l10n.commonYou : table.nameOf(last.winnerId), last.round, MoneyFormatter.compactEtb(last.payoutMinor)),
+            context.l10n.kartaWonRound(last.winnerId == me ? context.l10n.commonYou : table.nameOf(last.winnerId), last.round, MoneyFormatter.compactEtb(last.wonMinor ?? last.payoutMinor)),
             style: AppType.ui(size: 13, weight: FontWeight.w700, color: AppColors.gold),
           ),
         ],
@@ -385,6 +404,8 @@ class _SeatChip extends StatelessWidget {
     this.answer,
     this.answering = false,
     this.dimmed = false,
+    this.resultMinor,
+    this.onTap,
   });
   final String name;
   final String label;
@@ -399,6 +420,10 @@ class _SeatChip extends StatelessWidget {
   /// Sitting out.
   final bool dimmed;
 
+  /// How they have done in this room (never their wallet); null: not known.
+  final int? resultMinor;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final border = active ? AppColors.gold : Colors.white.withValues(alpha: empty ? 0.15 : 0.3);
@@ -410,24 +435,28 @@ class _SeatChip extends StatelessWidget {
                 ? const Icon(Icons.check_circle_rounded, size: 14, color: AppColors.gold)
                 : const Icon(Icons.cancel_rounded, size: 14, color: Colors.white54);
     final callText = !answering ? '' : ', ${answer == null ? context.l10n.callNotAnswered : (answer! ? context.l10n.callIn : context.l10n.callOut)}';
+    final result = resultMinor;
     return Semantics(
-      label: '$name, $label$callText',
+      label: '$name, $label$callText${result == null ? '' : ', ${context.l10n.roomResult} ${MoneyFormatter.signed(result)}'}',
+      button: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Opacity(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Opacity(
         opacity: dimmed ? 0.55 : 1,
         child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        constraints: const BoxConstraints(minWidth: 72),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: mine ? Colors.white.withValues(alpha: 0.08) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: border, width: active ? 1.5 : 1),
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(label, style: AppType.ui(size: 10, weight: FontWeight.w800, color: active ? AppColors.gold : Colors.white60)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: AppType.ui(size: 10, weight: FontWeight.w800, color: active ? AppColors.gold : Colors.white60))),
           const SizedBox(height: 2),
-          Row(mainAxisSize: MainAxisSize.min, children: [
+          FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text(
               name,
               maxLines: 1,
@@ -435,12 +464,75 @@ class _SeatChip extends StatelessWidget {
               style: AppType.ui(size: 13, weight: FontWeight.w700, color: empty ? Colors.white38 : Colors.white),
             ),
             if (mark != null) ...[const SizedBox(width: 4), mark],
-          ]),
+          ])),
+          if (result != null) ...[const SizedBox(height: 2), FittedBox(fit: BoxFit.scaleDown, child: RoomResultText(minor: result, size: 15))],
         ]),
+        ),
         ),
       ),
     );
   }
+}
+
+/// A room result: green up, red down, counting to its new value when it changes.
+class RoomResultText extends StatelessWidget {
+  const RoomResultText({super.key, required this.minor, this.size = 14});
+  final int minor;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<int>(
+        tween: IntTween(end: minor),
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 700),
+        curve: Curves.easeOut,
+        builder: (context, value, _) => Text(
+          MoneyFormatter.signed(value == minor ? minor : value ~/ 100 * 100),
+          style: AppType.money(
+            size: size,
+            color: minor > 0 ? AppColors.liveSoft : (minor < 0 ? AppColors.dangerSoft : Colors.white60),
+          ),
+        ),
+      );
+}
+
+/// How a player got their room result: rounds won and lost, and side stakes.
+Future<void> showRoomResult(BuildContext context, KartaTable table, String userId, {String? me}) {
+  final result = table.resultOf(userId);
+  if (result == null) return Future.value();
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheet) {
+      final l10n = sheet.l10n;
+      Widget row(String label, Widget value) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Expanded(child: Text(label, style: AppType.ui(size: 15, color: Colors.white))),
+              const SizedBox(width: 12),
+              value,
+            ]),
+          );
+      Widget count(int n) => Text('$n', style: AppType.money(size: 16, color: Colors.white));
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Text(userId == me ? l10n.commonYou : table.nameOf(userId), style: AppType.ui(size: 18, weight: FontWeight.w800, color: Colors.white)),
+            const SizedBox(height: 8),
+            row(l10n.roomRoundsWon, count(result.won)),
+            row(l10n.roomRoundsLost, count(result.lost)),
+            row(l10n.roomFromRounds, RoomResultText(minor: result.roundsMinor, size: 16)),
+            row(l10n.roomFromSideStakes, RoomResultText(minor: result.sideMinor, size: 16)),
+            const Divider(),
+            row(l10n.roomResult, RoomResultText(minor: result.netMinor, size: 20)),
+            const SizedBox(height: 6),
+            Text(l10n.roomResultNote, style: AppType.ui(size: 13, color: Colors.white70)),
+          ]),
+        ),
+      );
+    },
+  );
 }
 
 /// The open stake call: "Abebe calls 100 ETB · Are you in?" with Out / I'm in,

@@ -30,6 +30,7 @@ class KartaTable {
     this.bench = const [],
     this.platformFeeBps = 0,
     this.topUpUntil = const {},
+    this.results,
   });
 
   final String id;
@@ -77,6 +78,14 @@ class KartaTable {
   /// Sitting out because the balance was below the stake: the seat is kept
   /// until then to top up (back in line by itself once it covers the stake).
   final Map<String, DateTime> topUpUntil;
+
+  /// How each player has done in this room since they sat down (missing: no
+  /// round yet). Null in practice, and from a server without it.
+  final Map<String, KartaRoomResult>? results;
+
+  /// [userId]'s room result; null when the server gives none.
+  KartaRoomResult? resultOf(String? userId) =>
+      results == null || userId == null || !players.any((p) => p.userId == userId) ? null : results![userId] ?? const KartaRoomResult();
 
   /// What a round's winner gets: both stakes less the fee (rounded down, like the server).
   int get winnerGetsMinor => winnerGetsAt(stakeMinor);
@@ -175,6 +184,7 @@ class KartaTable {
               winnerId: last['winnerId']?.toString() ?? '',
               loserId: last['loserId']?.toString() ?? '',
               payoutMinor: _int(last['payoutMinor']),
+              wonMinor: last['wonMinor'] == null ? null : _int(last['wonMinor']),
             )
           : null,
       hostId: json['hostId']?.toString(),
@@ -189,6 +199,13 @@ class KartaTable {
         if (json['topUpUntil'] case final Map raw)
           for (final entry in raw.entries)
             if (_time(entry.value) case final at?) entry.key.toString(): at,
+      },
+      results: switch (json['results']) {
+        final Map raw => {
+            for (final entry in raw.entries)
+              if (entry.value case final Map value) entry.key.toString(): KartaRoomResult.fromJson(Map<String, dynamic>.from(value)),
+          },
+        _ => null,
       },
     );
   }
@@ -263,13 +280,37 @@ class KartaTablePlayer {
   final String fullName;
 }
 
+/// How a player has done in this room since they sat down: rounds and side
+/// stakes, fee already off, so it is what their wallet gained or lost here.
+class KartaRoomResult {
+  const KartaRoomResult({this.netMinor = 0, this.sideMinor = 0, this.won = 0, this.lost = 0});
+  final int netMinor;
+
+  /// The part of [netMinor] from side stakes.
+  final int sideMinor;
+  final int won;
+  final int lost;
+
+  int get roundsMinor => netMinor - sideMinor;
+
+  factory KartaRoomResult.fromJson(Map<String, dynamic> json) => KartaRoomResult(
+        netMinor: KartaTable.intOf(json['netMinor']),
+        sideMinor: KartaTable.intOf(json['sideMinor']),
+        won: KartaTable.intOf(json['won']),
+        lost: KartaTable.intOf(json['lost']),
+      );
+}
+
 /// The last round: who won it and what they were paid.
 class KartaTableRound {
-  const KartaTableRound({required this.round, required this.winnerId, required this.loserId, required this.payoutMinor});
+  const KartaTableRound({required this.round, required this.winnerId, required this.loserId, required this.payoutMinor, this.wonMinor});
   final int round;
   final String winnerId;
   final String loserId;
   final int payoutMinor;
+
+  /// What the winner gained: the payout less their own stake.
+  final int? wonMinor;
 }
 
 /// A side stake at a room: [backerId] backs [backedId] in the round between
@@ -286,6 +327,7 @@ class KartaSideStake {
     required this.amountMinor,
     required this.status,
     required this.winnerId,
+    this.payoutMinor,
   });
 
   final String id;
@@ -301,6 +343,9 @@ class KartaSideStake {
   final String status;
   final String? winnerId;
 
+  /// Settled: what the winning side was paid (both amounts less the fee).
+  final int? payoutMinor;
+
   bool get isOffered => status == 'OFFERED';
   bool get isMatched => status == 'MATCHED';
   bool get isSettled => status == 'SETTLED';
@@ -313,12 +358,12 @@ class KartaSideStake {
   /// May [userId] match this offer? (seated, not on its side)
   bool canTake(String? userId) => isOffered && userId != null && userId != backerId && userId != backedId;
 
-  /// What [userId] got from a settled stake: +amount won, −amount lost, 0 otherwise.
+  /// What [userId] got from a settled stake: +what they gained, −amount lost, 0 otherwise.
   int resultFor(String? userId) {
     if (!isSettled || !involves(userId) || winnerId == null) return 0;
     final backerWon = winnerId == backedId;
     final mine = userId == backerId ? backerWon : !backerWon;
-    return mine ? amountMinor : -amountMinor;
+    return mine ? (payoutMinor == null ? amountMinor : payoutMinor! - amountMinor) : -amountMinor;
   }
 
   factory KartaSideStake.fromJson(Map<String, dynamic> json) => KartaSideStake(
@@ -332,6 +377,7 @@ class KartaSideStake {
         amountMinor: KartaTable._int(json['amountMinor']),
         status: json['status']?.toString() ?? 'OFFERED',
         winnerId: json['winnerId']?.toString(),
+        payoutMinor: json['payoutMinor'] == null ? null : KartaTable._int(json['payoutMinor']),
       );
 
   static List<KartaSideStake> listOf(Object? raw) => [

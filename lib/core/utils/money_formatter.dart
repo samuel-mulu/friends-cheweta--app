@@ -18,6 +18,12 @@ abstract final class MoneyFormatter {
     return cents == 0 ? '$wholeText ETB' : '$wholeText.${cents.toString().padLeft(2, '0')} ETB';
   }
 
+  /// A result with its sign and no currency: "+450", "−50.50", "0".
+  static String signed(int amountMinor) {
+    if (amountMinor == 0) return '0';
+    return '${amountMinor > 0 ? '+' : '−'}${compactEtb(amountMinor.abs()).replaceFirst(' ETB', '')}';
+  }
+
   static String etbInputToMinor(String input) {
     final normalized = input.trim().replaceAll(',', '');
     final amount = double.parse(normalized);

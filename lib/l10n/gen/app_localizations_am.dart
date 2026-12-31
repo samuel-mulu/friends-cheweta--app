@@ -408,7 +408,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get variantLudoMissedRule =>
-      'ጠጠር ወደ ቤቱ መመለስ እየቻሉ ሌላ ካንቀሳቀሱ ጨዋታውን ይሸነፋሉ።';
+      'የተጋጣሚን ጠጠር ወደ ቤቱ መመለስ ከቻሉ ይመልሱ፣ ወይም የራስዎን ጠጠር መጨረሻው ላይ ያድርሱ (ዘውድ)። ሌላ ካንቀሳቀሱ ጨዋታውን ይሸነፋሉ።';
 
   @override
   String get variantKartaClassicName => 'ሁለት ለሁለት';
@@ -542,7 +542,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get ludoEntryHelpText =>
-      '6 ሳይጥሉ በቆዩ ቁጥር በሚቀጥለው ተራዎ 6 የመጣል ዕድሉ ይጨምራል፦ ከ6 አንድ፣ ከዚያ 20%፣ 25%፣ 30% እና 35%። የመጀመሪያ ጠጠርዎ እስኪወጣ ድረስ እስከ 40% ሊደርስ ይችላል። እርግጠኛ አይደለም። 6 ሲጥሉ እንደገና ከ6 አንድ ይጀምራል። ተጨማሪ ውርወራዎች እና የመጀመሪያው ማን ይጀምራል ውርወራ ሁልጊዜ ከ6 አንድ ናቸው። ለሁሉም ተጫዋች አንድ ነው።';
+      'የመጀመሪያ ጠጠርዎ እስኪወጣ ድረስ በተራዎ የመጀመሪያ ውርወራ 6 የመጣል ዕድሉ 39% ነው፤ 6 ሳይጥሉ ባለፈ ቁጥር ወደ 41%፣ 43%፣ 45%፣ 47% እና 50% ይጨምራል። ከዚያ በኋላ ከ6 አንድ፣ ከዚያ 20%፣ 25%፣ 30% እና 35% ነው። እርግጠኛ አይደለም። 6 ሲጥሉ እንደገና ከዝቅተኛው ይጀምራል። ተጨማሪ ውርወራዎች እና የመጀመሪያው ማን ይጀምራል ውርወራ ሁልጊዜ ከ6 አንድ ናቸው። ለሁሉም ተጫዋች አንድ ነው።';
 
   @override
   String get lobbyRequestCancelled => 'የጨዋታ ጥያቄዎ ይሰረዛል።';
@@ -3494,4 +3494,28 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get commonGotIt => 'ገባኝ';
+
+  @override
+  String get roomResult => 'የክፍሉ ውጤት';
+
+  @override
+  String get roomRoundsWon => 'ያሸነፏቸው ዙሮች';
+
+  @override
+  String get roomRoundsLost => 'የተሸነፏቸው ዙሮች';
+
+  @override
+  String get roomFromRounds => 'ከዙሮች';
+
+  @override
+  String get roomFromSideStakes => 'ከጎን ውርርዶች';
+
+  @override
+  String get roomResultNote =>
+      'እዚህ ክፍል ከተቀመጡ ጀምሮ፣ ክፍያው ተቀንሶ። የኪስ ገንዘብ ለሌሎች በፍጹም አይታይም።';
+
+  @override
+  String roomFinished(String amount) {
+    return 'በዚህ ክፍል $amount ይዘው ጨርሰዋል።';
+  }
 }

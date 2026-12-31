@@ -129,7 +129,7 @@
   "variantLudoNoCaptureRule": "Namni manatti hin deebi'u: saafonni iddoo tokko qooddachuu danda'u.",
   "variantLudoMissedName": "Deebisuu kan dagate ni mo'ama",
   "variantLudoMissedHint": "Deebisuu danda'ee kan dhiise ni mo'ama",
-  "variantLudoMissedRule": "Saafa manatti deebisuu dandeessee kan biraa yoo sochoofte, taphicha ni moo'amta.",
+  "variantLudoMissedRule": "Saafa morkataa manatti deebisuu yoo dandeesse deebisi, ykn saafa kee xumuratti geessi (gonfoo). Kan biraa yoo sochoofte taphicha ni moo'amta.",
   "variantKartaClassicName": "Tokko tokkoon",
   "variantKartaClassicHint": "Kan dura marsaa 3 mo'ate",
   "variantKartaClassicRule": "Morkataa tokko: kan dura marsaa 3 mo'ate maallaqa hunda fudhata.",
@@ -166,7 +166,7 @@
   "ludoSixToStartTitle": "Jalqabuuf ja'a",
   "ludoSixToStartText": "Saafa kan baasu ja'a qofa. Marsaa tokkotti si'a tokko darbatta; ja'a, deebisuun ykn saafa mana galchuun carraa biraa kenna. Ja'a sadii walitti aanee marsaa xumura.",
   "ludoEntryHelpTitle": "Ja'a dabalataa hundaaf",
-  "ludoEntryHelpText": "Yeroo dheeraaf ja'a yoo hin darbatin, carraan ja'a marsaa kee itti aanutti ni dabala: 6 keessaa tokko, achi 20%, 25%, 30% fi 35%. Hanga saafni kee jalqabaa ba'utti hanga 40% ga'uu danda'a. Mirkanaa'aa miti. Ja'a yoo darbatte ammas 6 keessaa tokko irraa jalqaba. Darbannaan dabalataa fi darbannaan eenyu akka jalqabu murteessu yeroo hunda 6 keessaa tokko. Taphattoota hundaaf tokkuma.",
+  "ludoEntryHelpText": "Hanga saafni kee jalqabaa ba'utti, darbannaa marsaa kee jalqabaatti carraan ja'a 39% dha; marsaa ja'a malee darbe hundaan gara 41%, 43%, 45%, 47% fi 50% ni dabala. Sana booda 6 keessaa tokko, achi 20%, 25%, 30% fi 35% dha. Mirkanaa'aa miti. Ja'a yoo darbatte ammas isa gadi aanaa irraa jalqaba. Darbannaan dabalataa fi darbannaan eenyu akka jalqabu murteessu yeroo hunda 6 keessaa tokko. Taphattoota hundaaf tokkuma.",
   "lobbyRequestCancelled": "Gaaffiin taphaa kee ni haqama.",
   "lobbyLeaveRoomOf": "Kutaa taphattoota {count} kee ni dhiifta.",
   "lobbyReadyAtStops": "{amount}-n qophaa'aa jirta; sun ni dhaabata.",
@@ -1019,5 +1019,12 @@
   "damaClaimHow2": "Osoo hin taphatin dura saafaa sana tuqi, achiis gubbaatti “Dagate!” tuqi.",
   "damaClaimHow3": "Yoo sirrii ta'e saafaan sun ni ba'a, atis ni taphatta. Yoo dogoggorte marsaa kana carraan lammaffaa hin jiru. Yoo dura taphatte carraan ni darba.",
   "damaClaimNoHelp": "Appichi eenyu nyaachuu akka danda'u hin agarsiisu; sirriitti ilaali.",
-  "commonGotIt": "Hubadheera"
+  "commonGotIt": "Hubadheera",
+  "roomResult": "Bu'aa kutaa",
+  "roomRoundsWon": "Marsaalee mo'ataman",
+  "roomRoundsLost": "Marsaalee mo'amaman",
+  "roomFromRounds": "Marsaalee irraa",
+  "roomFromSideStakes": "Qabsiisa cinaa irraa",
+  "roomResultNote": "Erga kutaa kana teessanii, kaffaltiin hir'ifamee. Qarshiin boorsaa namoota birootti hin mul'atu.",
+  "roomFinished": "Kutaa kana keessatti {amount} dhaan xumurte."
 }
