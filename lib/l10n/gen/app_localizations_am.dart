@@ -524,6 +524,58 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
+  String get ludoTogetherTitle => 'ሁለት አብረው ሲሆኑ ደህና ናቸው';
+
+  @override
+  String get ludoTogetherText =>
+      'አንድ ቦታ ላይ የቆሙ ጠጠሮች መንገድ አይዘጉም፤ ማለፍም እዚያው መቆምም ይቻላል። የአንድ ተጫዋች ሁለት ወይም ከዚያ በላይ ጠጠሮች አብረው ከሆኑ ወደ ቤት አይመለሱም፤ ብቻውን ያለ ግን ይመለሳል። ማንቀሳቀስ የሚችሏቸው ጠጠሮች ሁሉ አንድ ቦታ ላይ ከሆኑ አንዱ በራሱ ይሄዳል።';
+
+  @override
+  String get ludoTogetherShort =>
+      'አብረው የቆሙ ጠጠሮች መንገድ አይዘጉም። የአንድ ተጫዋች ሁለት ጠጠሮች አብረው ከሆኑ ወደ ቤት አይመለሱም፤ ብቻውን ያለ ግን ይመለሳል።';
+
+  @override
+  String get ludoTogetherNoHome =>
+      'አብረው የቆሙ ጠጠሮች መንገድ አይዘጉም፤ ማለፍም እዚያው መቆምም ይቻላል።';
+
+  @override
+  String get gameInfo => 'የጨዋታው መረጃ';
+
+  @override
+  String get gameInfoClock => 'እያነበቡ ጨዋታው ይቀጥላል።';
+
+  @override
+  String get gameInfoToWin => 'ለማሸነፍ';
+
+  @override
+  String get gameInfoStakeEach => 'የእያንዳንዱ ተጫዋች መጠን';
+
+  @override
+  String get gameInfoTotal => 'ጠቅላላ';
+
+  @override
+  String get gameInfoFree => 'ነጻ ልምምድ';
+
+  @override
+  String get gameInfoTurnTime => 'ለአንድ ተራ ጊዜ';
+
+  @override
+  String gameInfoSeconds(int seconds) {
+    return '$seconds ሰከንድ';
+  }
+
+  @override
+  String get gameInfoMissedTurns => 'ያለፉ ተራዎች';
+
+  @override
+  String gameInfoMissedLose(int count) {
+    return 'በተከታታይ $count ካለፈ ይሸነፋል';
+  }
+
+  @override
+  String get gameInfoFailed => 'የገንዘቡን ዝርዝር መጫን አልተቻለም።';
+
+  @override
   String get gameTypesTitle => 'የጨዋታ ዓይነቶች';
 
   @override
@@ -542,7 +594,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get ludoEntryHelpText =>
-      'የመጀመሪያ ጠጠርዎ እስኪወጣ ድረስ በተራዎ የመጀመሪያ ውርወራ 6 የመጣል ዕድሉ 39% ነው፤ 6 ሳይጥሉ ባለፈ ቁጥር ወደ 41%፣ 43%፣ 45%፣ 47% እና 50% ይጨምራል። ከዚያ በኋላ ከ6 አንድ፣ ከዚያ 20%፣ 25%፣ 30% እና 35% ነው። እርግጠኛ አይደለም። 6 ሲጥሉ እንደገና ከዝቅተኛው ይጀምራል። ተጨማሪ ውርወራዎች እና የመጀመሪያው ማን ይጀምራል ውርወራ ሁልጊዜ ከ6 አንድ ናቸው። ለሁሉም ተጫዋች አንድ ነው።';
+      'በእያንዳንዱ ተራ የመጀመሪያ ውርወራ 6 የመጣል ዕድሉ 60% ነው፤ በጨዋታው ሙሉ። እርግጠኛ አይደለም። ተጨማሪ ውርወራዎች እና የመጀመሪያው ማን ይጀምራል ውርወራ ሁልጊዜ ከ6 አንድ ናቸው። ለሁሉም ተጫዋች አንድ ነው።';
 
   @override
   String get lobbyRequestCancelled => 'የጨዋታ ጥያቄዎ ይሰረዛል።';
@@ -2846,8 +2898,8 @@ class AppLocalizationsAm extends AppLocalizations {
   String get rematchStateWaiting => 'በመጠበቅ ላይ';
 
   @override
-  String damaDrawIn(int n) {
-    return 'ያለ መብላት በ$n እንቅስቃሴዎች አቻ';
+  String damaDrawEach(int n) {
+    return 'ለአቻ $n ተራ ቀረ';
   }
 
   @override
@@ -2998,10 +3050,7 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String get damaStopHere => 'እዚህ አቁም';
-
-  @override
-  String get damaChainTap => 'ቀጣዩን ቦታ ይንኩ፣ ወይም እዚህ ያቁሙ።';
+  String get damaChainTap => 'ቀጣዩን ቦታ ይንኩ፣ ወይም ለመጨረስ ጠጠርዎን ይንኩ።';
 
   @override
   String get damaRuleFreeText =>
@@ -3444,13 +3493,13 @@ class AppLocalizationsAm extends AppLocalizations {
   String get damaClaimButton => 'ረሳ!';
 
   @override
-  String get damaClaimTake => 'ውሰድ';
+  String get damaClaimTake => 'ብላ';
 
   @override
-  String get damaClaimPick => 'መብላት የረሳውን ጠጠር ይንኩ፣ ከዚያ “ረሳ!” ይንኩ።';
+  String get damaClaimHint => 'ይጫወቱ፣ ወይም መብላት የረሳውን ጠጠር ይንኩ።';
 
   @override
-  String get damaClaimReady => 'መብላት እንደረሳ እርግጠኛ ነዎት? “ውሰድ” ይንኩ።';
+  String get damaClaimReady => 'መብላት ረስቷል? ለመብላት እንደገና ይንኩት።';
 
   @override
   String damaClaimRight(String name) {
@@ -3469,21 +3518,11 @@ class AppLocalizationsAm extends AppLocalizations {
   String get damaClaimUsed => 'ከመጫወትዎ በፊት አንድ ጊዜ ብቻ መጠየቅ ይችላሉ።';
 
   @override
-  String damaChainDone(int n) {
-    return '$n በልተዋል። እንደገና ይዝለሉ ወይም ይጨርሱ።';
-  }
-
-  @override
-  String get damaChainNext => 'ቀጣዩን ቦታ ይንኩ፣ ወይም ይጨርሱ።';
-
-  @override
-  String get damaFinishCapture => 'ጨርስ';
-
-  @override
   String get damaClaimHow1 => 'ተጋጣሚዎ መብላት ሲችል ሌላ ጠጠር ተጫወተ፣ ወይም ከሚቻለው ያነሰ በላ።';
 
   @override
-  String get damaClaimHow2 => 'ከመጫወትዎ በፊት ያንን ጠጠር ይንኩ፣ ከዚያ ከላይ “ረሳ!” ይንኩ።';
+  String get damaClaimHow2 =>
+      'ከመጫወትዎ በፊት ያንን ጠጠር ይንኩ፣ ከዚያ በላዩ ላይ ያለውን “ብላ” ይንኩ።';
 
   @override
   String get damaClaimHow3 =>

@@ -1068,6 +1068,96 @@ abstract class AppLocalizations {
   /// **'Table of {count}'**
   String tableOf(int count);
 
+  /// No description provided for @ludoTogetherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two together are safe'**
+  String get ludoTogetherTitle;
+
+  /// No description provided for @ludoTogetherText.
+  ///
+  /// In en, this message translates to:
+  /// **'Balls on the same square never block the way: pass them, or stop there too. Two or more of one player together can\'t be sent home; one alone can. If all the balls you can move are on the same square, one moves by itself.'**
+  String get ludoTogetherText;
+
+  /// No description provided for @ludoTogetherShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Balls together never block the way. Two of one player together can\'t be sent home; one alone can.'**
+  String get ludoTogetherShort;
+
+  /// No description provided for @ludoTogetherNoHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Balls together never block the way: pass them, or stop there too.'**
+  String get ludoTogetherNoHome;
+
+  /// No description provided for @gameInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Game info'**
+  String get gameInfo;
+
+  /// No description provided for @gameInfoClock.
+  ///
+  /// In en, this message translates to:
+  /// **'The game goes on while you read.'**
+  String get gameInfoClock;
+
+  /// No description provided for @gameInfoToWin.
+  ///
+  /// In en, this message translates to:
+  /// **'To win'**
+  String get gameInfoToWin;
+
+  /// No description provided for @gameInfoStakeEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Each player\'s stake'**
+  String get gameInfoStakeEach;
+
+  /// No description provided for @gameInfoTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get gameInfoTotal;
+
+  /// No description provided for @gameInfoFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free practice'**
+  String get gameInfoFree;
+
+  /// No description provided for @gameInfoTurnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time per turn'**
+  String get gameInfoTurnTime;
+
+  /// No description provided for @gameInfoSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} seconds'**
+  String gameInfoSeconds(int seconds);
+
+  /// No description provided for @gameInfoMissedTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed turns'**
+  String get gameInfoMissedTurns;
+
+  /// No description provided for @gameInfoMissedLose.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in a row lose the game'**
+  String gameInfoMissedLose(int count);
+
+  /// No description provided for @gameInfoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the money details.'**
+  String get gameInfoFailed;
+
   /// No description provided for @gameTypesTitle.
   ///
   /// In en, this message translates to:
@@ -1101,7 +1191,7 @@ abstract class AppLocalizations {
   /// No description provided for @ludoEntryHelpText.
   ///
   /// In en, this message translates to:
-  /// **'Until your first token is out, a six comes on 39% of first rolls, rising to 41%, 43%, 45%, 47% and 50% with each turn without one. After that it is 1 in 6, then 20%, 25%, 30% and 35%. Never certain. Any six starts it again from the lowest. Extra rolls and the roll to start are always 1 in 6. The same for every player.'**
+  /// **'The first roll of every turn is a six 60% of the time, all through the game. It is never certain. Extra rolls and the roll for who starts are always 1 in 6. The same for every player.'**
   String get ludoEntryHelpText;
 
   /// No description provided for @lobbyRequestCancelled.
@@ -5034,11 +5124,11 @@ abstract class AppLocalizations {
   /// **'waiting'**
   String get rematchStateWaiting;
 
-  /// No description provided for @damaDrawIn.
+  /// No description provided for @damaDrawEach.
   ///
   /// In en, this message translates to:
-  /// **'Draw in {n} moves without a capture'**
-  String damaDrawIn(int n);
+  /// **'{n, plural, =1{Draw in 1 move each} other{Draw in {n} moves each}}'**
+  String damaDrawEach(int n);
 
   /// No description provided for @damaHowToPlay.
   ///
@@ -5292,16 +5382,10 @@ abstract class AppLocalizations {
   /// **'{n} taken. You can take more.'**
   String damaChainMore(int n);
 
-  /// No description provided for @damaStopHere.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop here'**
-  String get damaStopHere;
-
   /// No description provided for @damaChainTap.
   ///
   /// In en, this message translates to:
-  /// **'Tap the next square, or stop here.'**
+  /// **'Tap the next square, or your piece to finish.'**
   String get damaChainTap;
 
   /// No description provided for @damaRuleFreeText.
@@ -6135,19 +6219,19 @@ abstract class AppLocalizations {
   /// No description provided for @damaClaimTake.
   ///
   /// In en, this message translates to:
-  /// **'Take it'**
+  /// **'Take'**
   String get damaClaimTake;
 
-  /// No description provided for @damaClaimPick.
+  /// No description provided for @damaClaimHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap the piece that forgot to capture, then “Forgot!”.'**
-  String get damaClaimPick;
+  /// **'Move, or tap a piece that forgot to capture.'**
+  String get damaClaimHint;
 
   /// No description provided for @damaClaimReady.
   ///
   /// In en, this message translates to:
-  /// **'Sure it forgot to capture? Tap “Take it”.'**
+  /// **'Did it forget to capture? Tap it again to take it.'**
   String get damaClaimReady;
 
   /// No description provided for @damaClaimRight.
@@ -6174,24 +6258,6 @@ abstract class AppLocalizations {
   /// **'You can ask once, before you move.'**
   String get damaClaimUsed;
 
-  /// No description provided for @damaChainDone.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} taken. Jump again, or finish.'**
-  String damaChainDone(int n);
-
-  /// No description provided for @damaChainNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the next square, or finish.'**
-  String get damaChainNext;
-
-  /// No description provided for @damaFinishCapture.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish'**
-  String get damaFinishCapture;
-
   /// No description provided for @damaClaimHow1.
   ///
   /// In en, this message translates to:
@@ -6201,7 +6267,7 @@ abstract class AppLocalizations {
   /// No description provided for @damaClaimHow2.
   ///
   /// In en, this message translates to:
-  /// **'Before you move, tap that piece, then “Forgot!” at the top.'**
+  /// **'Before you move, tap that piece, then tap “Take” on it.'**
   String get damaClaimHow2;
 
   /// No description provided for @damaClaimHow3.

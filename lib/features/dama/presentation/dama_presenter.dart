@@ -72,6 +72,8 @@ class DamaPresenter {
       return captureCount > 1 ? appL10n.damaCaptureMost : appL10n.damaCaptureCompulsory;
     }
     if (mayCapture) return appL10n.damaCaptureOptional;
+    // The same whether or not something was missed.
+    if (canClaim) return appL10n.damaClaimHint;
     return appL10n.damaTapPiece;
   }
 
@@ -88,7 +90,10 @@ class DamaPresenter {
   /// Draw rule: moves left without a capture or a man moving.
   int get pliesBeforeDraw => game.drawLimit - game.pliesSinceProgress;
 
-  /// The countdown is shown for the last 10 moves. At 0 the game only goes on
+  /// Moves left for each player before the draw, as the badge counts them.
+  int get movesEachBeforeDraw => (pliesBeforeDraw + 1) ~/ 2;
+
+  /// The countdown is shown for the last 5 moves each. At 0 the game only goes on
   /// because the player to move has a capture, so there is nothing to count.
   bool get showDrawCountdown => !game.finished && pliesBeforeDraw > 0 && pliesBeforeDraw <= 10;
 }

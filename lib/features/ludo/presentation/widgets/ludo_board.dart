@@ -116,13 +116,23 @@ class LudoBoard extends StatelessWidget {
           };
           final byId = {for (final token in tokens) token.id: token};
 
+          // Lower pins in front, so on a shared square every head still shows.
+          final centers = {
+            for (final token in tokens)
+              token.id: centerOf(token.color, token.progress, token.baseIndex,
+                  stackIndex: token.stackIndex, stackCount: token.stackCount),
+          };
+          final ordered = [...tokens]..sort((a, b) {
+              final byRow = centers[a.id]!.dy.compareTo(centers[b.id]!.dy);
+              return byRow != 0 ? byRow : centers[a.id]!.dx.compareTo(centers[b.id]!.dx);
+            });
+
           Widget placed(LudoBoardTokenView token) => _PlacedToken(
                 // Keys keep each token's element attached to the right token,
                 // even when paint order changes.
                 key: ValueKey(token.id),
                 token: token,
-                center: centerOf(token.color, token.progress, token.baseIndex,
-                    stackIndex: token.stackIndex, stackCount: token.stackCount),
+                center: centers[token.id]!,
                 tokenSize: tokenSize,
                 onColor: _onColor(token),
               );
@@ -184,7 +194,7 @@ class LudoBoard extends StatelessWidget {
                 ),
                 // Paint order = touch priority: idle tokens, then previews, then
                 // movable tokens on top, so the glowing token always gets the tap.
-                for (final token in tokens)
+                for (final token in ordered)
                   if (!token.isSelectable && !hidden.contains(token.id)) placed(token),
                 for (final ghost in ghosts)
                   _Ghost(
@@ -193,7 +203,7 @@ class LudoBoard extends StatelessWidget {
                     center: centerOf(ghost.color, ghost.toProgress, 0),
                     tokenSize: tokenSize,
                   ),
-                for (final token in tokens)
+                for (final token in ordered)
                   if (token.isSelectable && !hidden.contains(token.id)) placed(token),
                 if (capture != null)
                   for (final (index, id) in capture.tokenIds.indexed)

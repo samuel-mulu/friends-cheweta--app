@@ -318,12 +318,37 @@
       }
     }
   },
+  "ludoTogetherTitle": "Two together are safe",
+  "ludoTogetherText": "Balls on the same square never block the way: pass them, or stop there too. Two or more of one player together can't be sent home; one alone can. If all the balls you can move are on the same square, one moves by itself.",
+  "ludoTogetherShort": "Balls together never block the way. Two of one player together can't be sent home; one alone can.",
+  "ludoTogetherNoHome": "Balls together never block the way: pass them, or stop there too.",
+  "gameInfo": "Game info",
+  "gameInfoClock": "The game goes on while you read.",
+  "gameInfoToWin": "To win",
+  "gameInfoStakeEach": "Each player's stake",
+  "gameInfoTotal": "Total",
+  "gameInfoFree": "Free practice",
+  "gameInfoTurnTime": "Time per turn",
+  "gameInfoSeconds": "{seconds} seconds",
+  "@gameInfoSeconds": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "gameInfoMissedTurns": "Missed turns",
+  "gameInfoMissedLose": "{count} in a row lose the game",
+  "@gameInfoMissedLose": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "gameInfoFailed": "Couldn't load the money details.",
   "gameTypesTitle": "Game types",
   "gameTypesSubtitle": "Each stake is one type. Only what is listed differs.",
   "ludoSixToStartTitle": "A six to start",
   "ludoSixToStartText": "Only a six brings a token out. One roll per turn; a six, a capture or a token home gives another roll. Three sixes in a row end the turn.",
   "ludoEntryHelpTitle": "More sixes for everyone",
-  "ludoEntryHelpText": "Until your first token is out, a six comes on 39% of first rolls, rising to 41%, 43%, 45%, 47% and 50% with each turn without one. After that it is 1 in 6, then 20%, 25%, 30% and 35%. Never certain. Any six starts it again from the lowest. Extra rolls and the roll to start are always 1 in 6. The same for every player.",
+  "ludoEntryHelpText": "The first roll of every turn is a six 60% of the time, all through the game. It is never certain. Extra rolls and the roll for who starts are always 1 in 6. The same for every player.",
   "lobbyRequestCancelled": "Your game request will be cancelled.",
   "lobbyLeaveRoomOf": "You will leave your {count}-player room.",
   "@lobbyLeaveRoomOf": {
@@ -2152,8 +2177,8 @@
   },
   "rematchStateIn": "in",
   "rematchStateWaiting": "waiting",
-  "damaDrawIn": "Draw in {n} moves without a capture",
-  "@damaDrawIn": {
+  "damaDrawEach": "{n, plural, =1{Draw in 1 move each} other{Draw in {n} moves each}}",
+  "@damaDrawEach": {
     "placeholders": {
       "n": {
         "type": "int"
@@ -2251,8 +2276,7 @@
       }
     }
   },
-  "damaStopHere": "Stop here",
-  "damaChainTap": "Tap the next square, or stop here.",
+  "damaChainTap": "Tap the next square, or your piece to finish.",
   "damaRuleFreeText": "You may capture or play another move. After a capture you can stop or take more. If time runs out, the captures you made count.",
   "damaCaptureMost": "Capture is compulsory: take the most pieces.",
   "damaCaptureCompulsory": "Capture is compulsory.",
@@ -2477,9 +2501,9 @@
   "captureClaim": "Forget and lose it",
   "captureClaimRule": "Capturing is optional, but if you miss one your opponent can take the piece that forgot, before their next move.",
   "damaClaimButton": "Forgot!",
-  "damaClaimTake": "Take it",
-  "damaClaimPick": "Tap the piece that forgot to capture, then “Forgot!”.",
-  "damaClaimReady": "Sure it forgot to capture? Tap “Take it”.",
+  "damaClaimTake": "Take",
+  "damaClaimHint": "Move, or tap a piece that forgot to capture.",
+  "damaClaimReady": "Did it forget to capture? Tap it again to take it.",
   "damaClaimRight": "Right! {name} forgot to capture. Now your move.",
   "@damaClaimRight": {
     "placeholders": {
@@ -2498,18 +2522,8 @@
   },
   "damaClaimWrong": "That piece missed nothing. Now your move.",
   "damaClaimUsed": "You can ask once, before you move.",
-  "damaChainDone": "{n} taken. Jump again, or finish.",
-  "@damaChainDone": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "damaChainNext": "Tap the next square, or finish.",
-  "damaFinishCapture": "Finish",
   "damaClaimHow1": "Your opponent could capture but moved another piece, or took fewer than possible.",
-  "damaClaimHow2": "Before you move, tap that piece, then “Forgot!” at the top.",
+  "damaClaimHow2": "Before you move, tap that piece, then tap “Take” on it.",
   "damaClaimHow3": "Right: the piece is gone and you still move. Wrong: no second try this turn. If you move first, the chance is gone.",
   "damaClaimNoHelp": "The app never shows who can capture, so look carefully.",
   "commonGotIt": "Got it",

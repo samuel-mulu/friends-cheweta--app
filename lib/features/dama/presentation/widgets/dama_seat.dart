@@ -20,6 +20,7 @@ class DamaSeat extends StatelessWidget {
     required this.captured,
     this.turnEndsAt,
     this.turnSeconds = 40,
+    this.fast = false,
     this.strikes = 0,
     this.maxStrikes = 3,
     this.reaction,
@@ -37,6 +38,9 @@ class DamaSeat extends StatelessWidget {
   final int captured;
   final DateTime? turnEndsAt;
   final int turnSeconds;
+
+  /// The clock runs at double speed: I took a piece and could take more.
+  final bool fast;
   final int strikes;
   final int maxStrikes;
   final String? reaction;
@@ -62,8 +66,18 @@ class DamaSeat extends StatelessWidget {
           SizedBox.square(
             dimension: 46,
             child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-              if (active && turnEndsAt != null) _ClockRing(endsAt: turnEndsAt!, seconds: turnSeconds, onWarningSecond: onWarningSecond),
+              if (active && turnEndsAt != null) _ClockRing(endsAt: turnEndsAt!, seconds: turnSeconds, fast: fast, onWarningSecond: onWarningSecond),
               CustomPaint(size: const Size.square(34), painter: _PieceIcon(color)),
+              if (active && fast)
+                Positioned(
+                  right: -6,
+                  bottom: -3,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(color: DamaPalette.mustCapture, borderRadius: BorderRadius.circular(999)),
+                    child: const Text('2×', textScaler: TextScaler.noScaling, style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900)),
+                  ),
+                ),
               if (reaction != null)
                 Positioned(
                   top: -2,
@@ -141,9 +155,10 @@ class _PieceIcon extends CustomPainter {
 }
 
 class _ClockRing extends StatefulWidget {
-  const _ClockRing({required this.endsAt, required this.seconds, this.onWarningSecond});
+  const _ClockRing({required this.endsAt, required this.seconds, required this.fast, this.onWarningSecond});
   final DateTime endsAt;
   final int seconds;
+  final bool fast;
   final VoidCallback? onWarningSecond;
   @override
   State<_ClockRing> createState() => _ClockRingState();
@@ -178,13 +193,14 @@ class _ClockRingState extends State<_ClockRing> {
   Widget build(BuildContext context) {
     final left = widget.endsAt.difference(DateTime.now()).inMilliseconds / 1000;
     final fraction = (left / math.max(widget.seconds, 1)).clamp(0.0, 1.0).toDouble();
-    return CustomPaint(size: const Size.square(46), painter: _RingPainter(fraction));
+    return CustomPaint(size: const Size.square(46), painter: _RingPainter(fraction, fast: widget.fast));
   }
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter(this.fraction);
+  const _RingPainter(this.fraction, {required this.fast});
   final double fraction;
+  final bool fast;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -198,7 +214,7 @@ class _RingPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
           ..color = Colors.white12);
-    final color = fraction > 0.33 ? DamaPalette.goldLight : const Color(0xFFFF7A45);
+    final color = fraction > 0.33 && !fast ? DamaPalette.goldLight : const Color(0xFFFF7A45);
     canvas.drawArc(
         rect,
         -math.pi / 2,
@@ -212,5 +228,5 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter old) => old.fraction != fraction;
+  bool shouldRepaint(covariant _RingPainter old) => old.fraction != fraction || old.fast != fast;
 }

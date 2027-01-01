@@ -69,10 +69,7 @@ abstract final class DamaPicker {
   /// Free capture ([legal] also has every multi-capture stopped early): a
   /// landing that can go on keeps the chain open, the last one sends it. Jumps
   /// made stay made: a tap that doesn't continue the chain changes nothing.
-  ///
-  /// With [hold] (games with claims) every capture waits for the player to end
-  /// it: sending the last jump by itself would tell them nothing was missed.
-  static DamaTapResult tapFree(List<DamaMove> legal, DamaSelection selection, int square, {bool hold = false}) {
+  static DamaTapResult tapFree(List<DamaMove> legal, DamaSelection selection, int square) {
     final from = selection.from;
     final open = selection.steps.isNotEmpty;
     if (from != null && (open || square != from)) {
@@ -90,8 +87,7 @@ abstract final class DamaPicker {
       if (path != null) {
         final reached = path;
         final goesOn = legal.any((move) => move.path.length > reached.length && move.startsWith(reached));
-        final captures = legal.any((move) => move.isCapture && move.startsWith(reached));
-        if (goesOn || (hold && captures)) {
+        if (goesOn) {
           return (selection: DamaSelection(from: from, steps: reached.sublist(1)), send: null);
         }
         return (

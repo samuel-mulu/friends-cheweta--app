@@ -522,6 +522,58 @@ class AppLocalizationsTi extends AppLocalizations {
   }
 
   @override
+  String get ludoTogetherTitle => 'ክልተ ብሓደ ውሑስ እዮም';
+
+  @override
+  String get ludoTogetherText =>
+      'ኣብ ሓደ ቦታ ዘለዉ ጠጠራት መንገዲ ኣይዓጽዉን፤ ክትሓልፎም ወይ ኣብኡ ክትዓርፍ ትኽእል። ናይ ሓደ ተጻዋታይ ክልተ ወይ ልዕሊኡ ጠጠራት ብሓደ እንተሃልዮም ናብ ገዛ ኣይምለሱን፤ በይኑ ዘሎ ግን ይምለስ። ከተንቀሳቕሶም እትኽእል ጠጠራት ኩሎም ኣብ ሓደ ቦታ እንተሃልዮም ሓደ ባዕሉ ይንቀሳቐስ።';
+
+  @override
+  String get ludoTogetherShort =>
+      'ብሓደ ዘለዉ ጠጠራት መንገዲ ኣይዓጽዉን። ናይ ሓደ ተጻዋታይ ክልተ ጠጠራት ብሓደ እንተሃልዮም ናብ ገዛ ኣይምለሱን፤ በይኑ ዘሎ ግን ይምለስ።';
+
+  @override
+  String get ludoTogetherNoHome =>
+      'ብሓደ ዘለዉ ጠጠራት መንገዲ ኣይዓጽዉን፤ ክትሓልፎም ወይ ኣብኡ ክትዓርፍ ትኽእል።';
+
+  @override
+  String get gameInfo => 'ሓበሬታ ጸወታ';
+
+  @override
+  String get gameInfoClock => 'እናንበብካ እቲ ጸወታ ይቕጽል።';
+
+  @override
+  String get gameInfoToWin => 'ንምዕዋት';
+
+  @override
+  String get gameInfoStakeEach => 'መጠን ነፍሲ ወከፍ ተጻዋታይ';
+
+  @override
+  String get gameInfoTotal => 'ጠቕላላ';
+
+  @override
+  String get gameInfoFree => 'ናጻ ልምምድ';
+
+  @override
+  String get gameInfoTurnTime => 'ግዜ ንሓደ ተራ';
+
+  @override
+  String gameInfoSeconds(int seconds) {
+    return '$seconds ካልኢት';
+  }
+
+  @override
+  String get gameInfoMissedTurns => 'ዝሓለፉ ተራታት';
+
+  @override
+  String gameInfoMissedLose(int count) {
+    return 'ብተኸታታሊ $count እንተሓሊፉ ይሽነፍ';
+  }
+
+  @override
+  String get gameInfoFailed => 'ዝርዝር ገንዘብ ክጽዓን ኣይተኻእለን።';
+
+  @override
   String get gameTypesTitle => 'ዓይነታት ጸወታ';
 
   @override
@@ -540,7 +592,7 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get ludoEntryHelpText =>
-      'ቀዳማይ ጠጠርካ ክሳብ ዝወጽእ ኣብ ቀዳማይ ምድርባይ ተራኻ 6 ናይ ምድርባይ ዕድል 39% እዩ፤ 6 ከይደርበኻ ብዝሓለፈ መጠን ናብ 41%፣ 43%፣ 45%፣ 47%ን 50%ን ይውስኽ። ድሕሪኡ ካብ 6 ሓደ፣ ቀጺሉ 20%፣ 25%፣ 30%ን 35%ን እዩ። ርግጸኛ ኣይኮነን። 6 ምስ ደርበኻ እንደገና ካብቲ ዝተሓተ ይጅምር። ተወሳኺ ምድርባያትን መን ይጅምር ዝውስን ምድርባይን ኩሉ ግዜ ካብ 6 ሓደ እዮም። ንኹሉ ተጻዋታይ ሓደ እዩ።';
+      'ኣብ ቀዳማይ ምድርባይ ነፍሲ ወከፍ ተራ 6 ናይ ምድርባይ ዕድል 60% እዩ፤ ኣብ ምሉእ ጸወታ። ርግጸኛ ኣይኮነን። ተወሳኺ ምድርባያትን መን ይጅምር ዝውስን ምድርባይን ኩሉ ግዜ ካብ 6 ሓደ እዮም። ንኹሉ ተጻዋታይ ሓደ እዩ።';
 
   @override
   String get lobbyRequestCancelled => 'ሕቶ ጸወታኻ ክስረዝ እዩ።';
@@ -2838,8 +2890,8 @@ class AppLocalizationsTi extends AppLocalizations {
   String get rematchStateWaiting => 'ይጽበ';
 
   @override
-  String damaDrawIn(int n) {
-    return 'ብዘይ ምብላዕ ኣብ $n ምንቅስቓሳት ማዕረ';
+  String damaDrawEach(int n) {
+    return 'ንማዕረ $n ተራ ተሪፉ';
   }
 
   @override
@@ -2991,10 +3043,7 @@ class AppLocalizationsTi extends AppLocalizations {
   }
 
   @override
-  String get damaStopHere => 'ኣብዚ ደው በል';
-
-  @override
-  String get damaChainTap => 'ዝቕጽል ቦታ ጠውቕ፣ ወይ ኣብዚ ደው በል።';
+  String get damaChainTap => 'ዝቕጽል ቦታ ጠውቕ፣ ወይ ንምውዳእ ጠጠርካ ጠውቕ።';
 
   @override
   String get damaRuleFreeText =>
@@ -3437,13 +3486,13 @@ class AppLocalizationsTi extends AppLocalizations {
   String get damaClaimButton => 'ረሲዑ!';
 
   @override
-  String get damaClaimTake => 'ውሰድ';
+  String get damaClaimTake => 'ብላዕ';
 
   @override
-  String get damaClaimPick => 'ነቲ ምብላዕ ዝረስዐ ጠጠር ጠውቕ፣ ካብኡ “ረሲዑ!” ጠውቕ።';
+  String get damaClaimHint => 'ተጻወት፣ ወይ ምብላዕ ዝረስዐ ጠጠር ጠውቕ።';
 
   @override
-  String get damaClaimReady => 'ምብላዕ ከምዝረስዐ ርግጸኛ ዲኻ? “ውሰድ” ጠውቕ።';
+  String get damaClaimReady => 'ምብላዕ ረሲዑ ድዩ? ንምብላዕ ደጊምካ ጠውቆ።';
 
   @override
   String damaClaimRight(String name) {
@@ -3462,22 +3511,11 @@ class AppLocalizationsTi extends AppLocalizations {
   String get damaClaimUsed => 'ቅድሚ ምጽዋትካ ሓደ ግዜ ጥራይ ክትሓትት ትኽእል።';
 
   @override
-  String damaChainDone(int n) {
-    return '$n በሊዕካ። ከም ብሓድሽ ዝለል ወይ ወድእ።';
-  }
-
-  @override
-  String get damaChainNext => 'ዝቕጽል ቦታ ጠውቕ፣ ወይ ወድእ።';
-
-  @override
-  String get damaFinishCapture => 'ወድእ';
-
-  @override
   String get damaClaimHow1 =>
       'ተጋጣሚኻ ክበልዕ እናኸኣለ ካልእ ጠጠር ተጻዊቱ፣ ወይ ካብ ዝከኣል ዝወሓደ በሊዑ።';
 
   @override
-  String get damaClaimHow2 => 'ቅድሚ ምጽዋትካ ነቲ ጠጠር ጠውቕ፣ ካብኡ ኣብ ላዕሊ “ረሲዑ!” ጠውቕ።';
+  String get damaClaimHow2 => 'ቅድሚ ምጽዋትካ ነቲ ጠጠር ጠውቕ፣ ካብኡ ኣብ ልዕሊኡ ዘሎ “ብላዕ” ጠውቕ።';
 
   @override
   String get damaClaimHow3 =>

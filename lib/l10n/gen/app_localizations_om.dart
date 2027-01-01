@@ -543,6 +543,58 @@ class AppLocalizationsOm extends AppLocalizations {
   }
 
   @override
+  String get ludoTogetherTitle => 'Lama walitti nagaa dha';
+
+  @override
+  String get ludoTogetherText =>
+      'Saafonni iddoo tokko jiran karaa hin cufan: bira darbuu ykn achuma dhaabachuu dandeessa. Saafonni taphataa tokkoo lama ykn isaa ol walitti yoo jiraatan manatti hin deebi\'an; kan qofaa jiru garuu ni deebi\'a. Saafonni sochoosuu dandeessu hundi iddoo tokko yoo jiraatan, tokko ofumaan socho\'a.';
+
+  @override
+  String get ludoTogetherShort =>
+      'Saafonni walitti jiran karaa hin cufan. Saafonni taphataa tokkoo lama walitti yoo jiraatan manatti hin deebi\'an; kan qofaa jiru garuu ni deebi\'a.';
+
+  @override
+  String get ludoTogetherNoHome =>
+      'Saafonni walitti jiran karaa hin cufan: bira darbuu ykn achuma dhaabachuu dandeessa.';
+
+  @override
+  String get gameInfo => 'Odeeffannoo taphaa';
+
+  @override
+  String get gameInfoClock => 'Otuu dubbistuu taphichi itti fufa.';
+
+  @override
+  String get gameInfoToWin => 'Mo\'achuuf';
+
+  @override
+  String get gameInfoStakeEach => 'Qabsiisa taphataa tokkoo';
+
+  @override
+  String get gameInfoTotal => 'Waliigala';
+
+  @override
+  String get gameInfoFree => 'Shaakala bilisaa';
+
+  @override
+  String get gameInfoTurnTime => 'Yeroo marsaa tokkoo';
+
+  @override
+  String gameInfoSeconds(int seconds) {
+    return 'Sekondii $seconds';
+  }
+
+  @override
+  String get gameInfoMissedTurns => 'Marsaa darbe';
+
+  @override
+  String gameInfoMissedLose(int count) {
+    return 'Walitti aansee $count yoo darbe ni moo\'ama';
+  }
+
+  @override
+  String get gameInfoFailed => 'Odeeffannoo maallaqaa fe\'uun hin danda\'amne.';
+
+  @override
   String get gameTypesTitle => 'Gosoota taphaa';
 
   @override
@@ -561,7 +613,7 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get ludoEntryHelpText =>
-      'Hanga saafni kee jalqabaa ba\'utti, darbannaa marsaa kee jalqabaatti carraan ja\'a 39% dha; marsaa ja\'a malee darbe hundaan gara 41%, 43%, 45%, 47% fi 50% ni dabala. Sana booda 6 keessaa tokko, achi 20%, 25%, 30% fi 35% dha. Mirkanaa\'aa miti. Ja\'a yoo darbatte ammas isa gadi aanaa irraa jalqaba. Darbannaan dabalataa fi darbannaan eenyu akka jalqabu murteessu yeroo hunda 6 keessaa tokko. Taphattoota hundaaf tokkuma.';
+      'Darbannaa jalqabaa marsaa hundaatti carraan ja\'a 60% dha, tapha guutuu keessatti. Mirkanaa\'aa miti. Darbannaan dabalataa fi darbannaan eenyu akka jalqabu murteessu yeroo hunda 6 keessaa tokko. Taphattoota hundaaf tokkuma.';
 
   @override
   String get lobbyRequestCancelled => 'Gaaffiin taphaa kee ni haqama.';
@@ -2933,8 +2985,8 @@ class AppLocalizationsOm extends AppLocalizations {
   String get rematchStateWaiting => 'eegaa';
 
   @override
-  String damaDrawIn(int n) {
-    return 'Osoo hin nyaatin sochii $n keessatti walqixa';
+  String damaDrawEach(int n) {
+    return 'Walqixaaf marsaa $n hafe';
   }
 
   @override
@@ -3089,10 +3141,8 @@ class AppLocalizationsOm extends AppLocalizations {
   }
 
   @override
-  String get damaStopHere => 'Asitti dhaabi';
-
-  @override
-  String get damaChainTap => 'Iddoo itti aanu tuqi, ykn asitti dhaabi.';
+  String get damaChainTap =>
+      'Iddoo itti aanu tuqi, ykn xumuruuf saafa kee tuqi.';
 
   @override
   String get damaRuleFreeText =>
@@ -3544,15 +3594,13 @@ class AppLocalizationsOm extends AppLocalizations {
   String get damaClaimButton => 'Dagate!';
 
   @override
-  String get damaClaimTake => 'Fudhadhu';
+  String get damaClaimTake => 'Nyaadhu';
 
   @override
-  String get damaClaimPick =>
-      'Saafaa nyaachuu dagate tuqi, achiis “Dagate!” tuqi.';
+  String get damaClaimHint => 'Taphadhu, ykn saafa nyaachuu dagate tuqi.';
 
   @override
-  String get damaClaimReady =>
-      'Nyaachuu dagachuu isaa mirkanaa\'aa dha? “Fudhadhu” tuqi.';
+  String get damaClaimReady => 'Nyaachuu dagateeraa? Nyaachuuf ammas tuqi.';
 
   @override
   String damaClaimRight(String name) {
@@ -3572,23 +3620,12 @@ class AppLocalizationsOm extends AppLocalizations {
       'Osoo hin taphatin dura si\'a tokko qofa gaafachuu dandeessa.';
 
   @override
-  String damaChainDone(int n) {
-    return '$n nyaatte. Ammas utaali, ykn xumuri.';
-  }
-
-  @override
-  String get damaChainNext => 'Iddoo itti aanu tuqi, ykn xumuri.';
-
-  @override
-  String get damaFinishCapture => 'Xumuri';
-
-  @override
   String get damaClaimHow1 =>
       'Morkataan kee nyaachuu osoo danda\'uu saafaa biraa sochoose, ykn kan danda\'amu gadi nyaate.';
 
   @override
   String get damaClaimHow2 =>
-      'Osoo hin taphatin dura saafaa sana tuqi, achiis gubbaatti “Dagate!” tuqi.';
+      'Osoo hin taphatin dura saafa sana tuqi, achiis “Nyaadhu” isa irra jiru tuqi.';
 
   @override
   String get damaClaimHow3 =>

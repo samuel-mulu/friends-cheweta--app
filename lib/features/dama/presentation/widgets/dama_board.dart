@@ -5,6 +5,7 @@ import 'package:friends_game_app/features/dama/application/dama_selection.dart';
 import 'package:friends_game_app/features/dama/domain/dama_models.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_paint.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/celebration.dart';
+import 'package:friends_game_app/l10n/l10n.dart';
 
 /// The Dama board. Draws the server's board; when a new move arrives the piece
 /// travels its path hop by hop and each captured piece fades as it is jumped.
@@ -166,6 +167,19 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  Widget _takeBubble(BuildContext context, DamaBoardGeometry g, int target, double size) {
+    // A little wider than a square; on the edge files it stays on the board.
+    final width = g.cell * 1.5;
+    final center = g.center(target);
+    return Positioned(
+      left: (center.dx - width / 2).clamp(0.0, size - width),
+      top: center.dy - g.cell / 2,
+      width: width,
+      height: g.cell,
+      child: _buildTake(context, g.cell, widget.onTapSquare == null ? null : () => widget.onTapSquare!(target)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
@@ -202,6 +216,7 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
+                if (widget.claimTarget case final target?) _takeBubble(context, geometry, target, size),
                 if (_crownBurstSquare case final square?)
                   Positioned.fromRect(
                     rect: Rect.fromCenter(center: geometry.center(square), width: geometry.cell * 4, height: geometry.cell * 4),
@@ -213,6 +228,34 @@ class _DamaBoardState extends State<DamaBoard> with TickerProviderStateMixin {
         },
       );
 }
+
+/// "Take", on the piece I picked: a second tap on it (or the piece) claims it.
+Widget _buildTake(BuildContext context, double cell, VoidCallback? onTap) => Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Center(
+          child: Container(
+            height: cell * 0.56,
+            padding: EdgeInsets.symmetric(horizontal: cell * 0.14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFC62828),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: Colors.white, width: 1.4),
+              boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 2))],
+            ),
+            child: FittedBox(
+              child: Text(
+                context.l10n.damaClaimTake,
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
 
 class _DamaBoardPainter extends CustomPainter {
   _DamaBoardPainter({

@@ -160,6 +160,7 @@ void main() {
       final late = view(game({'drawLimit': 30, 'pliesSinceProgress': 20}));
       expect(late.showDrawCountdown, isTrue);
       expect(late.pliesBeforeDraw, 10);
+      expect([for (final p in [20, 21, 22, 28, 29]) view(game({'drawLimit': 30, 'pliesSinceProgress': p})).movesEachBeforeDraw], [5, 5, 4, 1, 1]);
       // The limit is reached but a capture is waiting: nothing to count.
       expect(view(game({'drawLimit': 0, 'pliesSinceProgress': 0})).showDrawCountdown, isFalse);
     });
@@ -385,7 +386,7 @@ void _freeCaptureScreen() {
 
   DamaBoard shown(WidgetTester tester) => tester.widget<DamaBoard>(find.byType(DamaBoard));
 
-  testWidgets('free capture: take one, then "Stop here" sends just that', (tester) async {
+  testWidgets('free capture: take one, then a tap on my own piece sends just that', (tester) async {
     final (socket, sent) = await open(tester);
     expect(find.text('YOU CAN CAPTURE'), findsOneWidget);
     expect(find.text('Capture optional'), findsOneWidget);
@@ -400,8 +401,10 @@ void _freeCaptureScreen() {
     expect(tester.getRect(find.byType(DamaBoard)), before); // the board stays put
     expect(shown(tester).pending, legal[0]);
 
-    await tester.tap(find.text('Stop here'));
-    await tester.pump();
+    // My clock runs fast meanwhile.
+    expect(find.text('2×'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700));
+    await tap(tester, 'e5');
     expect(sent, [
       [sq('c3'), sq('e5')],
     ]);
@@ -412,7 +415,7 @@ void _freeCaptureScreen() {
     await tester.pump();
     await tester.pump();
     expect(shown(tester).pending, isNull);
-    expect(find.text('Stop here'), findsNothing);
+    expect(find.textContaining('You can take more'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 2));
   });
@@ -440,32 +443,46 @@ void _freeCaptureScreen() {
     await tester.pump(const Duration(seconds: 2));
   });
 
+  testWidgets('free capture: with time left, the fast clock ends it after 8 seconds', (tester) async {
+    final (_, sent) = await open(tester, endsAt: DateTime.now().add(const Duration(seconds: 40)));
+    expect(find.text('2×'), findsNothing);
+    await tap(tester, 'c3');
+    await tap(tester, 'e5');
+    await tap(tester, 'e5'); // a double tap on the landing square ends nothing
+    expect(find.text('2×'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+    expect(sent, isEmpty);
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(sent, [
+      [sq('c3'), sq('e5')],
+    ]);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('free capture: a refused send leaves the capture open to send again', (tester) async {
     final (_, sent) = await open(tester, refuseFirst: true);
     await tap(tester, 'c3');
     await tap(tester, 'e5');
-    await tester.tap(find.text('Stop here'));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tap(tester, 'e5');
     await tester.pump();
-    await tester.pump();
-    expect(find.text('Stop here'), findsOneWidget);
-    await tester.tap(find.text('Stop here'));
-    await tester.pump();
+    expect(find.textContaining('You can take more'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700));
+    await tap(tester, 'e5');
     expect(sent, hasLength(2));
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('claims: nothing on screen tells who can capture, and every capture waits for "Finish"', (tester) async {
+  testWidgets('claims: nothing on screen tells who can capture, and the last jump there is passes the turn', (tester) async {
     final (_, sent) = await open(tester, rules: 'DAMA_ET_CLAIM_V1');
     expect(find.text('YOU CAN CAPTURE'), findsNothing);
     expect(shown(tester).canCapture, isEmpty);
     await tap(tester, 'c3');
     await tap(tester, 'e5');
-    await tap(tester, 'g7'); // the last jump there is
     expect(sent, isEmpty);
-    expect(find.text('2 taken. Jump again, or finish.'), findsOneWidget);
-    await tester.tap(find.text('Finish'));
-    await tester.pump();
+    expect(find.text('1 taken. You can take more.'), findsOneWidget);
+    await tap(tester, 'g7'); // the last jump there is
     expect(sent, [
       [sq('c3'), sq('e5'), sq('g7')],
     ]);
@@ -473,7 +490,7 @@ void _freeCaptureScreen() {
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('claims: pick the piece, then the button; right, and I still move', (tester) async {
+  testWidgets('claims: tap the piece, then "Take" on it; right, and I still move', (tester) async {
     final endsAt = DateTime.now().add(const Duration(seconds: 30));
     final (socket, sent) = await open(tester, rules: 'DAMA_ET_CLAIM_V1', endsAt: endsAt);
     final asked = <Object?>[];
@@ -482,14 +499,19 @@ void _freeCaptureScreen() {
       if (event == 'dama:claim') asked.add(payload['square']);
       return answer(event, payload);
     };
-    await tester.tap(find.text('Forgot!'));
-    await tester.pump();
-    expect(asked, isEmpty);
-    expect(find.textContaining('Tap the piece that forgot'), findsOneWidget);
+    expect(find.text('Move, or tap a piece that forgot to capture.'), findsOneWidget);
+    expect(find.text('Take'), findsNothing);
+
+    // Another tap elsewhere lets it go.
+    await tap(tester, 'f6');
+    expect(shown(tester).claimTarget, sq('f6'));
+    await tap(tester, 'c3');
+    expect(shown(tester).claimTarget, isNull);
 
     await tap(tester, 'd4');
+    expect(asked, isEmpty);
     expect(shown(tester).claimTarget, sq('d4'));
-    await tester.tap(find.text('Take it'));
+    await tester.tap(find.text('Take'));
     await tester.pump();
     expect(asked, [sq('d4')]);
 
@@ -504,8 +526,7 @@ void _freeCaptureScreen() {
     await tester.pump(const Duration(seconds: 1));
 
     // One try a turn, and the move is still mine.
-    await tester.tap(find.text('Forgot!'));
-    await tester.pump();
+    await tap(tester, 'f6');
     expect(find.textContaining('You can ask once'), findsOneWidget);
     await tap(tester, 'c3');
     await tap(tester, 'd4');
@@ -519,8 +540,7 @@ void _freeCaptureScreen() {
   testWidgets('claims: a wrong one costs nothing', (tester) async {
     final (socket, _) = await open(tester, rules: 'DAMA_ET_CLAIM_V1');
     await tap(tester, 'd4');
-    await tester.tap(find.text('Take it'));
-    await tester.pump();
+    await tap(tester, 'd4'); // the piece itself works like "Take" on it
     socket.push('dama:claim_failed', {'playerId': 'me', 'square': sq('d4')}, matchId: 'm1', version: 1);
     await tester.pump();
     await tester.pump();

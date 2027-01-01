@@ -22,10 +22,12 @@ import 'package:friends_game_app/features/match/application/match_voice_controll
 import 'package:friends_game_app/features/match/application/match_reactions_controller.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_seats.dart';
+import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
 import 'package:friends_game_app/features/ludo/presentation/match_presenter.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/celebration.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_seat.dart';
+import 'package:friends_game_app/features/match/presentation/match_info.dart';
 import 'package:friends_game_app/features/match/presentation/match_sheets.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_back_guard.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/match_chrome.dart';
@@ -341,11 +343,11 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                           ),
                           const SizedBox(height: 6),
                           TurnBanner(banner: view.banner),
-                          if (game.tokensToWin < 4) ...[
-                            const SizedBox(height: 4),
-                            MatchGoalChip(tokensToWin: game.tokensToWin),
-                          ],
-                          const SizedBox(height: 8),
+                          // The button brings its own margin (touch area).
+                          MatchInfoButton(
+                            label: MatchGoalLabel(tokensToWin: game.tokensToWin),
+                            onTap: () => _openInfo(match, view),
+                          ),
                           Expanded(
                             child: Center(
                               child: LudoBoard(
@@ -462,6 +464,26 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
     );
     if (confirmed == true) await ref.read(ludoMatchControllerProvider.notifier).resign();
   }
+
+  void _openInfo(LudoMatchViewState match, MatchPresenter view) => showMatchInfo(
+        context,
+        matchId: widget.matchId,
+        variant: GameVariants.find(view.game.rulesVersion),
+        tokensToWin: view.game.tokensToWin,
+        // Where nobody is sent home, only the open way matters.
+        moreRules: view.game.rulesVersion == 'LUDO_NO_CAPTURE_V1' ? context.l10n.ludoTogetherNoHome : context.l10n.ludoTogetherShort,
+        maxStrikes: match.maxStrikes,
+        players: [
+          for (final player in view.game.players)
+            (
+              name: player.userId == view.me
+                  ? context.l10n.commonYou
+                  : match.participants.where((p) => p.userId == player.userId).firstOrNull?.fullName ?? context.l10n.opponent,
+              color: player.color.color,
+              colorName: player.color.label,
+            ),
+        ],
+      );
 
   Future<void> _openMenu(BuildContext context, LudoMatchViewState match) async {
     final game = match.snapshot?.game;

@@ -534,6 +534,58 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ludoTogetherTitle => 'Two together are safe';
+
+  @override
+  String get ludoTogetherText =>
+      'Balls on the same square never block the way: pass them, or stop there too. Two or more of one player together can\'t be sent home; one alone can. If all the balls you can move are on the same square, one moves by itself.';
+
+  @override
+  String get ludoTogetherShort =>
+      'Balls together never block the way. Two of one player together can\'t be sent home; one alone can.';
+
+  @override
+  String get ludoTogetherNoHome =>
+      'Balls together never block the way: pass them, or stop there too.';
+
+  @override
+  String get gameInfo => 'Game info';
+
+  @override
+  String get gameInfoClock => 'The game goes on while you read.';
+
+  @override
+  String get gameInfoToWin => 'To win';
+
+  @override
+  String get gameInfoStakeEach => 'Each player\'s stake';
+
+  @override
+  String get gameInfoTotal => 'Total';
+
+  @override
+  String get gameInfoFree => 'Free practice';
+
+  @override
+  String get gameInfoTurnTime => 'Time per turn';
+
+  @override
+  String gameInfoSeconds(int seconds) {
+    return '$seconds seconds';
+  }
+
+  @override
+  String get gameInfoMissedTurns => 'Missed turns';
+
+  @override
+  String gameInfoMissedLose(int count) {
+    return '$count in a row lose the game';
+  }
+
+  @override
+  String get gameInfoFailed => 'Couldn\'t load the money details.';
+
+  @override
   String get gameTypesTitle => 'Game types';
 
   @override
@@ -552,7 +604,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ludoEntryHelpText =>
-      'Until your first token is out, a six comes on 39% of first rolls, rising to 41%, 43%, 45%, 47% and 50% with each turn without one. After that it is 1 in 6, then 20%, 25%, 30% and 35%. Never certain. Any six starts it again from the lowest. Extra rolls and the roll to start are always 1 in 6. The same for every player.';
+      'The first roll of every turn is a six 60% of the time, all through the game. It is never certain. Extra rolls and the roll for who starts are always 1 in 6. The same for every player.';
 
   @override
   String get lobbyRequestCancelled => 'Your game request will be cancelled.';
@@ -2906,8 +2958,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rematchStateWaiting => 'waiting';
 
   @override
-  String damaDrawIn(int n) {
-    return 'Draw in $n moves without a capture';
+  String damaDrawEach(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Draw in $n moves each',
+      one: 'Draw in 1 move each',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3060,10 +3118,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get damaStopHere => 'Stop here';
-
-  @override
-  String get damaChainTap => 'Tap the next square, or stop here.';
+  String get damaChainTap => 'Tap the next square, or your piece to finish.';
 
   @override
   String get damaRuleFreeText =>
@@ -3512,14 +3567,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get damaClaimButton => 'Forgot!';
 
   @override
-  String get damaClaimTake => 'Take it';
+  String get damaClaimTake => 'Take';
 
   @override
-  String get damaClaimPick =>
-      'Tap the piece that forgot to capture, then “Forgot!”.';
+  String get damaClaimHint => 'Move, or tap a piece that forgot to capture.';
 
   @override
-  String get damaClaimReady => 'Sure it forgot to capture? Tap “Take it”.';
+  String get damaClaimReady =>
+      'Did it forget to capture? Tap it again to take it.';
 
   @override
   String damaClaimRight(String name) {
@@ -3538,23 +3593,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get damaClaimUsed => 'You can ask once, before you move.';
 
   @override
-  String damaChainDone(int n) {
-    return '$n taken. Jump again, or finish.';
-  }
-
-  @override
-  String get damaChainNext => 'Tap the next square, or finish.';
-
-  @override
-  String get damaFinishCapture => 'Finish';
-
-  @override
   String get damaClaimHow1 =>
       'Your opponent could capture but moved another piece, or took fewer than possible.';
 
   @override
   String get damaClaimHow2 =>
-      'Before you move, tap that piece, then “Forgot!” at the top.';
+      'Before you move, tap that piece, then tap “Take” on it.';
 
   @override
   String get damaClaimHow3 =>

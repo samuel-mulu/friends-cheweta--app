@@ -571,6 +571,13 @@ Future<void> showGameTypes(BuildContext context, String gameCode) => showAppShee
           if (gameCode == GameCodes.ludo)
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.group_work_outlined, color: theme.colorScheme.primary),
+              title: Text(appL10n.ludoTogetherTitle),
+              subtitle: Text(appL10n.ludoTogetherText),
+            ),
+          if (gameCode == GameCodes.ludo)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.casino_outlined, color: theme.colorScheme.primary),
               title: Text(appL10n.ludoSixToStartTitle),
               subtitle: Text(appL10n.ludoSixToStartText),

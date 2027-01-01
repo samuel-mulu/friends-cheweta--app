@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_board_spec.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
@@ -103,7 +104,7 @@ abstract final class LudoBoardGeometry {
     return center + stackOffset(stackIndex: stackIndex, stackCount: stackCount, cellSize: cell);
   }
 
-  /// Distinct offsets for 2 / 3 / 4 tokens sharing a cell.
+  /// Distinct offsets for 2 or more tokens sharing a cell.
   static Offset stackOffset({
     required int stackIndex,
     required int stackCount,
@@ -120,6 +121,11 @@ abstract final class LudoBoardGeometry {
         1 => Offset(-o, o * 0.55),
         _ => Offset(o, o * 0.55),
       };
+    }
+    if (stackCount > 4) {
+      // Crowded (tokens never block): a ring, so each pin still shows.
+      final angle = -math.pi / 2 + stackIndex * 2 * math.pi / stackCount;
+      return Offset(math.cos(angle), math.sin(angle)) * (o * 1.45);
     }
     return switch (stackIndex % 4) {
       0 => Offset(-o, -o),
