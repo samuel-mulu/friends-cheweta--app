@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
+import 'package:friends_game_app/core/widgets/animated_emoji.dart';
 import 'package:friends_game_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:friends_game_app/features/chat/application/chat_inbox_controller.dart';
 import 'package:friends_game_app/features/chat/application/direct_chat_controller.dart';
@@ -38,6 +39,51 @@ void main() {
       await tester.tap(find.byTooltip('Send'));
       await tester.pumpAndSettle();
       expect(find.text('hello'), findsOneWidget);
+    });
+  });
+
+  group('emojis in the chat', () {
+    Future<List<String>> open(WidgetTester tester) async {
+      final sent = <String>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: ChatThread(lines: const [], onSend: (text) async {
+          sent.add(text);
+          return true;
+        })),
+      ));
+      return sent;
+    }
+
+    Finder tile(String emoji) => find.descendant(of: find.byType(AnimatedEmojiGrid), matching: find.bySemanticsLabel(emoji));
+
+    testWidgets('with nothing typed, a tap sends the emoji', (tester) async {
+      final sent = await open(tester);
+      await tester.tap(find.byTooltip('Emojis'));
+      await tester.pump();
+      await tester.tap(tile('😂'));
+      await tester.pump();
+      expect(sent, ['😂']);
+    });
+
+    testWidgets('with text typed, it joins the text at the cursor', (tester) async {
+      final sent = await open(tester);
+      await tester.enterText(find.byType(TextField), 'good game');
+      tester.widget<TextField>(find.byType(TextField)).controller!.selection = const TextSelection.collapsed(offset: 4);
+      await tester.tap(find.byTooltip('Emojis'));
+      await tester.pump();
+      await tester.tap(tile('🤗'));
+      await tester.pump();
+      expect(sent, isEmpty);
+      expect(find.text('good🤗 game'), findsOneWidget);
+    });
+
+    testWidgets('a message that is one emoji is a moving picture; text with an emoji stays text', (tester) async {
+      ChatLine line(String id, String text) => ChatLine(id: id, text: text, senderName: 'Sam', mine: false, createdAt: DateTime(2026));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: ChatThread(lines: [line('1', '🎉'), line('2', 'nice 🎉')], onSend: (_) async => true)),
+      ));
+      expect(find.byType(AnimatedEmoji), findsOneWidget);
+      expect(find.text('nice 🎉'), findsOneWidget);
     });
   });
 

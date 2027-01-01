@@ -549,6 +549,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Balls together never block the way: pass them, or stop there too.';
 
   @override
+  String get chatEmojis => 'Emojis';
+
+  @override
+  String get emojiCredit =>
+      'Animated emojis: Noto Emoji by Google, CC BY 4.0, made smaller';
+
+  @override
   String get gameInfo => 'Game info';
 
   @override

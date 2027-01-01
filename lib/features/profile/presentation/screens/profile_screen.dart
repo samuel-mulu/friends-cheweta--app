@@ -136,6 +136,9 @@ class ProfileScreen extends ConsumerWidget {
               icon: const Icon(Icons.logout_rounded),
               label: Text(context.l10n.signOut),
             ),
+            const SizedBox(height: 16),
+            // Asked for by the emojis' licence.
+            Text(context.l10n.emojiCredit, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
           ],
         ),
       ),

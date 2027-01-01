@@ -558,6 +558,13 @@ class AppLocalizationsOm extends AppLocalizations {
       'Saafonni walitti jiran karaa hin cufan: bira darbuu ykn achuma dhaabachuu dandeessa.';
 
   @override
+  String get chatEmojis => 'Imoojiiwwan';
+
+  @override
+  String get emojiCredit =>
+      'Imoojiiwwan socho\'an: Noto Emoji by Google, CC BY 4.0, xiqqeeffaman';
+
+  @override
   String get gameInfo => 'Odeeffannoo taphaa';
 
   @override

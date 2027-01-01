@@ -322,6 +322,8 @@
   "ludoTogetherText": "Balls on the same square never block the way: pass them, or stop there too. Two or more of one player together can't be sent home; one alone can. If all the balls you can move are on the same square, one moves by itself.",
   "ludoTogetherShort": "Balls together never block the way. Two of one player together can't be sent home; one alone can.",
   "ludoTogetherNoHome": "Balls together never block the way: pass them, or stop there too.",
+  "chatEmojis": "Emojis",
+  "emojiCredit": "Animated emojis: Noto Emoji by Google, CC BY 4.0, made smaller",
   "gameInfo": "Game info",
   "gameInfoClock": "The game goes on while you read.",
   "gameInfoToWin": "To win",

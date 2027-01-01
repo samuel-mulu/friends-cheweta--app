@@ -537,6 +537,13 @@ class AppLocalizationsTi extends AppLocalizations {
       'ብሓደ ዘለዉ ጠጠራት መንገዲ ኣይዓጽዉን፤ ክትሓልፎም ወይ ኣብኡ ክትዓርፍ ትኽእል።';
 
   @override
+  String get chatEmojis => 'ኢሞጂታት';
+
+  @override
+  String get emojiCredit =>
+      'ዝንቀሳቐሱ ኢሞጂታት፦ Noto Emoji by Google, CC BY 4.0፣ ኣንኢስና';
+
+  @override
   String get gameInfo => 'ሓበሬታ ጸወታ';
 
   @override

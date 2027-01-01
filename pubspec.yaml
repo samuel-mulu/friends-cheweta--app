@@ -40,6 +40,7 @@ flutter:
   assets:
     - .env
     - assets/sfx/
+    - assets/emoji/
     - assets/tables/gondar.png
     - assets/tables/lalibela.jpg
     - assets/tables/axum.jpg

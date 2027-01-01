@@ -1092,6 +1092,18 @@ abstract class AppLocalizations {
   /// **'Balls together never block the way: pass them, or stop there too.'**
   String get ludoTogetherNoHome;
 
+  /// No description provided for @chatEmojis.
+  ///
+  /// In en, this message translates to:
+  /// **'Emojis'**
+  String get chatEmojis;
+
+  /// No description provided for @emojiCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Animated emojis: Noto Emoji by Google, CC BY 4.0, made smaller'**
+  String get emojiCredit;
+
   /// No description provided for @gameInfo.
   ///
   /// In en, this message translates to:

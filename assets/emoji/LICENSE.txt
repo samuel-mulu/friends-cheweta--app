@@ -1,0 +1,4 @@
+Animated emojis: Noto Emoji by Google, licensed under CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Source: https://googlefonts.github.io/noto-emoji-animation/
+Changed for this app: made smaller (132 px) with fewer frames.

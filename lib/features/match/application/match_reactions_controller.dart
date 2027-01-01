@@ -17,7 +17,17 @@ enum MatchReaction {
   angry('angry', '😡'),
   wow('wow', '😮'),
   party('party', '🎉'),
-  pray('pray', '🙏');
+  pray('pray', '🙏'),
+  hug('hug', '🤗'),
+  salute('salute', '🫡'),
+  expressionless('expressionless', '😑'),
+  peek('peek', '🫣'),
+  thinking('thinking', '🤔'),
+  giggle('giggle', '🤭'),
+  shaking('shaking', '🫨'),
+  worried('worried', '😧'),
+  touched('touched', '🥹'),
+  hurt('hurt', '🤕');
 
   const MatchReaction(this.id, this._display);
   final String id;
@@ -34,6 +44,8 @@ enum MatchReaction {
       };
 
   bool get isEmoji => index >= MatchReaction.thumbsUp.index;
+
+  static MatchReaction? byEmoji(String emoji) => MatchReaction.values.where((r) => r.isEmoji && r.display == emoji).firstOrNull;
 
   static MatchReaction? byId(String? id) => MatchReaction.values.where((r) => r.id == id).firstOrNull;
 }

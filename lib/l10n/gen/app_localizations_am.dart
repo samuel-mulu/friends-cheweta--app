@@ -539,6 +539,13 @@ class AppLocalizationsAm extends AppLocalizations {
       'አብረው የቆሙ ጠጠሮች መንገድ አይዘጉም፤ ማለፍም እዚያው መቆምም ይቻላል።';
 
   @override
+  String get chatEmojis => 'ኢሞጂዎች';
+
+  @override
+  String get emojiCredit =>
+      'ተንቀሳቃሽ ኢሞጂዎች፦ Noto Emoji by Google, CC BY 4.0፣ ትንሽ ተደርገው';
+
+  @override
   String get gameInfo => 'የጨዋታው መረጃ';
 
   @override

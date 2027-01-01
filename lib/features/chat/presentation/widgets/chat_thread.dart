@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/core/widgets/animated_emoji.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
 /// What one bubble shows; every chat (lobby, match, private) maps to this.
@@ -53,7 +54,11 @@ class _ChatThreadState extends State<ChatThread> {
   static const maxLength = 160;
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _focus = FocusNode();
   bool _hasText = false;
+
+  /// The emoji panel takes the keyboard's place.
+  bool _emojis = false;
 
   @override
   void initState() {
@@ -61,6 +66,9 @@ class _ChatThreadState extends State<ChatThread> {
     _input.addListener(() {
       final hasText = _input.text.trim().isNotEmpty;
       if (hasText != _hasText) setState(() => _hasText = hasText);
+    });
+    _focus.addListener(() {
+      if (_focus.hasFocus && _emojis) setState(() => _emojis = false);
     });
     _scroll.addListener(() {
       // List is reversed: maxScrollExtent is the oldest end.
@@ -86,6 +94,7 @@ class _ChatThreadState extends State<ChatThread> {
   @override
   void dispose() {
     _input.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -94,6 +103,36 @@ class _ChatThreadState extends State<ChatThread> {
     final text = _input.text.trim();
     if (text.isEmpty || widget.sending) return;
     _input.clear();
+    await _deliver(text);
+  }
+
+  void _toggleEmojis() {
+    if (_emojis) {
+      setState(() => _emojis = false);
+      _focus.requestFocus();
+    } else {
+      _focus.unfocus();
+      setState(() => _emojis = true);
+    }
+  }
+
+  /// With nothing typed an emoji is a message of its own (shown large and
+  /// moving); otherwise it joins the text at the cursor.
+  void _pickEmoji(String emoji) {
+    if (_input.text.trim().isEmpty) {
+      if (!widget.sending) _deliver(emoji);
+      return;
+    }
+    final text = _input.text;
+    if (text.characters.length >= maxLength) return;
+    final at = _input.selection.isValid ? _input.selection : TextSelection.collapsed(offset: text.length);
+    _input.value = TextEditingValue(
+      text: text.replaceRange(at.start, at.end, emoji),
+      selection: TextSelection.collapsed(offset: at.start + emoji.length),
+    );
+  }
+
+  Future<void> _deliver(String text) async {
     final ok = await widget.onSend(text);
     if (!ok && mounted && _input.text.isEmpty) {
       _input.text = text;
@@ -136,39 +175,52 @@ class _ChatThreadState extends State<ChatThread> {
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    maxLength: maxLength,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.send,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.messageHint,
-                      counterText: '',
-                      isDense: true,
-                      filled: true,
-                      fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                    ),
-                    onSubmitted: (_) => _send(),
+            padding: const EdgeInsets.fromLTRB(4, 6, 12, 10),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: context.l10n.chatEmojis,
+                    onPressed: _toggleEmojis,
+                    icon: Icon(_emojis ? Icons.keyboard_rounded : Icons.emoji_emotions_outlined),
                   ),
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      focusNode: _focus,
+                      maxLength: maxLength,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      decoration: InputDecoration(
+                        hintText: context.l10n.messageHint,
+                        counterText: '',
+                        isDense: true,
+                        filled: true,
+                        fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+                      ),
+                      onSubmitted: (_) => _send(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: context.l10n.send,
+                    onPressed: _hasText && !widget.sending ? _send : null,
+                    icon: widget.sending
+                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+              if (_emojis)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 0, 0),
+                  child: AnimatedEmojiGrid(columns: 8, gap: 6, maxTile: 52, onPick: _pickEmoji),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  tooltip: context.l10n.send,
-                  onPressed: _hasText && !widget.sending ? _send : null,
-                  icon: widget.sending
-                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.send_rounded),
-                ),
-              ],
-            ),
+            ]),
           ),
         ),
       ],
@@ -186,6 +238,7 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final mine = line.mine;
+    final emoji = AnimatedEmojis.assetOf(line.text) != null;
     final local = line.createdAt.toLocal();
     final time = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
     return Padding(
@@ -203,8 +256,9 @@ class _Bubble extends StatelessWidget {
                   child: Text(line.senderName, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: scheme.primary)),
                 ),
               Container(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                decoration: BoxDecoration(
+                padding: emoji ? const EdgeInsets.symmetric(horizontal: 4) : const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                // One emoji alone: large, moving, no bubble.
+                decoration: emoji ? null : BoxDecoration(
                   color: mine ? scheme.primary : scheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.only(
                     topLeft: const Radius.circular(16),
@@ -216,12 +270,12 @@ class _Bubble extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(line.text, style: TextStyle(color: mine ? scheme.onPrimary : scheme.onSurface, fontSize: 14.5)),
+                    if (emoji) AnimatedEmoji(line.text, size: 72) else Text(line.text, style: TextStyle(color: mine ? scheme.onPrimary : scheme.onSurface, fontSize: 14.5)),
                     const SizedBox(height: 2),
                     Text(
                       time,
                       style: TextStyle(
-                        color: (mine ? scheme.onPrimary : scheme.onSurfaceVariant).withValues(alpha: 0.75),
+                        color: (mine && !emoji ? scheme.onPrimary : scheme.onSurfaceVariant).withValues(alpha: 0.75),
                         fontSize: 10,
                       ),
                     ),
