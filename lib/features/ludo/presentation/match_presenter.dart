@@ -8,7 +8,6 @@ import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_motion.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_seats.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
-import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_geometry.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_seat.dart';
 import 'package:friends_game_app/l10n/l10n.dart';
 
@@ -155,42 +154,22 @@ class MatchPresenter {
 
   // ---- board
 
-  bool get _myMove =>
-      game.currentPlayerId == me && game.turnPhase == LudoTurnPhase.waitingForMove && pendingTokenId == null && canAct;
-
   List<LudoBoardTokenView> tokens({required void Function(String tokenId) onMove}) {
     final raw = <({LudoToken token, int baseIndex})>[
       for (final player in game.players)
         for (var i = 0; i < player.tokens.length; i++) (token: player.tokens[i], baseIndex: i),
     ];
 
-    // Tokens sharing a cell are fanned out (stackIndex of stackCount).
-    final groups = <String, List<String>>{};
-    for (final item in raw) {
-      final key = LudoBoardGeometry.occupancyKey(
-        color: item.token.color,
-        progress: item.token.progress,
-        tokenId: item.token.id,
-        board: board,
-      );
-      groups.putIfAbsent(key, () => []).add(item.token.id);
-    }
-    final stackOf = <String, (int, int)>{
-      for (final ids in groups.values)
-        for (var s = 0; s < ids.length; s++) ids[s]: (s, ids.length),
-    };
-
     final legal = authoritative.game.legalTokenIds;
     return [
       for (final item in raw)
-        _tokenView(item.token, item.baseIndex, stackOf[item.token.id] ?? (0, 1), legal, onMove),
+        _tokenView(item.token, item.baseIndex, legal, onMove),
     ];
   }
 
   LudoBoardTokenView _tokenView(
     LudoToken token,
     int baseIndex,
-    (int, int) stack,
     List<String> legal,
     void Function(String) onMove,
   ) {
@@ -203,30 +182,8 @@ class MatchPresenter {
       highlighted: selectable,
       pending: pendingTokenId == token.id && timeline.localTokenId != token.id,
       finished: token.state == LudoTokenState.finished || board.isFinished(token.progress),
-      stackIndex: stack.$1,
-      stackCount: stack.$2,
       onTap: selectable ? () => onMove(token.id) : null,
     );
-  }
-
-  /// Landing previews while it is my move (the server computed them).
-  List<LudoGhostView> ghosts({required void Function(String tokenId) onMove}) {
-    final color = myColor;
-    if (color == null || !_myMove) return const [];
-    final legal = authoritative.game.legalTokenIds;
-    return [
-      for (final preview in match.legalMoves)
-        if (legal.contains(preview.tokenId))
-          LudoGhostView(
-            tokenId: preview.tokenId,
-            color: color,
-            toProgress: preview.toProgress,
-            // "Forget to send back and you lose": spotting the capture is the player's job.
-            captures: preview.captures.isNotEmpty && !authoritative.hidesCaptureHints,
-            safe: preview.safe,
-            onTap: () => onMove(preview.tokenId),
-          ),
-    ];
   }
 
   // ---- text

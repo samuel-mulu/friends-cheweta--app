@@ -72,7 +72,7 @@ void main() {
           onTap: () => moved++,
         ),
         // Listed after the movable one: before, it was painted (and hit-tested) on top.
-        const LudoBoardTokenView(id: 'RED-2', color: LudoColor.red, progress: 3, baseIndex: 1, stackIndex: 1, stackCount: 2),
+        const LudoBoardTokenView(id: 'RED-2', color: LudoColor.red, progress: 3, baseIndex: 1),
       ]));
       final target = tester.getSize(find.descendant(of: _movable, matching: find.byType(GestureDetector)).first);
       expect(target.shortestSide, greaterThanOrEqualTo(LudoBoard.minHit));
@@ -80,6 +80,49 @@ void main() {
       await tester.tapAt(tester.getCenter(_movable) + const Offset(14, 14));
       expect(moved, 1);
     });
+  });
+
+  testWidgets('tokens of one colour on a square are one pin; other colours stand beside it, smaller, on that square', (tester) async {
+    var moved = 0;
+    LudoBoardTokenView at(String id, LudoColor color, int progress, {VoidCallback? onTap}) =>
+        LudoBoardTokenView(id: id, color: color, progress: progress, baseIndex: 0, highlighted: onTap != null, onTap: onTap);
+    // Blue 26 further on is red's square 13 less 26: red 13 = green 0.
+    await tester.pumpWidget(_board([
+      at('RED-1', LudoColor.red, 13), at('RED-2', LudoColor.red, 13, onTap: () => moved++), at('GREEN-1', LudoColor.green, 0), at('RED-3', LudoColor.red, 20), //
+    ]));
+    final pieces = {for (final p in tester.widgetList<LudoTokenPiece>(find.byType(LudoTokenPiece))) (p.color, p.count): p.scale};
+    expect(pieces, {(LudoColor.red, 2): 0.7, (LudoColor.green, 1): 0.7, (LudoColor.red, 1): 1.0});
+    await tester.tap(_movable);
+    expect(moved, 1);
+    for (var count = 2; count <= 4; count++) {
+      final spots = [for (var i = 0; i < count; i++) LudoBoardGeometry.pinSpot(i, count).offset];
+      expect(spots.toSet(), hasLength(count));
+      expect(spots.every((o) => o.dx.abs() < 0.5 && o.dy.abs() < 0.5), isTrue, reason: 'on the square');
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a pin on the top row can be tapped on its head, above the board', (tester) async {
+    var moved = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 360,
+            child: LudoBoard(headroom: true, tokens: [
+              LudoBoardTokenView(id: 'GREEN-1', color: LudoColor.green, progress: 51, baseIndex: 0, highlighted: true, onTap: () => moved++),
+              LudoBoardTokenView(id: 'RED-1', color: LudoColor.red, progress: 12, baseIndex: 0, highlighted: true, onTap: () => moved++),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    final board = tester.getRect(find.byType(LudoBoard));
+    const cell = 360 / 15;
+    final edge = board.bottom - 360; // the painted board's top
+    await tester.tapAt(Offset(board.left + 8.5 * cell, edge - 8));
+    expect(moved, 1);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('every token is one size: in the yard, on the path, and when I can move it', (tester) async {

@@ -9,9 +9,16 @@ import 'package:friends_game_app/features/ludo/application/ludo_match_controller
 import 'package:friends_game_app/features/ludo/application/ludo_timeline_controller.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_match_models.dart';
 import 'package:friends_game_app/features/ludo/presentation/screens/ludo_match_screen.dart';
+import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_token.dart';
+import 'package:friends_game_app/features/game_hub/presentation/widgets/variant_picker.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/celebration.dart';
+import 'package:friends_game_app/features/match/application/match_voice_controller.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/match_chrome.dart';
+import 'package:friends_game_app/features/match/presentation/widgets/voice_controls.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_seat.dart';
+import 'package:friends_game_app/features/match/presentation/match_info.dart';
+import 'package:friends_game_app/features/ludo/presentation/widgets/turn_banner.dart';
 import 'support/fake_socket.dart';
 import 'support/ludo_fixtures.dart';
 
@@ -84,7 +91,18 @@ class _QuietChat extends MatchChatController {
   Future<void> load(String matchId) async {}
 }
 
-Future<ProviderContainer> _pump(WidgetTester tester, List<String> players, {LudoMatchController Function()? match}) async {
+class _VoiceOn extends MatchVoiceController {
+  @override
+  MatchVoiceState build() => const MatchVoiceState(status: VoiceStatus.live, canSpeak: true);
+
+  @override
+  Future<void> attach(String matchId) async {}
+
+  @override
+  Future<void> detach(String matchId) async {}
+}
+
+Future<ProviderContainer> _pump(WidgetTester tester, List<String> players, {LudoMatchController Function()? match, bool voice = false}) async {
   tester.view.physicalSize = const Size(360, 740);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -95,6 +113,7 @@ Future<ProviderContainer> _pump(WidgetTester tester, List<String> players, {Ludo
       authControllerProvider.overrideWith(SignedInAs.new),
       ludoMatchControllerProvider.overrideWith(match ?? () => _FixedMatch(_snapshot(players))),
       matchChatControllerProvider.overrideWith(_QuietChat.new),
+      if (voice) matchVoiceProvider.overrideWith(_VoiceOn.new),
       gameSoundServiceProvider.overrideWithValue(GameSoundService(null)),
     ],
     child: const MaterialApp(home: LudoMatchScreen(matchId: 'm1')),
@@ -119,13 +138,21 @@ void main() {
     expect(opponent.dx, greaterThan(180));
   });
 
+  testWidgets('the goal button is above the turn sign, which is next to the board', (tester) async {
+    await _pump(tester, ['me', 'p2']);
+    final info = tester.getRect(find.byType(MatchInfoButton));
+    final turn = tester.getRect(find.byType(TurnBanner));
+    expect(info.bottom, lessThanOrEqualTo(turn.top));
+    expect(turn.bottom, lessThanOrEqualTo(tester.getRect(find.byType(LudoBoard)).top));
+  });
+
   testWidgets('4 players get one seat per corner without overflow', (tester) async {
     await _pump(tester, ['me', 'p2', 'p3', 'p4']);
     expect(tester.takeException(), isNull);
     expect(find.byType(LudoSeat), findsNWidgets(4));
   });
 
-  testWidgets('on my move, landing previews show where each token would go (capture marked)', (tester) async {
+  testWidgets('on my move, nothing marks where a token would land', (tester) async {
     await _pump(
       tester,
       ['me', 'p2'],
@@ -138,9 +165,19 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    expect(find.bySemanticsLabel('Move RED-1 here, safe square'), findsOneWidget);
-    expect(find.bySemanticsLabel('Move RED-2 here, captures'), findsOneWidget);
+    expect(find.byType(LudoTokenPiece), findsNWidgets(8), reason: 'the 8 real tokens, no copies');
+    expect(find.text('⚔'), findsNothing);
+    expect(find.text('★'), findsNothing);
     expect(find.text('Tap a glowing token to move'), findsOneWidget);
+  });
+
+  testWidgets('the game type shows under the header, also with the voice buttons', (tester) async {
+    await _pump(tester, ['me', 'p2'], voice: true);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(VoicePill), findsOneWidget);
+    final tag = find.byType(VariantTag);
+    expect(tag, findsOneWidget);
+    expect(tester.getTopLeft(tag).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(MatchTopBar)).dy));
   });
 
   testWidgets('away strikes appear as dots on the seat', (tester) async {

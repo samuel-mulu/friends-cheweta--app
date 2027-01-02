@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:friends_game_app/core/device/app_return.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/reaction_bubble.dart';
 import 'package:friends_game_app/features/match/domain/table_scene.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/heritage_backdrop.dart';
@@ -69,9 +70,11 @@ class _KartaMatchScreenState extends ConsumerState<KartaMatchScreen> with Widget
     Future.microtask(() => _voice.attach(widget.matchId));
   }
 
+  final _appReturn = AppReturn();
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(ref.read(kartaMatchControllerProvider.notifier).recover());
+    if (_appReturn.update(state)) unawaited(ref.read(kartaMatchControllerProvider.notifier).recover());
   }
 
   /// Connection bars for every player (stopped when the screen goes).

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:friends_game_app/core/device/app_return.dart';
 import 'package:friends_game_app/features/match/domain/table_scene.dart';
 import 'package:friends_game_app/features/match/presentation/widgets/heritage_backdrop.dart';
 import 'package:friends_game_app/core/audio/game_sound_service.dart';
@@ -75,9 +76,11 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
     Future.microtask(() => _voice.attach(widget.matchId));
   }
 
+  final _appReturn = AppReturn();
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (_appReturn.update(state)) {
       unawaited(ref.read(ludoMatchControllerProvider.notifier).recover(reason: 'app_resume'));
     }
   }
@@ -313,7 +316,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                 children: [
                   MatchConnectionBanner(status: socket, recovering: match.recovering),
                   MatchTopBar(
-                voice: ref.watch(matchVoiceProvider.select((v) => v.available)),
+                    voice: ref.watch(matchVoiceProvider.select((v) => v.available)),
                     unread: chat.unread,
                     soundOn: soundOn,
                     recovering: match.recovering,
@@ -322,15 +325,18 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                     onReact: () => showMatchReactionPicker(context, ref),
                     onToggleSound: () => ref.read(playerPreferencesProvider.notifier).setSound(!soundOn),
                     onMenu: () => _openMenu(context, match),
-                    // The match's type (መመለስ ያለበት / የሌለበት / የረሳ ይሸነፋል); tap for what each means.
-                    badge: switch (GameVariants.find(game.rulesVersion)) {
-                      final variant? => GestureDetector(
-                          onTap: () => showGameTypes(context, GameCodes.ludo),
-                          child: VariantTag(variant: variant, emphasized: true),
-                        ),
-                      null => null,
-                    },
                   ),
+                  // The match's type (መመለስ ያለበት / የሌለበት / የረሳ ይሸነፋል), on a line of its
+                  // own so it always shows; tap for what each means.
+                  if (GameVariants.find(game.rulesVersion) case final variant?)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => showGameTypes(context, GameCodes.ludo),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: VariantTag(variant: variant, emphasized: true, large: true)),
+                      ),
+                    ),
                   Expanded(
                     child: Padding(
                       // The board takes the phone's whole width; the seats keep a margin.
@@ -341,13 +347,13 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             child: LudoSeatRow(left: seatAt(LudoCorner.topLeft), right: seatAt(LudoCorner.topRight)),
                           ),
-                          const SizedBox(height: 6),
-                          TurnBanner(banner: view.banner),
                           // The button brings its own margin (touch area).
                           MatchInfoButton(
                             label: MatchGoalLabel(tokensToWin: game.tokensToWin),
                             onTap: () => _openInfo(match, view),
                           ),
+                          // Next to the board: a tap that misses a ball opens nothing.
+                          TurnBanner(banner: view.banner),
                           Expanded(
                             child: Center(
                               child: LudoBoard(
@@ -375,7 +381,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                                         duration: timeline.scale(capturing.nominal),
                                         onCompleted: () => _completeScene(sequence),
                                       ),
-                                ghosts: view.ghosts(onMove: _moveToken),
+                                headroom: true,
                                 onBoardTap: () => _explainTap(view.tapExplanation),
                               ),
                             ),
@@ -398,7 +404,7 @@ class _LudoMatchScreenState extends ConsumerState<LudoMatchScreen> with WidgetsB
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       if (match.error != null) MatchInlineMessage(message: match.error!),
                       SizedBox(

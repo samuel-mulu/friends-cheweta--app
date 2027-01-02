@@ -30,11 +30,6 @@ LudoRuntimeSnapshot _myMove(String rulesVersion) =>
     snapshotWith(rulesVersion: rulesVersion, turnPhase: 'WAITING_FOR_MOVE', dice: 6, legal: const ['RED-1'], red: [3, -1], yellow: [9, -1]);
 
 void main() {
-  test('capture hints show in the classic type, never in "forget to send back and you lose"', () {
-    expect(_present(_myMove('LUDO_CLASSIC_V3')).ghosts(onMove: (_) {}).single.captures, isTrue);
-    expect(_present(_myMove('LUDO_MISSED_CAPTURE_V1')).ghosts(onMove: (_) {}).single.captures, isFalse);
-  });
-
   test('a missed capture puts the player out and says why the match ended', () {
     final missed = reduceLudoEvent(
       _myMove('LUDO_MISSED_CAPTURE_V1'),

@@ -2802,17 +2802,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get commonCancel => 'ሰርዝ';
 
   @override
-  String boardMoveHere(String token) {
-    return '$tokenን ወደዚህ አንቀሳቅስ';
-  }
-
-  @override
-  String get boardCaptures => 'ይመልሳል';
-
-  @override
-  String get boardSafeSquare => 'አስተማማኝ ቦታ';
-
-  @override
   String get colorRandomColour => 'በዘፈቀደ ቀለም';
 
   @override
@@ -2895,7 +2884,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String firstToHomeUpper(int n) {
-    return 'መጀመሪያ $n ቤት';
+    return 'መጀመሪያ $n ያስገባ';
   }
 
   @override
@@ -2972,7 +2961,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get damaRuleDrawText =>
-      'እያንዳንዳቸው 15 እንቅስቃሴዎች ያለ መብላት እና ያለ ተራ ጠጠር እንቅስቃሴ አቻ ነው። ያነሰ ጠጠር ያለው ተጫዋች ንጉሥን ጨምሮ 3 ወይም ከዚያ በታች ካለው፦ እያንዳንዳቸው 10 እንቅስቃሴዎች። እኩል ጠጠር (እያንዳንዳቸው 3 ወይም ከዚያ በታች) እና እኩል ንጉሥ፦ እያንዳንዳቸው 5 እንቅስቃሴዎች። 1 ንጉሥ ከ2 ንጉሦች ጋር፦ እያንዳንዳቸው 5 እንቅስቃሴዎች። 1 ንጉሥ ከ1 ንጉሥ ጋር፦ ወዲያውኑ። የአገልግሎት ክፍያው ተቀንሶ መጠንዎ ይመለስልዎታል።';
+      'እያንዳንዳቸው 13 እንቅስቃሴዎች ያለ መብላት እና ያለ ተራ ጠጠር እንቅስቃሴ አቻ ነው። 1 ንጉሥ ከ1 ንጉሥ ጋር፦ ወዲያውኑ አቻ። ለአቻ 10 ተራ ወይም ከዚያ በታች ሲቀር፣ ወይም በጠቅላላ 6 ጠጠር ወይም ከዚያ በታች ቀርቶ ሁለቱም ንጉሥ ካላቸው ወዲያውኑ፣ «አቻ?» በመንካት መጠየቅ ይቻላል፤ ጨዋታው የሚያበቃው ሌላው ከተቀበለ ብቻ ነው። የአገልግሎት ክፍያው ተቀንሶ መጠንዎ ይመለስልዎታል።';
 
   @override
   String get bannerDraw => 'አቻ';
@@ -3014,6 +3003,58 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get damaResignedYou => 'አቋርጠዋል።';
+
+  @override
+  String get damaDrawOffer => 'አቻ?';
+
+  @override
+  String get damaDrawOffered => 'ተጠይቋል…';
+
+  @override
+  String get damaDrawAskTitle => 'አቻ ይጠይቁ?';
+
+  @override
+  String damaDrawAskText(String name) {
+    return '$name ከተቀበለ ጨዋታው ያለ አሸናፊ አሁን ያበቃል። ካልተቀበለ ጨዋታው ይቀጥላል።';
+  }
+
+  @override
+  String damaDrawAskMoney(String back, String stake) {
+    return 'ለእያንዳንዱ ተጫዋች ከ$stake $back ይመለሳል።';
+  }
+
+  @override
+  String get damaDrawSend => 'አቻ ጠይቅ';
+
+  @override
+  String damaDrawFrom(String name) {
+    return '$name አቻ ጠይቋል';
+  }
+
+  @override
+  String damaDrawBack(String back) {
+    return '$back ይመለስልዎታል';
+  }
+
+  @override
+  String get damaDrawYes => 'እቀበላለሁ';
+
+  @override
+  String get damaDrawNo => 'አይ';
+
+  @override
+  String damaDrawRefused(String name) {
+    return '$name አልተቀበለም። ጨዋታው ይቀጥላል።';
+  }
+
+  @override
+  String get damaDrawAgreed => 'አቻ፤ ሁለቱም ተጫዋቾች ተስማምተዋል።';
+
+  @override
+  String get damaDrawNotNow => 'አሁን አቻ መጠየቅ አይችሉም።';
+
+  @override
+  String get damaDrawGone => 'ይህ ጥያቄ አብቅቷል።';
 
   @override
   String get damaDrawRule => 'አቻ፤ ያለ መብላት ብዙ እንቅስቃሴዎች ተደርገዋል።';

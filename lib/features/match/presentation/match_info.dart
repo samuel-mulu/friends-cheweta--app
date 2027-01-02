@@ -47,6 +47,9 @@ class MatchTerms {
 
   /// Rounded down, like the server.
   int get feeMinor => potMinor * feeBps ~/ 10000;
+
+  /// What each player gets back from a draw: the stake less the fee on it.
+  int get drawBackMinor => stakeMinor - stakeMinor * feeBps ~/ 10000;
   int get winnerMinor => potMinor - feeMinor;
 
   /// "5%", "7.5%".

@@ -2887,17 +2887,6 @@ class AppLocalizationsOm extends AppLocalizations {
   String get commonCancel => 'Haqi';
 
   @override
-  String boardMoveHere(String token) {
-    return '$token asitti sochoosi';
-  }
-
-  @override
-  String get boardCaptures => 'deebisa';
-
-  @override
-  String get boardSafeSquare => 'iddoo nageenyaa';
-
-  @override
   String get colorRandomColour => 'Halluu carraan';
 
   @override
@@ -3062,7 +3051,7 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get damaRuleDrawText =>
-      'Tokkoon tokkoon sochii 15 osoo hin nyaatin fi saafni idilee osoo hin sochoo\'in walqixa. Taphataan saafa xiqqaa qabu mootii dabalatee 3 ykn isaa gadi yoo qabaate: tokkoon tokkoon sochii 10. Saafa walqixa (tokkoon tokkoon 3 ykn isaa gadi) fi mootii walqixa: tokkoon tokkoon sochii 5. Mootii 1 fi mootota 2: tokkoon tokkoon sochii 5. Mootii 1 fi mootii 1: yeruma sana. Kaffaltiin tajaajilaa irraa hir\'ifamee qabsiisni kee siif deebi\'a.';
+      'Tokkoon tokkoon sochii 13 osoo hin nyaatin fi saafni idilee osoo hin sochoo\'in walqixa. Mootii 1 fi mootii 1: yeruma sana walqixa. Walqixaaf marsaa 10 ykn isaa gadi yeroo hafu, yookaan walumaagalatti saafni 6 ykn isaa gadi hafee lamaan isaanii mootii yoo qabaatan yeruma sana, \"Walqixa?\" tuquun gaafachuun ni danda\'ama; taphni kan xumuramu inni kaan yoo fudhate qofa. Kaffaltiin tajaajilaa irraa hir\'ifamee qabsiisni kee siif deebi\'a.';
 
   @override
   String get bannerDraw => 'WALQIXA';
@@ -3104,6 +3093,58 @@ class AppLocalizationsOm extends AppLocalizations {
 
   @override
   String get damaResignedYou => 'Dhiifteetta.';
+
+  @override
+  String get damaDrawOffer => 'Walqixa?';
+
+  @override
+  String get damaDrawOffered => 'Gaafatame…';
+
+  @override
+  String get damaDrawAskTitle => 'Walqixa gaafattaa?';
+
+  @override
+  String damaDrawAskText(String name) {
+    return '$name yoo fudhate taphni mo\'ataa malee amma xumurama. Yoo hin fudhanne taphni itti fufa.';
+  }
+
+  @override
+  String damaDrawAskMoney(String back, String stake) {
+    return 'Taphataa hundaaf $stake irraa $back ni deebi\'a.';
+  }
+
+  @override
+  String get damaDrawSend => 'Walqixa gaafadhu';
+
+  @override
+  String damaDrawFrom(String name) {
+    return '$name walqixa gaafate';
+  }
+
+  @override
+  String damaDrawBack(String back) {
+    return '$back siif deebi\'a';
+  }
+
+  @override
+  String get damaDrawYes => 'Nan fudha';
+
+  @override
+  String get damaDrawNo => 'Lakki';
+
+  @override
+  String damaDrawRefused(String name) {
+    return '$name hin fudhanne. Taphni itti fufa.';
+  }
+
+  @override
+  String get damaDrawAgreed => 'Walqixa: taphattoonni lamaan walii galan.';
+
+  @override
+  String get damaDrawNotNow => 'Amma walqixa gaafachuu hin dandeessu.';
+
+  @override
+  String get damaDrawGone => 'Gaaffiin kun xumurameera.';
 
   @override
   String get damaDrawRule =>

@@ -4962,24 +4962,6 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get commonCancel;
 
-  /// No description provided for @boardMoveHere.
-  ///
-  /// In en, this message translates to:
-  /// **'Move {token} here'**
-  String boardMoveHere(String token);
-
-  /// No description provided for @boardCaptures.
-  ///
-  /// In en, this message translates to:
-  /// **'captures'**
-  String get boardCaptures;
-
-  /// No description provided for @boardSafeSquare.
-  ///
-  /// In en, this message translates to:
-  /// **'safe square'**
-  String get boardSafeSquare;
-
   /// No description provided for @colorRandomColour.
   ///
   /// In en, this message translates to:
@@ -5253,7 +5235,7 @@ abstract class AppLocalizations {
   /// No description provided for @damaRuleDrawText.
   ///
   /// In en, this message translates to:
-  /// **'No capture and no man moving for 15 moves each is a draw. If the side with fewer pieces has 3 or less with a king: 10 moves each. The same pieces (3 or less each) and the same kings: 5 moves each. 1 king against 2 kings: 5 moves each. 1 king against 1 king: at once. You get your stake back, less the platform fee on it.'**
+  /// **'13 moves each with no capture and no man moving is a draw. 1 king against 1 king: a draw at once. From 10 moves each before it, or at once when 6 pieces or less are left and both sides have a king, a player can offer a draw with \"Draw?\": the game ends only if the other accepts. You get your stake back, less the platform fee on it.'**
   String get damaRuleDrawText;
 
   /// No description provided for @bannerDraw.
@@ -5321,6 +5303,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You resigned.'**
   String get damaResignedYou;
+
+  /// No description provided for @damaDrawOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw?'**
+  String get damaDrawOffer;
+
+  /// No description provided for @damaDrawOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Offered…'**
+  String get damaDrawOffered;
+
+  /// No description provided for @damaDrawAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer a draw?'**
+  String get damaDrawAskTitle;
+
+  /// No description provided for @damaDrawAskText.
+  ///
+  /// In en, this message translates to:
+  /// **'If {name} accepts, the game ends now with no winner. If not, you play on.'**
+  String damaDrawAskText(String name);
+
+  /// No description provided for @damaDrawAskMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Each player gets back {back} of {stake}.'**
+  String damaDrawAskMoney(String back, String stake);
+
+  /// No description provided for @damaDrawSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer draw'**
+  String get damaDrawSend;
+
+  /// No description provided for @damaDrawFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} offers a draw'**
+  String damaDrawFrom(String name);
+
+  /// No description provided for @damaDrawBack.
+  ///
+  /// In en, this message translates to:
+  /// **'You get back {back}'**
+  String damaDrawBack(String back);
+
+  /// No description provided for @damaDrawYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get damaDrawYes;
+
+  /// No description provided for @damaDrawNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get damaDrawNo;
+
+  /// No description provided for @damaDrawRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} said no. Play on.'**
+  String damaDrawRefused(String name);
+
+  /// No description provided for @damaDrawAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw: both players agreed.'**
+  String get damaDrawAgreed;
+
+  /// No description provided for @damaDrawNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t offer a draw right now.'**
+  String get damaDrawNotNow;
+
+  /// No description provided for @damaDrawGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This offer has ended.'**
+  String get damaDrawGone;
 
   /// No description provided for @damaDrawRule.
   ///

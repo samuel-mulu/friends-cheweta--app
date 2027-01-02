@@ -17,7 +17,9 @@ class LudoTokenPiece extends StatefulWidget {
     this.highlighted = false,
     this.pending = false,
     this.finished = false,
-    this.sharing = false,
+    this.scale = 1,
+    this.count = 1,
+    this.countLeft = false,
     this.onColor = false,
     this.onTap,
     double? hitSize,
@@ -30,8 +32,14 @@ class LudoTokenPiece extends StatefulWidget {
   final bool pending;
   final bool finished;
 
-  /// Others stand on the same square: a smaller ring, so each stays inside it.
-  final bool sharing;
+  /// Smaller beside other colours on one square; its tip stays where it is.
+  final double scale;
+
+  /// Tokens of this colour on the square, as a number on the pin when over 1.
+  final int count;
+
+  /// The number goes to the head's left, away from a pin standing at its right.
+  final bool countLeft;
 
   /// The square under it is coloured: a movable token's ring pulses white
   /// there, and in the player's colour on a white square.
@@ -86,10 +94,11 @@ class _LudoTokenPieceState extends State<LudoTokenPiece> with SingleTickerProvid
     final selectable = widget.onTap != null && widget.highlighted;
     final l = context.l10n;
     final label = StringBuffer(l.tokenLabel(widget.color.label, widget.baseIndex + 1));
+    if (widget.count > 1) label.write(' ×${widget.count}');
     label.write(', ${widget.finished ? l.tokenFinished : widget.pending ? l.tokenPending : selectable ? l.tokenLegal : l.tokenNotSelectable}');
 
-    // One size always; it only gives a little under my finger.
-    final scale = _pressed ? 0.92 : 1.0;
+    // It gives a little under my finger.
+    final scale = widget.scale * (_pressed ? 0.92 : 1);
 
     final pin = AnimatedScale(
       scale: scale,
@@ -106,7 +115,9 @@ class _LudoTokenPieceState extends State<LudoTokenPiece> with SingleTickerProvid
               highlighted: widget.highlighted,
               pending: widget.pending,
               finished: widget.finished,
-              sharing: widget.sharing,
+              scale: widget.scale,
+              count: widget.count,
+              countLeft: widget.countLeft,
               onColor: widget.onColor,
               phase: _bob.value,
             ),
@@ -116,7 +127,7 @@ class _LudoTokenPieceState extends State<LudoTokenPiece> with SingleTickerProvid
     );
 
     // A token that can't be moved is see-through for touches, so it never
-    // swallows a tap meant for a movable token (or landing preview) beneath.
+    // swallows a tap meant for a movable token beneath.
     if (!selectable) {
       return Semantics(label: label.toString(), child: IgnorePointer(child: Center(child: pin)));
     }
@@ -144,7 +155,9 @@ class _PinPainter extends CustomPainter {
     required this.highlighted,
     required this.pending,
     required this.finished,
-    required this.sharing,
+    required this.scale,
+    required this.count,
+    required this.countLeft,
     required this.onColor,
     required this.phase,
   });
@@ -153,7 +166,9 @@ class _PinPainter extends CustomPainter {
   final bool highlighted;
   final bool pending;
   final bool finished;
-  final bool sharing;
+  final double scale;
+  final int count;
+  final bool countLeft;
   final bool onColor;
   final double phase;
 
@@ -169,9 +184,9 @@ class _PinPainter extends CustomPainter {
     final middle = Offset(w / 2, h * 0.72);
     final tip = middle + Offset(0, h * 0.03);
     final cell = w / LudoBoardGeometry.token;
-    final edge = cell * (sharing ? 0.07 : 0.1);
+    final edge = cell * 0.1;
     // Outer edge of the ring, inside the square's lines.
-    final ring = cell * (sharing ? 0.23 : 0.4) - edge / 2;
+    final ring = cell * (scale < 1 ? 0.33 : 0.4) - edge / 2;
 
     // An open dark ring, as on the classic board.
     void circle(double radius, double width, Color color) => canvas.drawCircle(
@@ -226,6 +241,26 @@ class _PinPainter extends CustomPainter {
     if (finished) {
       canvas.drawPath(_star(headCenter, core * 0.7, core * 0.3), Paint()..color = Colors.white);
     }
+    if (count > 1) {
+      // As big on a smaller pin, so it can still be read.
+      final radius = w * 0.15 / scale;
+      final at = headCenter + Offset((countLeft ? -1 : 1) * (r * 0.75 + radius * 0.6), -r * 0.45 - radius * 0.45);
+      canvas
+        ..drawCircle(at, radius, Paint()..color = _outline)
+        ..drawCircle(
+            at,
+            radius,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = math.max(1.0, w * 0.03)
+              ..color = Colors.white);
+      final number = TextPainter(
+        text: TextSpan(text: '$count', style: TextStyle(color: Colors.white, fontSize: radius * 1.5, height: 1, fontWeight: FontWeight.w900)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      number.paint(canvas, at - Offset(number.width / 2, number.height / 2));
+      number.dispose();
+    }
     canvas.restore();
   }
 
@@ -246,7 +281,9 @@ class _PinPainter extends CustomPainter {
       old.highlighted != highlighted ||
       old.pending != pending ||
       old.finished != finished ||
-      old.sharing != sharing ||
+      old.scale != scale ||
+      old.count != count ||
+      old.countLeft != countLeft ||
       old.onColor != onColor ||
       old.phase != phase;
 }

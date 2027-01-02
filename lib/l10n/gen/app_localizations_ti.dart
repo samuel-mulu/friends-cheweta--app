@@ -2794,17 +2794,6 @@ class AppLocalizationsTi extends AppLocalizations {
   String get commonCancel => 'ሰርዝ';
 
   @override
-  String boardMoveHere(String token) {
-    return '$token ናብዚ ኣንቀሳቕስ';
-  }
-
-  @override
-  String get boardCaptures => 'ይመልስ';
-
-  @override
-  String get boardSafeSquare => 'ውሑስ ቦታ';
-
-  @override
   String get colorRandomColour => 'ብዘይ ምርጫ ሕብሪ';
 
   @override
@@ -2887,7 +2876,7 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String firstToHomeUpper(int n) {
-    return 'ቀዳማይ $n ገዛ';
+    return 'ቀዲሙ $n ዘእተወ';
   }
 
   @override
@@ -2965,7 +2954,7 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get damaRuleDrawText =>
-      'ነፍሲ ወከፍ 15 ምንቅስቓሳት ብዘይ ምብላዕን ብዘይ ምንቅስቓስ ተራ ጠጠርን ማዕረ እዩ። እቲ ዝወሓደ ጠጠር ዘለዎ ተጻዋታይ ንጉስ ሓዊሱ 3 ወይ ትሕቲኡ እንተሃልይዎ፦ ነፍሲ ወከፍ 10 ምንቅስቓሳት። ማዕረ ጠጠር (ነፍሲ ወከፍ 3 ወይ ትሕቲኡ) ን ማዕረ ንጉስን፦ ነፍሲ ወከፍ 5 ምንቅስቓሳት። 1 ንጉስ ምስ 2 ንጉሳት፦ ነፍሲ ወከፍ 5 ምንቅስቓሳት። 1 ንጉስ ምስ 1 ንጉስ፦ ብኡንብኡ። ክፍሊት ኣገልግሎት ተቐኒሱ መጠንካ ይምለሰልካ።';
+      'ነፍሲ ወከፍ 13 ምንቅስቓሳት ብዘይ ምብላዕን ብዘይ ምንቅስቓስ ተራ ጠጠርን ማዕረ እዩ። 1 ንጉስ ምስ 1 ንጉስ፦ ብኡንብኡ ማዕረ። ንማዕረ 10 ተራ ወይ ትሕቲኡ ምስ ተረፈ፣ ወይ ብጠቕላላ 6 ጠጠር ወይ ትሕቲኡ ተሪፉ ክልቲኦም ንጉስ እንተሃልይዎም ብኡንብኡ፣ «ማዕረ?» ብምጥዋቕ ክትሓትት ትኽእል፤ ጸወታ ዝውዳእ እቲ ካልእ እንተተቐቢሉ ጥራይ እዩ። ክፍሊት ኣገልግሎት ተቐኒሱ መጠንካ ይምለሰልካ።';
 
   @override
   String get bannerDraw => 'ማዕረ';
@@ -3007,6 +2996,58 @@ class AppLocalizationsTi extends AppLocalizations {
 
   @override
   String get damaResignedYou => 'ኣቋሪጽካ።';
+
+  @override
+  String get damaDrawOffer => 'ማዕረ?';
+
+  @override
+  String get damaDrawOffered => 'ተሓቲቱ…';
+
+  @override
+  String get damaDrawAskTitle => 'ማዕረ ክትሓትት?';
+
+  @override
+  String damaDrawAskText(String name) {
+    return '$name እንተተቐቢሉ ጸወታ ብዘይ ተዓዋቲ ሕጂ ይውዳእ። እንተዘይተቐቢሉ ጸወታ ይቕጽል።';
+  }
+
+  @override
+  String damaDrawAskMoney(String back, String stake) {
+    return 'ንነፍሲ ወከፍ ተጻዋታይ ካብ $stake $back ይምለስ።';
+  }
+
+  @override
+  String get damaDrawSend => 'ማዕረ ሕተት';
+
+  @override
+  String damaDrawFrom(String name) {
+    return '$name ማዕረ ሓቲቱ';
+  }
+
+  @override
+  String damaDrawBack(String back) {
+    return '$back ይምለሰልካ';
+  }
+
+  @override
+  String get damaDrawYes => 'እቕበል';
+
+  @override
+  String get damaDrawNo => 'ኣይፋል';
+
+  @override
+  String damaDrawRefused(String name) {
+    return '$name ኣይተቐበለን። ጸወታ ይቕጽል።';
+  }
+
+  @override
+  String get damaDrawAgreed => 'ማዕረ፤ ክልቲኦም ተጻወትቲ ተሰማሚዖም።';
+
+  @override
+  String get damaDrawNotNow => 'ሕጂ ማዕረ ክትሓትት ኣይትኽእልን።';
+
+  @override
+  String get damaDrawGone => 'እዚ ሕቶ ተወዲኡ።';
 
   @override
   String get damaDrawRule => 'ማዕረ፤ ብዘይ ምብላዕ ብዙሕ ምንቅስቓሳት ተገይሩ።';

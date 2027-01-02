@@ -2859,17 +2859,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonCancel => 'Cancel';
 
   @override
-  String boardMoveHere(String token) {
-    return 'Move $token here';
-  }
-
-  @override
-  String get boardCaptures => 'captures';
-
-  @override
-  String get boardSafeSquare => 'safe square';
-
-  @override
   String get colorRandomColour => 'Random colour';
 
   @override
@@ -3040,7 +3029,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get damaRuleDrawText =>
-      'No capture and no man moving for 15 moves each is a draw. If the side with fewer pieces has 3 or less with a king: 10 moves each. The same pieces (3 or less each) and the same kings: 5 moves each. 1 king against 2 kings: 5 moves each. 1 king against 1 king: at once. You get your stake back, less the platform fee on it.';
+      '13 moves each with no capture and no man moving is a draw. 1 king against 1 king: a draw at once. From 10 moves each before it, or at once when 6 pieces or less are left and both sides have a king, a player can offer a draw with \"Draw?\": the game ends only if the other accepts. You get your stake back, less the platform fee on it.';
 
   @override
   String get bannerDraw => 'DRAW';
@@ -3082,6 +3071,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get damaResignedYou => 'You resigned.';
+
+  @override
+  String get damaDrawOffer => 'Draw?';
+
+  @override
+  String get damaDrawOffered => 'Offered…';
+
+  @override
+  String get damaDrawAskTitle => 'Offer a draw?';
+
+  @override
+  String damaDrawAskText(String name) {
+    return 'If $name accepts, the game ends now with no winner. If not, you play on.';
+  }
+
+  @override
+  String damaDrawAskMoney(String back, String stake) {
+    return 'Each player gets back $back of $stake.';
+  }
+
+  @override
+  String get damaDrawSend => 'Offer draw';
+
+  @override
+  String damaDrawFrom(String name) {
+    return '$name offers a draw';
+  }
+
+  @override
+  String damaDrawBack(String back) {
+    return 'You get back $back';
+  }
+
+  @override
+  String get damaDrawYes => 'Accept';
+
+  @override
+  String get damaDrawNo => 'No';
+
+  @override
+  String damaDrawRefused(String name) {
+    return '$name said no. Play on.';
+  }
+
+  @override
+  String get damaDrawAgreed => 'Draw: both players agreed.';
+
+  @override
+  String get damaDrawNotNow => 'You can\'t offer a draw right now.';
+
+  @override
+  String get damaDrawGone => 'This offer has ended.';
 
   @override
   String get damaDrawRule => 'Draw: too many moves without a capture.';

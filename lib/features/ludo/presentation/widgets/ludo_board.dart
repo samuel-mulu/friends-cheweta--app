@@ -8,7 +8,6 @@ import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_geometry.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_board_painter.dart';
 import 'package:friends_game_app/features/ludo/presentation/widgets/ludo_token.dart';
-import 'package:friends_game_app/l10n/l10n.dart';
 
 /// A token walking its path, one hop per square.
 class LudoWalkPresentation {
@@ -61,9 +60,14 @@ class LudoBoard extends StatelessWidget {
     this.walk,
     this.capture,
     this.orientation = LudoBoardOrientation.identity,
-    this.ghosts = const [],
     this.onBoardTap,
+    this.headroom = false,
   });
+
+  /// Leaves room above the board for the pins on its top row, so the whole pin
+  /// can be tapped (nothing outside a widget's own box gets a tap).
+  final bool headroom;
+  static const _headroomCells = 0.9;
 
   final List<LudoBoardTokenView> tokens;
   final LudoBoardSpec board;
@@ -71,10 +75,7 @@ class LudoBoard extends StatelessWidget {
   final LudoCapturePresentation? capture;
   final LudoBoardOrientation orientation;
 
-  /// Landing previews for the player's legal moves.
-  final List<LudoGhostView> ghosts;
-
-  /// A tap that hit no movable token or preview (so the screen can explain why).
+  /// A tap that hit no movable token (so the screen can explain why).
   final VoidCallback? onBoardTap;
 
   /// Smallest comfortable touch target for a movable token.
@@ -86,25 +87,26 @@ class LudoBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final above = headroom ? _headroomCells / LudoBoardGeometry.gridSize : 0.0;
     return AspectRatio(
-      aspectRatio: 1,
+      aspectRatio: 1 / (1 + above),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final size = constraints.maxWidth;
+          final size = math.min(constraints.maxWidth, constraints.maxHeight / (1 + above));
+          final top = Offset(0, size * above);
           final cell = size / LudoBoardGeometry.gridSize;
           final tokenSize = cell * LudoBoardGeometry.token;
           final walk = this.walk;
           final capture = this.capture;
 
-          Offset centerOf(LudoColor color, int progress, int baseIndex, {int stackIndex = 0, int stackCount = 1}) =>
+          Offset centerOf(LudoColor color, int progress, int baseIndex) =>
+              top +
               orientation.rotate(
                 LudoBoardGeometry.tokenCenter(
                   color: color,
                   progress: progress,
                   baseIndex: baseIndex,
                   board: board,
-                  stackIndex: stackIndex,
-                  stackCount: stackCount,
                   boardSize: size,
                 ),
                 size,
@@ -116,124 +118,149 @@ class LudoBoard extends StatelessWidget {
           };
           final byId = {for (final token in tokens) token.id: token};
 
-          // Lower pins in front, so on a shared square every head still shows.
-          final centers = {
-            for (final token in tokens)
-              token.id: centerOf(token.color, token.progress, token.baseIndex,
-                  stackIndex: token.stackIndex, stackCount: token.stackCount),
-          };
-          final ordered = [...tokens]..sort((a, b) {
-              final byRow = centers[a.id]!.dy.compareTo(centers[b.id]!.dy);
-              return byRow != 0 ? byRow : centers[a.id]!.dx.compareTo(centers[b.id]!.dx);
+          // One pin per colour on a square (with its number), side by side.
+          String squareOf(LudoBoardTokenView t) =>
+              LudoBoardGeometry.occupancyKey(color: t.color, progress: t.progress, tokenId: t.id, board: board);
+          final squares = <String, Map<LudoColor, List<LudoBoardTokenView>>>{};
+          for (final token in tokens) {
+            if (hidden.contains(token.id)) continue;
+            squares.putIfAbsent(squareOf(token), () => {}).putIfAbsent(token.color, () => []).add(token);
+          }
+
+          /// Where a pin of [color] stands among [colors] on one square.
+          ({Offset center, double scale, bool left}) spotOf(LudoColor color, int progress, int baseIndex, Iterable<LudoColor> colors) {
+            final order = {...colors, color}.toList()..sort((a, b) => a.index.compareTo(b.index));
+            final spot = LudoBoardGeometry.pinSpot(order.indexOf(color), order.length);
+            return (center: centerOf(color, progress, baseIndex) + spot.offset * cell, scale: spot.scale, left: spot.offset.dx < 0);
+          }
+
+          final pins = [
+            for (final square in squares.values)
+              for (final MapEntry(key: color, value: group) in square.entries)
+                // The one that can move speaks for its group: they stand on the
+                // same square, so which of them moves makes no difference.
+                if (group.firstWhere((t) => t.isSelectable, orElse: () => group.firstWhere((t) => t.pending, orElse: () => group.first))
+                    case final token)
+                  (token: token, count: group.length, spot: spotOf(color, token.progress, token.baseIndex, square.keys)),
+          ]..sort((a, b) {
+              // Lower pins in front, so on a shared square every head still shows.
+              final byRow = a.spot.center.dy.compareTo(b.spot.center.dy);
+              return byRow != 0 ? byRow : a.spot.center.dx.compareTo(b.spot.center.dx);
             });
 
-          Widget placed(LudoBoardTokenView token) => _PlacedToken(
+          Widget placed(({LudoBoardTokenView token, int count, ({Offset center, double scale, bool left}) spot}) pin) => _PlacedToken(
                 // Keys keep each token's element attached to the right token,
                 // even when paint order changes.
-                key: ValueKey(token.id),
-                token: token,
-                center: centers[token.id]!,
+                key: ValueKey(pin.token.id),
+                token: pin.token,
+                count: pin.count,
+                countLeft: pin.spot.left,
+                scale: pin.spot.scale,
+                center: pin.spot.center,
                 tokenSize: tokenSize,
-                onColor: _onColor(token),
+                onColor: _onColor(pin.token),
               );
+
+          final crowded = LudoBoardGeometry.pinSpot(0, 3).scale;
+          bool onTop(LudoBoardTokenView token, double scale) => token.isSelectable && scale > crowded;
+
+          // A walk starts from, and lands on, the spot its pin has there.
+          Iterable<LudoColor> colorsAt(LudoColor color, int progress, String tokenId) =>
+              squares[LudoBoardGeometry.occupancyKey(color: color, progress: progress, tokenId: tokenId, board: board)]?.keys ?? const [];
+          ({Offset center, double scale, bool left}) walkSpot(int progress) {
+            final mover = walk!.move.tokenAfter;
+            return spotOf(mover.color, progress, byId[mover.id]?.baseIndex ?? _baseIndex(mover.id), colorsAt(mover.color, progress, mover.id));
+          }
 
           List<Offset> walkCells() {
             final mover = walk!.move.tokenAfter;
             final baseIndex = byId[mover.id]?.baseIndex ?? _baseIndex(mover.id);
             final cells = [for (final progress in walk.path) centerOf(mover.color, progress, baseIndex)];
-            // Land inside the stack it joins, so nothing shifts when the walk ends.
-            final destinationKey = LudoBoardGeometry.occupancyKey(
-              color: mover.color,
-              progress: mover.progress,
-              tokenId: mover.id,
-              board: board,
-            );
-            final sharing = tokens
-                .where((t) =>
-                    t.id != mover.id &&
-                    LudoBoardGeometry.occupancyKey(color: t.color, progress: t.progress, tokenId: t.id, board: board) ==
-                        destinationKey)
-                .length;
-            if (sharing > 0 && mover.progress >= 0 && cells.isNotEmpty) {
-              cells[cells.length - 1] = centerOf(mover.color, mover.progress, baseIndex,
-                  stackIndex: sharing, stackCount: sharing + 1);
+            if (cells.isNotEmpty) {
+              cells.first = walkSpot(walk.path.first).center;
+              cells.last = walkSpot(walk.path.last).center;
             }
             return cells;
           }
 
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.35 : 0.12),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            // Only the painted board is clipped; pin heads on the edge rows may
-            // rise above it.
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // Static board, isolated so token/timer rebuilds skip this layer.
-                Positioned.fill(
-                  child: ClipRRect(
+          // A hit token flies from where it stood beside the others.
+          ({Offset center, double scale, bool left}) hitSpot(LudoBoardTokenView victim) =>
+              spotOf(victim.color, victim.progress, victim.baseIndex, colorsAt(victim.color, victim.progress, victim.id));
+
+          // Only the painted board is clipped; pin heads on the edge rows may
+          // rise above it.
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Static board, isolated so token/timer rebuilds skip this layer.
+              Positioned(
+                left: 0,
+                top: top.dy,
+                width: size,
+                height: size,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    child: RepaintBoundary(
-                      child: RotatedBox(
-                        quarterTurns: orientation.quarterTurns,
-                        child: const CustomPaint(painter: LudoBoardPainter()),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.35 : 0.12),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onBoardTap,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: RepaintBoundary(
+                        child: RotatedBox(
+                          quarterTurns: orientation.quarterTurns,
+                          child: const CustomPaint(painter: LudoBoardPainter()),
+                        ),
                       ),
                     ),
                   ),
                 ),
-                Positioned.fill(
-                  child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onBoardTap),
+              ),
+              // Movable pins on top, so they always show. On a square with 3 or 4
+              // colours each keeps its row, or its ring would cover the head in
+              // front of it. Idle pins take no taps, so they never block one.
+              for (final pin in pins)
+                if (!onTop(pin.token, pin.spot.scale)) placed(pin),
+              for (final pin in pins)
+                if (onTop(pin.token, pin.spot.scale)) placed(pin),
+              if (capture != null)
+                for (final (index, id) in capture.tokenIds.indexed)
+                  if (byId[id] case final victim?)
+                    _CaptureFlight(
+                      key: ValueKey('capture-${capture.sequence}-$id'),
+                      token: victim,
+                      from: hitSpot(victim).center,
+                      fromScale: hitSpot(victim).scale,
+                      to: centerOf(victim.color, -1, victim.baseIndex),
+                      duration: capture.duration,
+                      tokenSize: tokenSize,
+                      lift: cell * 0.9,
+                      // One report per scene, from the last flight.
+                      onCompleted: index == capture.tokenIds.length - 1 ? capture.onCompleted : null,
+                    ),
+              if (walk != null)
+                _WalkingToken(
+                  key: ValueKey('move-${walk.sequence}'),
+                  token: walk.move.tokenAfter,
+                  baseIndex: byId[walk.move.tokenId]?.baseIndex ?? _baseIndex(walk.move.tokenId),
+                  cells: walkCells(),
+                  startScale: walk.path.isEmpty ? 1 : walkSpot(walk.path.first).scale,
+                  endScale: walk.path.isEmpty ? 1 : walkSpot(walk.path.last).scale,
+                  duration: walk.duration,
+                  tokenSize: tokenSize,
+                  lift: cell * 0.38,
+                  onStep: walk.onStep,
+                  onCompleted: walk.onCompleted,
                 ),
-                // Paint order = touch priority: idle tokens, then previews, then
-                // movable tokens on top, so the glowing token always gets the tap.
-                for (final token in ordered)
-                  if (!token.isSelectable && !hidden.contains(token.id)) placed(token),
-                for (final ghost in ghosts)
-                  _Ghost(
-                    key: ValueKey('ghost-${ghost.tokenId}'),
-                    ghost: ghost,
-                    center: centerOf(ghost.color, ghost.toProgress, 0),
-                    tokenSize: tokenSize,
-                  ),
-                for (final token in ordered)
-                  if (token.isSelectable && !hidden.contains(token.id)) placed(token),
-                if (capture != null)
-                  for (final (index, id) in capture.tokenIds.indexed)
-                    if (byId[id] case final victim?)
-                      _CaptureFlight(
-                        key: ValueKey('capture-${capture.sequence}-$id'),
-                        token: victim,
-                        from: centerOf(victim.color, victim.progress, victim.baseIndex,
-                            stackIndex: victim.stackIndex, stackCount: victim.stackCount),
-                        to: centerOf(victim.color, -1, victim.baseIndex),
-                        duration: capture.duration,
-                        tokenSize: tokenSize,
-                        lift: cell * 0.9,
-                        // One report per scene, from the last flight.
-                        onCompleted: index == capture.tokenIds.length - 1 ? capture.onCompleted : null,
-                      ),
-                if (walk != null)
-                  _WalkingToken(
-                    key: ValueKey('move-${walk.sequence}'),
-                    token: walk.move.tokenAfter,
-                    baseIndex: byId[walk.move.tokenId]?.baseIndex ?? _baseIndex(walk.move.tokenId),
-                    cells: walkCells(),
-                    duration: walk.duration,
-                    tokenSize: tokenSize,
-                    lift: cell * 0.38,
-                    onStep: walk.onStep,
-                    onCompleted: walk.onCompleted,
-                  ),
-              ],
-            ),
+            ],
           );
         },
       ),
@@ -252,70 +279,29 @@ class LudoBoard extends StatelessWidget {
   }
 }
 
-/// Faint pin where a legal token would land, with a ⚔ (capture) or ★ (safe)
-/// badge. Tapping it moves that token, like tapping the token itself.
-class _Ghost extends StatelessWidget {
-  const _Ghost({super.key, required this.ghost, required this.center, required this.tokenSize});
-  final LudoGhostView ghost;
-  final Offset center;
-  final double tokenSize;
-
-  @override
-  Widget build(BuildContext context) {
-    final badge = ghost.captures ? '⚔' : (ghost.safe ? '★' : null);
-    return Positioned(
-      left: center.dx - tokenSize / 2,
-      top: center.dy - tokenSize * LudoBoard.pinAnchor,
-      width: tokenSize,
-      height: tokenSize,
-      child: Semantics(
-        button: ghost.onTap != null,
-        label: [context.l10n.boardMoveHere(ghost.tokenId), if (ghost.captures) context.l10n.boardCaptures, if (ghost.safe) context.l10n.boardSafeSquare].join(', '),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: ghost.onTap,
-          // The visuals are decorative; the label above says what tapping does.
-          child: ExcludeSemantics(
-              child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Opacity(
-                opacity: 0.42,
-                child: IgnorePointer(child: LudoTokenPiece(color: ghost.color, size: tokenSize, baseIndex: 0)),
-              ),
-              if (badge != null)
-                Positioned(
-                  right: -tokenSize * 0.1,
-                  top: -tokenSize * 0.05,
-                  child: Container(
-                    padding: EdgeInsets.all(tokenSize * 0.05),
-                    decoration: BoxDecoration(
-                      color: ghost.captures ? const Color(0xFFE53935) : const Color(0xFFFFC83D),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
-                    ),
-                    child: Text(badge, style: TextStyle(fontSize: tokenSize * 0.28, color: Colors.white, height: 1)),
-                  ),
-                ),
-            ],
-          )),
-        ),
-      ),
-    );
-  }
-}
-
 class _PlacedToken extends StatelessWidget {
-  const _PlacedToken({super.key, required this.token, required this.center, required this.tokenSize, required this.onColor});
+  const _PlacedToken({
+    super.key,
+    required this.token,
+    required this.count,
+    required this.countLeft,
+    required this.scale,
+    required this.center,
+    required this.tokenSize,
+    required this.onColor,
+  });
 
   final LudoBoardTokenView token;
+  final int count;
+  final bool countLeft;
+  final double scale;
   final Offset center;
   final double tokenSize;
   final bool onColor;
 
   @override
   Widget build(BuildContext context) {
-    // Movable tokens are the same size, in a bigger box (touch target).
+    // Movable tokens stand in a bigger box (touch target), whatever their size.
     final box = token.isSelectable ? math.max(tokenSize, LudoBoard.minHit) : tokenSize;
     final grow = (box - tokenSize) / 2;
     return AnimatedPositioned(
@@ -336,7 +322,9 @@ class _PlacedToken extends StatelessWidget {
         pending: token.pending,
         finished: token.finished,
         onColor: onColor,
-        sharing: token.stackCount > 1 && token.progress >= 0,
+        scale: scale,
+        count: count,
+        countLeft: countLeft,
         onTap: token.onTap,
       ),
     );
@@ -350,6 +338,8 @@ class _WalkingToken extends StatefulWidget {
     required this.token,
     required this.baseIndex,
     required this.cells,
+    required this.startScale,
+    required this.endScale,
     required this.duration,
     required this.tokenSize,
     required this.lift,
@@ -360,6 +350,10 @@ class _WalkingToken extends StatefulWidget {
   final LudoToken token;
   final int baseIndex;
   final List<Offset> cells;
+
+  /// Smaller where it leaves, or joins, other colours on a square.
+  final double startScale;
+  final double endScale;
   final Duration duration;
   final double tokenSize;
   final double lift;
@@ -429,13 +423,15 @@ class _WalkingTokenState extends State<_WalkingToken> with SingleTickerProviderS
         final from = cells[index];
         final to = cells[math.min(index + 1, cells.length - 1)];
         final arc = math.sin(math.pi * f);
+        final grown = index == 0 ? widget.startScale + (1 - widget.startScale) * f : 1.0;
+        final shrunk = index == hops - 1 || hops == 0 ? 1 + (widget.endScale - 1) * f : 1.0;
         final center = Offset.lerp(from, to, Curves.easeInOut.transform(f))! - Offset(0, widget.lift * arc);
         return Positioned(
           left: center.dx - widget.tokenSize / 2,
           top: center.dy - widget.tokenSize * LudoBoard.pinAnchor,
           width: widget.tokenSize,
           height: widget.tokenSize,
-          child: child!,
+          child: Transform.scale(scale: math.min(grown, shrunk), alignment: LudoTokenPiece.tipAlignment, child: child),
         );
       },
       child: IgnorePointer(
@@ -460,6 +456,7 @@ class _CaptureFlight extends StatefulWidget {
     super.key,
     required this.token,
     required this.from,
+    required this.fromScale,
     required this.to,
     required this.duration,
     required this.tokenSize,
@@ -469,6 +466,7 @@ class _CaptureFlight extends StatefulWidget {
 
   final LudoBoardTokenView token;
   final Offset from;
+  final double fromScale;
   final Offset to;
   final Duration duration;
   final double tokenSize;
@@ -587,7 +585,11 @@ class _CaptureFlightState extends State<_CaptureFlight> with SingleTickerProvide
           child: CustomPaint(
             painter: _DizzyStars(turn: value * 2.6, opacity: stars, front: false),
             foregroundPainter: _DizzyStars(turn: value * 2.6, opacity: stars, front: true, burst: calm ? 1 : hit),
-            child: piece,
+            child: Transform.scale(
+              scale: widget.fromScale + (1 - widget.fromScale) * hit,
+              alignment: LudoTokenPiece.tipAlignment,
+              child: piece,
+            ),
           ),
         );
       },

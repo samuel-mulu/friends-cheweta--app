@@ -60,6 +60,7 @@ class DamaPresenter {
         'NO_PIECES' => iWon ? appL10n.damaYouTookAll : appL10n.damaAllTaken,
         'NO_MOVES' => iWon ? appL10n.damaNoMoveThem(opponentName()) : appL10n.damaNoMoveYou,
         'RESIGN' => iWon ? appL10n.damaResignedThem(opponentName()) : appL10n.damaResignedYou,
+        'DRAW_AGREED' => appL10n.damaDrawAgreed,
         'DRAW_RULE' => appL10n.damaDrawRule,
         _ => appL10n.matchFinished,
       };
@@ -93,7 +94,34 @@ class DamaPresenter {
   /// Moves left for each player before the draw, as the badge counts them.
   int get movesEachBeforeDraw => (pliesBeforeDraw + 1) ~/ 2;
 
-  /// The countdown is shown for the last 5 moves each. At 0 the game only goes on
+  /// 6 pieces or less in all and a king on both sides: a draw can be offered at
+  /// once (the server's rule).
+  bool get _smallEnding =>
+      game.drawByAgreement &&
+      game.countPieces(DamaColor.light) + game.countPieces(DamaColor.dark) <= 6 &&
+      game.board.contains('L') &&
+      game.board.contains('D');
+
+  /// The countdown is shown for the last 10 moves each, and in a small ending. At 0 the game only goes on
   /// because the player to move has a capture, so there is nothing to count.
-  bool get showDrawCountdown => !game.finished && pliesBeforeDraw > 0 && pliesBeforeDraw <= 10;
+  bool get showDrawCountdown => !game.finished && pliesBeforeDraw > 0 && (pliesBeforeDraw <= 20 || _smallEnding);
+
+  DamaDrawOffer? get _openOffer => switch (game.drawOffer) {
+        final offer? when !game.finished && DateTime.now().isBefore(offer.expiresAt) => offer,
+        _ => null,
+      };
+
+  /// The opponent's draw offer, waiting for my answer.
+  DamaDrawOffer? get drawOfferToMe => _openOffer?.by == me ? null : _openOffer;
+
+  /// My own offer is waiting for theirs.
+  bool get drawOffered => _openOffer?.by == me && me != null;
+
+  /// I may offer a draw: while the countdown shows, 3 times a game at most and
+  /// 3 of my moves apart (the server's rule). On either turn.
+  bool get canOfferDraw {
+    if (!game.drawByAgreement || !showDrawCountdown || _openOffer != null) return false;
+    final made = game.drawOffers[me];
+    return made == null || (made.count < 3 && game.plyCount - made.ply >= 6);
+  }
 }

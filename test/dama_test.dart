@@ -14,6 +14,7 @@ import 'package:friends_game_app/features/dama/presentation/dama_presenter.dart'
 import 'package:friends_game_app/features/dama/presentation/screens/dama_match_screen.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_board.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_paint.dart';
+import 'package:friends_game_app/features/match/presentation/match_info.dart';
 import 'support/fake_socket.dart';
 
 /// "c3" → square (a1 = 0).
@@ -45,6 +46,7 @@ Map<String, dynamic> snapshotAck({
   String? rules,
   DateTime? turnEndsAt,
   bool claimOpen = false,
+  Map<String, dynamic> extra = const {},
 }) =>
     {
       'ok': true,
@@ -68,6 +70,7 @@ Map<String, dynamic> snapshotAck({
           'winnerOrder': [],
           'result': null,
           'finishReason': null,
+          ...extra,
         },
       },
       'timing': {'version': version, 'playerId': current, 'turnEndsAt': turnEndsAt?.toIso8601String(), 'strikes': {}, 'maxStrikes': 3},
@@ -155,11 +158,11 @@ void main() {
     DamaGame game(Map<String, dynamic> extra) => DamaGame.fromJson({...(snapshotAck()['state'] as Map)['game'] as Map, ...extra});
     DamaPresenter view(DamaGame game) => DamaPresenter(match: DamaMatchViewState(game: game), me: 'me');
 
-    test('counts to the server limit, for the last 10 moves only', () {
-      expect(view(game({'drawLimit': 30, 'pliesSinceProgress': 19})).showDrawCountdown, isFalse);
-      final late = view(game({'drawLimit': 30, 'pliesSinceProgress': 20}));
+    test('counts to the server limit, for the last 10 moves each', () {
+      expect(view(game({'drawLimit': 26, 'pliesSinceProgress': 5})).showDrawCountdown, isFalse);
+      final late = view(game({'drawLimit': 26, 'pliesSinceProgress': 6}));
       expect(late.showDrawCountdown, isTrue);
-      expect(late.pliesBeforeDraw, 10);
+      expect(late.movesEachBeforeDraw, 10);
       expect([for (final p in [20, 21, 22, 28, 29]) view(game({'drawLimit': 30, 'pliesSinceProgress': p})).movesEachBeforeDraw], [5, 5, 4, 1, 1]);
       // The limit is reached but a capture is waiting: nothing to count.
       expect(view(game({'drawLimit': 0, 'pliesSinceProgress': 0})).showDrawCountdown, isFalse);
@@ -175,6 +178,53 @@ void main() {
       final before = game({'drawLimit': 30});
       expect(reduceDamaEvent(before, moved({'drawLimit': 10}), 1).drawLimit, 10);
       expect(reduceDamaEvent(before, moved({}), 1).drawLimit, 30);
+    });
+  });
+
+  group('draw by agreement', () {
+    DamaGame game(Map<String, dynamic> extra) => DamaGame.fromJson({
+          ...(snapshotAck()['state'] as Map)['game'] as Map, 'drawRules': 2, 'drawLimit': 26, 'pliesSinceProgress': 6, 'plyCount': 40, ...extra, //
+        });
+    DamaPresenter view(DamaGame game) => DamaPresenter(match: DamaMatchViewState(game: game), me: 'me');
+    RealtimeEvent event(String name, Map<String, dynamic> data) => RealtimeEvent(name: name, payload: {'data': data});
+    Map<String, dynamic> made(int count, int ply) => {'drawOffers': {'me': {'count': count, 'ply': ply}}};
+
+    test('can be offered from 10 moves each, on either turn, 3 times, 3 own moves apart', () {
+      expect(view(game({})).canOfferDraw, isTrue);
+      expect(view(game({'currentPlayerId': 'opp'})).canOfferDraw, isTrue);
+      expect(view(game({'pliesSinceProgress': 5})).canOfferDraw, isFalse);
+      expect(view(game({'drawRules': null})).canOfferDraw, isFalse, reason: 'a match from before');
+      expect(view(game(made(1, 35))).canOfferDraw, isFalse);
+      expect(view(game(made(1, 34))).canOfferDraw, isTrue);
+      expect(view(game(made(3, 10))).canOfferDraw, isFalse);
+    });
+
+    test('can be offered at once in a small ending with a king on both sides', () {
+      final small = {'pliesSinceProgress': 0, 'board': boardWith({'a1': 'L', 'c1': 'L', 'h8': 'D'})};
+      expect(view(game(small)).canOfferDraw, isTrue);
+      expect(view(game(small)).movesEachBeforeDraw, 13);
+      expect(view(game({...small, 'board': boardWith({'a1': 'L', 'c1': 'L', 'f8': 'd'})})).canOfferDraw, isFalse);
+      expect(view(game({...small, 'drawRules': null})).showDrawCountdown, isFalse);
+    });
+
+    test('an offer never counts as a new board; a move by the other player ends it', () {
+      final offered = reduceDamaEvent(game({}), event('dama:draw_offered', {'playerId': 'opp'}), 1);
+      expect((offered.version, offered.boardVersion), (1, 0));
+      expect(view(offered).drawOfferToMe?.by, 'opp');
+      expect(view(offered).canOfferDraw, isFalse);
+      final king = offered.copyWith(board: boardWith({'a1': 'L', 'h8': 'D'}));
+      final moved = reduceDamaEvent(king, event('dama:piece_moved', {'playerId': 'me', 'move': moveJson(mv(['a1', 'b2']))}), 2);
+      expect((moved.drawOffer, moved.boardVersion), (null, 2));
+      final theirs = reduceDamaEvent(
+          king.copyWith(currentPlayerId: 'opp'), event('dama:piece_moved', {'playerId': 'opp', 'move': moveJson(mv(['h8', 'g7']))}), 2);
+      expect(theirs.drawOffer?.by, 'opp');
+      expect(reduceDamaEvent(offered, event('dama:draw_declined', {'playerId': 'me'}), 2).drawOffer, isNull);
+    });
+
+    test('a wrong phone clock never keeps an offer open for long', () {
+      final far = DateTime.now().add(const Duration(hours: 2)).millisecondsSinceEpoch;
+      final offer = game({'drawOffer': {'by': 'opp', 'version': 0, 'expiresAtMs': far}}).drawOffer!;
+      expect(offer.expiresAt.difference(DateTime.now()), lessThanOrEqualTo(DamaDrawOffer.open));
     });
   });
 
@@ -316,6 +366,7 @@ void main() {
         authControllerProvider.overrideWith(SignedInAs.new),
         matchChatControllerProvider.overrideWith(_QuietChat.new),
         gameSoundServiceProvider.overrideWithValue(GameSoundService(null)),
+        matchTermsProvider.overrideWith((ref, id) async => const MatchTerms(practice: false, stakeMinor: 10000, feeBps: 500, players: 2)),
       ],
       child: const MaterialApp(home: DamaMatchScreen(matchId: 'm1')),
     ));
@@ -351,7 +402,7 @@ void _freeCaptureScreen() {
   ];
   final board = boardWith({'c3': 'l', 'd4': 'd', 'f6': 'd', 'h8': 'd'});
 
-  Future<(FakeSocket, List<List<int>>)> open(WidgetTester tester, {DateTime? endsAt, bool refuseFirst = false, String rules = 'DAMA_ET_FREE_V1'}) async {
+  Future<(FakeSocket, List<List<int>>)> open(WidgetTester tester, {DateTime? endsAt, bool refuseFirst = false, String rules = 'DAMA_ET_FREE_V1', Map<String, dynamic> extra = const {}}) async {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -362,7 +413,7 @@ void _freeCaptureScreen() {
         sent.add(List<int>.from(payload['path'] as List));
         if (refuseFirst && sent.length == 1) return {'ok': false, 'code': 'RATE_LIMITED', 'message': 'no'};
       }
-      return event == 'dama:join' ? snapshotAck(legal: legal, board: board, rules: rules, turnEndsAt: endsAt, claimOpen: true) : {'ok': true};
+      return event == 'dama:join' ? snapshotAck(legal: legal, board: board, rules: rules, turnEndsAt: endsAt, claimOpen: true, extra: extra) : {'ok': true};
     };
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -370,6 +421,7 @@ void _freeCaptureScreen() {
         authControllerProvider.overrideWith(SignedInAs.new),
         matchChatControllerProvider.overrideWith(_QuietChat.new),
         gameSoundServiceProvider.overrideWithValue(GameSoundService(null)),
+        matchTermsProvider.overrideWith((ref, id) async => const MatchTerms(practice: false, stakeMinor: 10000, feeBps: 500, players: 2)),
       ],
       child: const MaterialApp(home: DamaMatchScreen(matchId: 'm1')),
     ));
@@ -549,6 +601,63 @@ void _freeCaptureScreen() {
     await tap(tester, 'c3');
     expect(shown(tester).selection.from, sq('c3'));
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  final Map<String, dynamic> agreed = {'drawRules': 2, 'drawLimit': 26, 'pliesSinceProgress': 8, 'plyCount': 40, 'boardVersion': 0, 'drawOffers': {}};
+
+  testWidgets('a draw offer: asked first, sent, refused; then theirs is accepted', (tester) async {
+    final (socket, _) = await open(tester, extra: agreed);
+    final sent = <String>[];
+    final answer = socket.reply;
+    socket.reply = (event, payload) {
+      if (event.startsWith('dama:draw')) sent.add(event);
+      return answer(event, payload);
+    };
+    final before = tester.getRect(find.byType(DamaBoard));
+    await tester.tap(find.text('Draw?'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('Each player gets back 95 ETB of 100 ETB.'), findsOneWidget);
+    expect(sent, isEmpty);
+    await tester.tap(find.text('Offer draw'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(sent, ['dama:draw_offer']);
+
+    socket.push('dama:draw_offered', {'playerId': 'me'}, matchId: 'm1', version: 1);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Offered…'), findsOneWidget);
+    socket.push('dama:draw_declined', {'playerId': 'opp'}, matchId: 'm1', version: 2);
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('said no. Play on.'), findsOneWidget);
+    expect(find.text('Draw?'), findsNothing); // not again so soon
+
+    socket.push('dama:draw_offered', {'playerId': 'opp'}, matchId: 'm1', version: 3);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('You get back 95 ETB'), findsOneWidget);
+    expect(tester.getRect(find.byType(DamaBoard)), before); // the board stays put
+    await tester.tap(find.text('Accept'));
+    await tester.pump();
+    expect(sent.last, 'dama:draw_accept');
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 11));
+  });
+
+  testWidgets('an offer in the middle of a multi-capture leaves it open, and runs out by itself', (tester) async {
+    final (socket, sent) = await open(tester, extra: agreed);
+    await tap(tester, 'c3');
+    await tap(tester, 'e5');
+    socket.push('dama:draw_offered', {'playerId': 'opp'}, matchId: 'm1', version: 1);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Accept'), findsOneWidget);
+    expect(shown(tester).pending, legal[0]);
+    await tap(tester, 'g7');
+    expect(sent, [
+      [sq('c3'), sq('e5'), sq('g7')],
+    ]);
+    await tester.pump(const Duration(seconds: 11));
   });
 }
 

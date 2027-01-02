@@ -47,6 +47,7 @@ class DamaMatchViewState {
     this.turnSeconds = 40,
     this.autoPlayNotice,
     this.claimNotice,
+    this.drawRefused = 0,
   });
 
   final String? matchId;
@@ -65,6 +66,9 @@ class DamaMatchViewState {
   final int turnSeconds;
   final DamaAutoPlayNotice? autoPlayNotice;
   final DamaClaimNotice? claimNotice;
+
+  /// How many of the draws offered here got a "no" (the UI says each once).
+  final int drawRefused;
 
   DamaParticipant? participant(String? userId) {
     for (final p in participants) {
@@ -89,6 +93,7 @@ class DamaMatchViewState {
     int? turnSeconds,
     DamaAutoPlayNotice? autoPlayNotice,
     DamaClaimNotice? claimNotice,
+    int? drawRefused,
   }) =>
       DamaMatchViewState(
         matchId: matchId,
@@ -105,6 +110,7 @@ class DamaMatchViewState {
         turnSeconds: turnSeconds ?? this.turnSeconds,
         autoPlayNotice: autoPlayNotice ?? this.autoPlayNotice,
         claimNotice: claimNotice ?? this.claimNotice,
+        drawRefused: drawRefused ?? this.drawRefused,
       );
 }
 
@@ -167,6 +173,10 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
 
   /// Say the piece on [square] missed a capture (የረሳ ይበላል).
   Future<bool> claim(int square) => _command('dama:claim', {'square': square});
+  Future<bool> offerDraw() => _command('dama:draw_offer', const {});
+
+  /// Answer the opponent's draw offer.
+  Future<bool> answerDraw({required bool accept}) => _command(accept ? 'dama:draw_accept' : 'dama:draw_decline', const {});
   Future<bool> resign() => _command('dama:resign', const {});
 
   Future<bool> _command(String event, Map<String, dynamic> extra) async {
@@ -272,7 +282,15 @@ class DamaMatchController extends Notifier<DamaMatchViewState> {
           )
         : null;
     // A claim is part of the same turn: the clock runs on.
-    state = state.copyWith(claimNotice: notice, game: next, legalMoves: legal, timing: timing, clearPending: true, clearError: true);
+    state = state.copyWith(
+      claimNotice: notice,
+      drawRefused: event.name == 'dama:draw_declined' ? state.drawRefused + 1 : null,
+      game: next,
+      legalMoves: legal,
+      timing: timing,
+      clearPending: true,
+      clearError: true,
+    );
   }
 
   void _applySnapshot(Map<String, dynamic> ack) {
@@ -317,6 +335,8 @@ String damaErrorMessage(Map<String, dynamic> ack) => switch (ack['code']?.toStri
       'ILLEGAL_DAMA_MOVE' => appL10n.damaIllegalMove,
       'DAMA_CLAIM_CLOSED' => appL10n.damaClaimUsed,
       'DAMA_CLAIM_NOT_A_PIECE' => appL10n.damaClaimHint,
+      'DAMA_DRAW_NOT_AVAILABLE' || 'DAMA_DRAW_TOO_MANY' => appL10n.damaDrawNotNow,
+      'DAMA_DRAW_OFFER_GONE' => appL10n.damaDrawGone,
       'MATCH_VERSION_CONFLICT' => appL10n.damaBoardChanged,
       'MATCH_ROOM_NOT_JOINED' => appL10n.matchRejoining,
       'MATCH_NOT_PLAYING' => appL10n.matchEnded,

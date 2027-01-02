@@ -91,6 +91,26 @@ class DamaPlayer {
   final DamaColor color;
 }
 
+/// A draw one player offered, open until [expiresAt] (this phone's clock).
+class DamaDrawOffer {
+  const DamaDrawOffer({required this.by, required this.version, required this.expiresAt});
+  final String by;
+  final int version;
+  final DateTime expiresAt;
+
+  /// How long the server keeps an offer open.
+  static const open = Duration(seconds: 10);
+
+  static DamaDrawOffer? fromJson(Object? raw) {
+    if (raw is! Map || raw['by'] == null) return null;
+    final now = DateTime.now();
+    final end = DateTime.fromMillisecondsSinceEpoch(_int(raw['expiresAtMs']));
+    // The phone's clock may be wrong: never longer than an offer lasts.
+    final latest = now.add(open);
+    return DamaDrawOffer(by: raw['by'].toString(), version: _int(raw['version']), expiresAt: end.isAfter(latest) ? latest : end);
+  }
+}
+
 class DamaGame {
   const DamaGame({
     required this.matchId,
@@ -108,7 +128,22 @@ class DamaGame {
     this.finishReason,
     this.variant = GameVariants.damaClassic,
     this.claimOpen = false,
-  });
+    this.drawByAgreement = false,
+    this.drawOffer,
+    this.drawOffers = const {},
+    int? boardVersion,
+  }) : boardVersion = boardVersion ?? version;
+
+  /// Players may agree on a draw (matches from before can't).
+  final bool drawByAgreement;
+  final DamaDrawOffer? drawOffer;
+
+  /// Offers each player made, and the ply of their last one.
+  final Map<String, ({int count, int ply})> drawOffers;
+
+  /// The version that last changed the turn or the board: a draw offer or its
+  /// answer doesn't, so it never disturbs a move being picked.
+  final int boardVersion;
 
   /// እግረኛ or ታንከኛ (from the match's rules version; older matches are ታንከኛ).
   final GameVariant variant;
@@ -137,7 +172,7 @@ class DamaGame {
   /// WIN | DRAW once finished.
   final String? result;
 
-  /// NO_PIECES | NO_MOVES | RESIGN | DRAW_RULE once finished.
+  /// NO_PIECES | NO_MOVES | RESIGN | DRAW_RULE | DRAW_AGREED once finished.
   final String? finishReason;
 
   bool get isDraw => result == 'DRAW';
@@ -191,6 +226,14 @@ class DamaGame {
       finishReason: _optional(json['finishReason']),
       variant: GameVariants.resolve('DAMA', _optional(json['rulesVersion']))!,
       claimOpen: json['claimOpen'] == true,
+      drawByAgreement: _int(json['drawRules']) >= 2,
+      drawOffer: DamaDrawOffer.fromJson(json['drawOffer']),
+      drawOffers: {
+        if (json['drawOffers'] case final Map offers)
+          for (final MapEntry(:key, :value) in offers.entries)
+            if (value is Map) key.toString(): (count: _int(value['count']), ply: _int(value['ply'])),
+      },
+      boardVersion: json['boardVersion'] == null ? null : _int(json['boardVersion']),
     );
   }
 
@@ -208,6 +251,10 @@ class DamaGame {
     String? result,
     String? finishReason,
     bool? claimOpen,
+    DamaDrawOffer? drawOffer,
+    bool clearDrawOffer = false,
+    Map<String, ({int count, int ply})>? drawOffers,
+    bool sameBoard = false,
   }) =>
       DamaGame(
         matchId: matchId,
@@ -225,6 +272,11 @@ class DamaGame {
         finishReason: finishReason ?? this.finishReason,
         variant: variant,
         claimOpen: claimOpen ?? this.claimOpen,
+        drawByAgreement: drawByAgreement,
+        drawOffer: clearDrawOffer ? null : drawOffer ?? this.drawOffer,
+        drawOffers: drawOffers ?? this.drawOffers,
+        // Every other event is about the board or the turn.
+        boardVersion: sameBoard || version == null ? boardVersion : version,
       );
 }
 

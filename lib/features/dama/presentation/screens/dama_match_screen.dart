@@ -1,3 +1,4 @@
+import 'package:friends_game_app/core/device/app_return.dart';
 import 'package:friends_game_app/features/match/presentation/match_info.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'package:friends_game_app/features/dama/domain/dama_models.dart';
 import 'package:friends_game_app/features/dama/presentation/dama_presenter.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_board.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_claim.dart';
+import 'package:friends_game_app/features/dama/presentation/widgets/dama_draw.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_paint.dart';
 import 'package:friends_game_app/features/dama/presentation/widgets/dama_seat.dart';
 import 'package:friends_game_app/features/game_hub/domain/game_variant.dart';
@@ -83,6 +85,11 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
   String? _claimText;
   Timer? _claimTextTimer;
 
+  /// Takes an unanswered draw offer off the screen.
+  Timer? _offerTimer;
+  int? _offerVersion;
+  String? _offerBy;
+
   @override
   void initState() {
     super.initState();
@@ -97,9 +104,11 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     Future.microtask(() => _voice.attach(widget.matchId));
   }
 
+  final _appReturn = AppReturn();
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(ref.read(damaMatchControllerProvider.notifier).recover());
+    if (_appReturn.update(state)) unawaited(ref.read(damaMatchControllerProvider.notifier).recover());
   }
 
   /// Connection bars for every player (stopped when the screen goes).
@@ -116,6 +125,7 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     _celebrationTimer?.cancel();
     _nudgeTimer?.cancel();
     _claimTextTimer?.cancel();
+    _offerTimer?.cancel();
     _chainTimer?.cancel();
     _chainFreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -284,6 +294,10 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
   void _onGameChanged(DamaGame? previous, DamaGame? next) {
     if (previous == null || next == null || next.version <= previous.version) return;
     final me = ref.read(authControllerProvider).user?.id;
+    if (next.drawOffer case final offer? when offer.by != me && offer.version != previous.drawOffer?.version) {
+      _play(GameSound.safe, volume: 0.7);
+      _haptic(HapticFeedback.mediumImpact);
+    }
     final moved = next.lastMove != null && next.lastMove != previous.lastMove;
     if (moved) {
       final mover = previous.pieceAt(next.lastMove!.from);
@@ -311,6 +325,18 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     } else if (next.currentPlayerId == me && previous.currentPlayerId != me) {
       _play(GameSound.yourTurn, volume: 0.7);
     }
+  }
+
+  Future<void> _offerDraw(DamaPresenter view) async {
+    final terms = ref.read(matchTermsProvider(widget.matchId)).valueOrNull;
+    if (!await confirmDrawOffer(context, name: view.opponentName(), terms: terms) || !mounted) return;
+    _haptic(HapticFeedback.lightImpact);
+    await ref.read(damaMatchControllerProvider.notifier).offerDraw();
+  }
+
+  void _answerDraw(bool accept) {
+    _haptic(HapticFeedback.lightImpact);
+    unawaited(ref.read(damaMatchControllerProvider.notifier).answerDraw(accept: accept));
   }
 
   void _endCelebration() {
@@ -351,6 +377,19 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     ref.listen(damaMatchControllerProvider.select((s) => s.claimNotice), (previous, next) {
       if (next != null && next.seq != previous?.seq) _onClaimAnswer(next);
     });
+    ref.listen(damaMatchControllerProvider.select((s) => s.drawRefused), (previous, next) {
+      final before = ref.read(damaMatchControllerProvider);
+      final me = ref.read(authControllerProvider).user?.id;
+      // Mine was refused (the one who refused knows).
+      if (next <= (previous ?? 0) || _offerBy != me) return;
+      final other = before.game?.players.where((p) => p.userId != me).firstOrNull;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(context.l10n.damaDrawRefused(before.participant(other?.userId)?.shortName ?? context.l10n.opponent)),
+          duration: const Duration(seconds: 3),
+        ));
+    });
     ref.listen(matchReactionsProvider, (previous, next) {
       final me = ref.read(authControllerProvider).user?.id;
       if (next.entries.any((e) => e.key != me && previous?[e.key]?.seq != e.value.seq)) _play(GameSound.safe, volume: 0.45);
@@ -371,9 +410,9 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
     final game = view.game;
 
     // A selection only lives as long as the legal moves it was made from.
-    final newTurn = _selectionVersion != game.version;
+    final newTurn = _selectionVersion != game.boardVersion;
     if (newTurn) {
-      _selectionVersion = game.version;
+      _selectionVersion = game.boardVersion;
       _sent = null;
       _claimTarget = null;
       _chainTimer?.cancel();
@@ -384,6 +423,20 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
       // An open multi-capture outlives a resync of the same turn.
       if (newTurn || !view.freeCapture || _selection.steps.isEmpty) _selection = DamaSelection.none;
     }
+    if (game.drawOffer case final offer? when offer.version != _offerVersion) {
+      _offerVersion = offer.version;
+      _offerBy = offer.by;
+      _offerTimer?.cancel();
+      _offerTimer = Timer(offer.expiresAt.difference(DateTime.now()) + const Duration(milliseconds: 50), () {
+        if (mounted) setState(() {});
+      });
+    }
+    // Loaded before the offer, so it can say what each player gets back.
+    final terms = game.drawByAgreement && (view.showDrawCountdown || game.drawOffer != null)
+        ? ref.watch(matchTermsProvider(widget.matchId)).valueOrNull
+        : null;
+    final offer = view.drawOfferToMe;
+    final canAnswer = view.connected && match.pendingCommandId == null && !match.recovering;
     final chain = view.freeCapture && view.isMyTurn ? DamaPicker.chain(match.legalMoves, _selection) : null;
 
     DamaSeat seat(String? userId, {required bool isMe}) {
@@ -438,6 +491,10 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
             onTap: () => showDamaRules(context, variant: game.variant),
             child: _DrawBadge(moves: view.movesEachBeforeDraw),
           ),
+          if (view.canOfferDraw || view.drawOffered) ...[
+            const SizedBox(width: 8),
+            DamaDrawButton(onTap: view.drawOffered ? null : () => _offerDraw(view)),
+          ],
         ],
       ]),
     );
@@ -478,23 +535,30 @@ class _DamaMatchScreenState extends ConsumerState<DamaMatchScreen> with WidgetsB
                     tags,
                     const SizedBox(height: 4),
                     seat(view.opponentId, isMe: false),
-                    const SizedBox(height: 12),
-                    if (view.freeCapture)
-                      // One height whatever it says: the board stays put.
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: Center(
-                          heightFactor: 1,
-                          child: chain != null
-                              ? DamaClaimMessage(text: context.l10n.damaChainMore(chain.captured.length))
-                              : claimText != null && !game.finished
-                              ? DamaClaimMessage(text: claimText)
-                              : banner,
-                        ),
-                      )
-                    else
-                      banner,
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
+                    // One height whatever it says: the board stays put.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 62),
+                      child: Center(
+                        heightFactor: 1,
+                        child: offer != null
+                            ? DamaDrawOfferBar(
+                                key: ValueKey(offer.version),
+                                name: view.opponentName(),
+                                terms: terms,
+                                expiresAt: offer.expiresAt,
+                                longest: DamaDrawOffer.open,
+                                onAccept: canAnswer ? () => _answerDraw(true) : null,
+                                onDecline: canAnswer ? () => _answerDraw(false) : null,
+                              )
+                            : chain != null
+                            ? DamaClaimMessage(text: context.l10n.damaChainMore(chain.captured.length))
+                            : claimText != null && !game.finished
+                            ? DamaClaimMessage(text: claimText)
+                            : banner,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     Flexible(
                       child: AspectRatio(
                         aspectRatio: 1,

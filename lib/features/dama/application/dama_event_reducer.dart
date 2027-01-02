@@ -26,14 +26,17 @@ DamaGame reduceDamaEvent(DamaGame game, RealtimeEvent event, int version) {
       final move = DamaMove.fromJson(Map<String, dynamic>.from(raw));
       final movedMan = game.pieceAt(move.from)?.king == false;
       final mover = game.colorOf(data['playerId']?.toString());
+      final progress = move.isCapture || movedMan;
       return game.copyWith(
         version: version,
         board: applyDamaMove(game.board, move, promoted: data['promoted'] == true),
         lastMove: move,
         plyCount: game.plyCount + 1,
-        pliesSinceProgress: move.isCapture || movedMan ? 0 : game.pliesSinceProgress + 1,
+        pliesSinceProgress: progress ? 0 : game.pliesSinceProgress + 1,
         drawLimit: int.tryParse(data['drawLimit']?.toString() ?? ''),
         claimOpen: game.variant.claims,
+        // Like the server: only the offerer's own quiet move leaves an offer open.
+        clearDrawOffer: progress || game.drawOffer?.by != data['playerId']?.toString(),
         // The turn passes; TURN_STARTED or MATCH_FINISHED (same version) follows.
         currentPlayerId: mover == null ? game.currentPlayerId : game.playerOf(mover.opponent),
       );
@@ -47,15 +50,28 @@ DamaGame reduceDamaEvent(DamaGame game, RealtimeEvent event, int version) {
         pliesSinceProgress: 0,
         drawLimit: int.tryParse(data['drawLimit']?.toString() ?? ''),
         claimOpen: false,
+        clearDrawOffer: true,
       );
     case 'dama:claim_failed':
       return game.copyWith(version: version, claimOpen: false);
+    case 'dama:draw_offered':
+      final by = data['playerId']?.toString();
+      if (by == null) return game.copyWith(version: version, sameBoard: true);
+      return game.copyWith(
+        version: version,
+        sameBoard: true,
+        drawOffer: DamaDrawOffer(by: by, version: version, expiresAt: DateTime.now().add(DamaDrawOffer.open)),
+        drawOffers: {...game.drawOffers, by: (count: (game.drawOffers[by]?.count ?? 0) + 1, ply: game.plyCount)},
+      );
+    case 'dama:draw_declined' || 'dama:draw_accepted':
+      return game.copyWith(version: version, sameBoard: true, clearDrawOffer: true);
     case 'dama:turn_started':
       return game.copyWith(version: version, currentPlayerId: data['playerId']?.toString());
     case 'match:finished':
       return game.copyWith(
         version: version,
         finished: true,
+        clearDrawOffer: true,
         clearCurrentPlayer: true,
         winnerOrder: (data['winnerOrder'] as List? ?? const []).map((e) => e.toString()).toList(),
         result: data['result']?.toString(),

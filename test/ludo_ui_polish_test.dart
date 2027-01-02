@@ -197,37 +197,18 @@ void main() {
       expect(legalTaps, 1);
     });
 
-    test('stack offsets are distinct for 2 and 4 tokens', () {
-      const cell = 20.0;
-      final two = [
-        LudoBoardGeometry.stackOffset(stackIndex: 0, stackCount: 2, cellSize: cell),
-        LudoBoardGeometry.stackOffset(stackIndex: 1, stackCount: 2, cellSize: cell),
-      ];
-      expect(two[0], isNot(equals(two[1])));
-
-      final four = [
-        for (var i = 0; i < 4; i++) LudoBoardGeometry.stackOffset(stackIndex: i, stackCount: 4, cellSize: cell),
-      ];
-      final unique = four.toSet();
-      expect(unique.length, 4);
-    });
-
-    test('base tokens ignore track stacking and use pocket spots', () {
+    test('base tokens use pocket spots', () {
       final a = LudoBoardGeometry.tokenCenter(
         color: LudoColor.red,
         progress: -1,
         baseIndex: 0,
         boardSize: 300,
-        stackIndex: 0,
-        stackCount: 4,
       );
       final b = LudoBoardGeometry.tokenCenter(
         color: LudoColor.red,
         progress: -1,
         baseIndex: 1,
         boardSize: 300,
-        stackIndex: 1,
-        stackCount: 4,
       );
       expect(a, isNot(equals(b)));
     });

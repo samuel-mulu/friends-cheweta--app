@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_board_spec.dart';
 import 'package:friends_game_app/features/ludo/domain/ludo_visual_models.dart';
@@ -15,8 +14,9 @@ abstract final class LudoBoardGeometry {
   static const gridSize = 15;
   static const safeGlobalSquares = LudoBoardSpec.safeGlobalSquares;
 
-  /// Token size in cells: one size for every colour, everywhere and always (in
-  /// the yard, on the path, moving, movable). Its head is about a square wide.
+  /// Token size in cells, for every colour (in the yard, on the path, moving,
+  /// movable). Its head is about a square wide. Only pins of different colours
+  /// on one square are smaller ([pinSpot]).
   static const token = 1.75;
 
   /// Radius of a yard pocket, in cells.
@@ -78,14 +78,11 @@ abstract final class LudoBoardGeometry {
     required int baseIndex,
     required double boardSize,
     LudoBoardSpec board = LudoBoardSpec.standard,
-    int stackIndex = 0,
-    int stackCount = 1,
   }) {
     final cell = boardSize / gridSize;
     Offset center;
 
     if (progress < 0) {
-      // Yard uses designated pocket spots — no track stacking.
       return _baseCenter(color, baseIndex, cell);
     }
     final square = board.globalSquare(color, progress);
@@ -101,39 +98,18 @@ abstract final class LudoBoardGeometry {
       center = _finishCenter(color, cell);
     }
 
-    return center + stackOffset(stackIndex: stackIndex, stackCount: stackCount, cellSize: cell);
+    return center;
   }
 
-  /// Distinct offsets for 2 or more tokens sharing a cell.
-  static Offset stackOffset({
-    required int stackIndex,
-    required int stackCount,
-    required double cellSize,
-  }) {
-    if (stackCount <= 1 || stackIndex < 0) return Offset.zero;
-    final o = cellSize * 0.27; // in step with [token]
-    if (stackCount == 2) {
-      return stackIndex == 0 ? Offset(-o, -o * 0.25) : Offset(o, o * 0.25);
-    }
-    if (stackCount == 3) {
-      return switch (stackIndex.clamp(0, 2)) {
-        0 => Offset(0, -o * 0.95),
-        1 => Offset(-o, o * 0.55),
-        _ => Offset(o, o * 0.55),
+  /// Where pin [index] of [count] colours on one square stands, in cells from
+  /// the square's middle as seen on screen, and how big it is. Side by side,
+  /// lower and smaller, so each clearly stands on that square.
+  static ({Offset offset, double scale}) pinSpot(int index, int count) => switch (count) {
+        <= 1 => (offset: Offset.zero, scale: 1),
+        2 => (offset: Offset(index == 0 ? -0.27 : 0.27, 0.27), scale: 0.7),
+        3 => (offset: const [Offset(0, -0.07), Offset(-0.27, 0.42), Offset(0.27, 0.42)][index.clamp(0, 2)], scale: 0.57),
+        _ => (offset: Offset(index.isEven ? -0.27 : 0.27, index < 2 ? -0.07 : 0.42), scale: 0.57),
       };
-    }
-    if (stackCount > 4) {
-      // Crowded (tokens never block): a ring, so each pin still shows.
-      final angle = -math.pi / 2 + stackIndex * 2 * math.pi / stackCount;
-      return Offset(math.cos(angle), math.sin(angle)) * (o * 1.45);
-    }
-    return switch (stackIndex % 4) {
-      0 => Offset(-o, -o),
-      1 => Offset(o, -o),
-      2 => Offset(-o, o),
-      _ => Offset(o, o),
-    };
-  }
 
   static Offset _baseCenter(LudoColor color, int index, double cell) {
     final local = yardPockets[index.clamp(0, 3).toInt()];

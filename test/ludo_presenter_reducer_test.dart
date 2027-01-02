@@ -162,23 +162,6 @@ void main() {
       expect(_present(_snapshot(), connected: false).tapExplanation, 'Reconnecting…');
     });
 
-    test('landing previews only while it is my move', () {
-      final view = MatchPresenter(
-        match: LudoMatchViewState(
-          matchId: 'm1',
-          snapshot: _snapshot(),
-          participants: const [LudoMatchParticipant(userId: 'me', fullName: 'Me', seat: 0, color: LudoColor.red)],
-          legalMoves: const [LudoMovePreview(tokenId: 'RED-1', toProgress: 9, captures: ['YELLOW-1'], safe: false)],
-        ),
-        timeline: LudoTimelineState(presented: _snapshot()),
-        me: 'me',
-        connected: true,
-      );
-      final ghost = view.ghosts(onMove: (_) {}).single;
-      expect(ghost.toProgress, 9);
-      expect(ghost.captures, isTrue);
-    });
-
     test('the board draws the presented snapshot, not the authoritative one', () {
       final authoritative = snapshotWith(red: [9, -1], version: 9);
       final presented = snapshotWith(red: [3, -1], version: 8);

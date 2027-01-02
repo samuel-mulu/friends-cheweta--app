@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:friends_game_app/core/socket/game_socket_service.dart';
 import 'package:friends_game_app/core/theme/app_colors.dart';
@@ -17,15 +18,11 @@ class MatchTopBar extends StatelessWidget {
     required this.onReact,
     required this.onToggleSound,
     required this.onMenu,
-    this.badge,
     this.voice = false,
   });
 
   /// Show the voice pill (mic, mute everyone) when the match has voice.
   final bool voice;
-
-  /// Shown between Exit and the actions (e.g. the game type).
-  final Widget? badge;
 
   final int unread;
   final bool soundOn;
@@ -73,20 +70,7 @@ class MatchTopBar extends StatelessWidget {
               Text(context.l10n.exit, style: AppType.ui(size: 14.5, weight: FontWeight.w700, color: AppColors.dangerSoft)),
           ]),
         ),
-        // The badge takes the free middle, and only when it fits (small phones
-        // keep every button; the type is also in the menu's rules).
-        Expanded(
-          child: badge == null
-              ? const SizedBox.shrink()
-              : LayoutBuilder(
-                  builder: (context, box) => box.maxWidth < 88
-                      ? const SizedBox.shrink()
-                      : Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: badge)),
-                        ),
-                ),
-        ),
+        const Spacer(),
         pill(
           onTap: onToggleSound,
           tooltip: soundOn ? context.l10n.muteSounds : context.l10n.unmuteSounds,
@@ -113,13 +97,63 @@ class MatchTopBar extends StatelessWidget {
         pill(
           onTap: onMenu,
           tooltip: context.l10n.commonMenu,
-          child: recovering
+          child: Lasting(
+            active: recovering,
+            builder: (context, lasting) => lasting
               ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : const Icon(Icons.more_horiz_rounded, size: 18, color: Colors.white),
+          ),
         ),
       ]),
     );
   }
+}
+
+/// Builds with true once [active] has lasted [after], and false as soon as it ends.
+class Lasting extends StatefulWidget {
+  const Lasting({super.key, required this.active, required this.builder, this.after = const Duration(milliseconds: 1500)});
+  final bool active;
+  final Duration after;
+  final Widget Function(BuildContext context, bool lasting) builder;
+
+  @override
+  State<Lasting> createState() => _LastingState();
+}
+
+class _LastingState extends State<Lasting> {
+  Timer? _timer;
+  bool _lasting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant Lasting old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active) _sync();
+  }
+
+  void _sync() {
+    _timer?.cancel();
+    _lasting = false;
+    if (widget.active) {
+      _timer = Timer(widget.after, () {
+        if (mounted) setState(() => _lasting = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _lasting);
 }
 
 class MatchConnectionBanner extends StatelessWidget {
@@ -128,8 +162,11 @@ class MatchConnectionBanner extends StatelessWidget {
   final bool recovering;
 
   @override
-  Widget build(BuildContext context) {
-    if (status == GameSocketStatus.connected && !recovering) return const SizedBox.shrink();
+  Widget build(BuildContext context) => Lasting(active: recovering, builder: _strip);
+
+  /// A quick resync says nothing; only one that [lasts] does.
+  Widget _strip(BuildContext context, bool lasts) {
+    if (status == GameSocketStatus.connected && !lasts) return const SizedBox.shrink();
     final text = recovering
         ? context.l10n.recoveringMatch
         : status == GameSocketStatus.connecting || status == GameSocketStatus.recovering
